@@ -35,12 +35,16 @@
 
   async function request(method, body) {
     if (!endpoint) throw new Error("SUPABASE_URL absent de assets/config.js");
+    var anon = cfg.SUPABASE_ANON_KEY || "";
+    if (!anon) throw new Error("SUPABASE_ANON_KEY absent de assets/config.js");
     var adminToken = token();
     if (!adminToken) throw new Error("Jeton admin requis.");
     var res = await fetch(endpoint, {
       method: method,
       headers: {
         "content-type": "application/json",
+        "Authorization": "Bearer " + anon,
+        "apikey": anon,
         "x-coligo-admin-token": adminToken
       },
       body: body ? JSON.stringify(body) : undefined
