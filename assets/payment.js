@@ -64,6 +64,24 @@
     if (!form) return;
     const submit = $('pay-submit');
     const msg = $('pay-msg');
+    const box = $('pay-breakdown');
+
+    function renderBreakdown(b) {
+      if (!box) return;
+      if (!b) { box.innerHTML = '<p class="muted" style="font-size:13px">Le d?tail sera calcul? c?t? serveur avant redirection Saspay.</p>'; return; }
+      const src = b.saspay_fee_source === 'saspay_reported' ? 'frais Saspay r?els (v?rifi?s)' : (b.saspay_fee_source === 'fixed_config' ? 'montant fixe configur?' : 'en attente du montant r?el Saspay');
+      box.innerHTML = `
+        <div class="bd-row"><span>Produits</span><strong>${moneyXof(b.product_amount_xof)}</strong></div>
+        <div class="bd-row"><span>Livraison</span><strong>${moneyXof(b.delivery_fee_xof)}</strong></div>
+        <div class="bd-row"><span>Frais Saspay (total)</span><strong>${moneyXof(b.saspay_fee_total_xof)}</strong></div>
+        <div class="bd-row"><span>Part client frais Saspay (${Number(b.fee_split_client_percent ?? 50)}%)</span><strong>${moneyXof(b.saspay_fee_client_xof)}</strong></div>
+        <div class="bd-row"><span>Part commer?ant frais Saspay (${Number(b.fee_split_merchant_percent ?? 50)}%)</span><strong>${moneyXof(b.saspay_fee_merchant_xof)}</strong></div>
+        <div class="bd-row"><span>Commission ColiGo (livraison uniquement, ${Number(b.coligo_commission_percent ?? 20)}%)</span><strong>${moneyXof(b.coligo_commission_amount_xof)}</strong></div>
+        <div class="bd-row total"><span>Total ? payer par le client</span><strong>${moneyXof(b.client_total_xof ?? b.amount_paid_xof)}</strong></div>
+        <p class="muted" style="font-size:12px;margin-top:10px;line-height:1.6">Source frais Saspay: ${src}. La commission ColiGo s'applique uniquement aux frais de livraison, jamais au prix des produits. Aucun frais cach? ajout? apr?s validation.</p>`;
+    }
+
+    renderBreakdown(null);
 
     if (!configured()) {
       setMsg(msg, "Configuration manquante: renseignez SUPABASE_URL et SUPABASE_ANON_KEY dans coligo/assets/config.js (la cle Saspay reste cote serveur).", 'err');
@@ -73,20 +91,24 @@
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const amount = Number($('amount_xof').value);
+      const product_amount_xof = Number($('product_amount_xof').value);
+      const delivery_fee_xof = Number($('delivery_fee_xof').value || 0);
       const customer_name = $('customer_name').value.trim();
       const customer_email = $('customer_email').value.trim();
       const customer_phone = $('customer_phone').value.trim();
       const description = $('description').value.trim() || 'Commande ColiGo';
-      if (!amount || amount < 100) return setMsg(msg, 'Montant minimum: 100 FCFA.', 'err');
+      const merchant_space = ($('merchant_space') ? $('merchant_space').value : 'boutique');
+      if (!product_amount_xof || product_amount_xof < 100) return setMsg(msg, 'Montant produits minimum: 100 FCFA.', 'err');
+      if (delivery_fee_xof < 0) return setMsg(msg, 'Frais de livraison invalides.', 'err');
       if (!customer_name || !customer_email) return setMsg(msg, 'Nom et email requis.', 'err');
 
       submit.disabled = true;
-      setMsg(msg, 'Initialisation du paiement sécurisé...', 'info');
+      setMsg(msg, 'Calcul serveur et initialisation du paiement s?curis?...', 'info');
       try {
-        // Endpoint local/serveur: saspay-init (Edge Function)
+        // Endpoint serveur: saspay-init (Edge Function) - calcule la r?partition c?t? serveur
         const out = await postFn('saspay-init', {
-          amount_xof: amount,
+          product_amount_xof,
+          delivery_fee_xof,
           currency: 'XOF',
           country: 'BF',
           customer_name,
@@ -94,11 +116,12 @@
           customer_phone,
           description,
           order_type: 'commande',
+          merchant_space,
         });
         const d = out.data || {};
         if (!d.checkout_url) throw new Error('URL de paiement absente.');
-        setMsg(msg, `Référence ${d.reference}. Redirection vers Saspay...`, 'ok');
-        // Stockage local de confort (la source de vérité reste le serveur)
+        if (d.breakdown) renderBreakdown(d.breakdown);
+        setMsg(msg, `R?f?rence ${d.reference}. Total ? payer: ${moneyXof((d.breakdown && (d.breakdown.client_total_xof||d.breakdown.amount_paid_xof)) || 0)}. Redirection vers Saspay...`, 'ok');
         sessionStorage.setItem('coligo_last_reference', d.reference);
         location.href = d.checkout_url;
       } catch (err) {
@@ -107,7 +130,6 @@
       }
     });
   }
-
   // ---- Page retour / verification ----
   async function initReturnPage() {
     const box = $('return-box');

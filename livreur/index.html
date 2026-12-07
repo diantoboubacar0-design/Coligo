@@ -1,0 +1,57 @@
+<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missions disponibles - ColiGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/styles.css">
+<link rel="stylesheet" href="../assets/admin.css">
+
+</head>
+<body class="admin-body">
+<div class="admin-app">
+  <aside class="sidebar">
+    <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+    <div class="side-group"><p class="side-label">Espace</p><a class="side-link active" href="#">Missions</a>
+<a class="side-link" href="#">Mes livraisons</a>
+<a class="side-link" href="#">Navigation</a>
+<a class="side-link" href="#">Preuves</a>
+<a class="side-link" href="#">Revenus</a>
+<a class="side-link" href="#">Profil & documents</a>
+</div>
+    <div class="side-foot">
+      <div class="admin-id"><span class="admin-avatar">C</span><div><strong>ColiGo</strong><span>Statut r?el selon compte</span></div></div>
+      <a class="side-back" href="../index.html">? Retour au site</a>
+    </div>
+  </aside>
+  <div class="admin-main">
+    <header class="admin-top"><div><p class="eyebrow">Espace livreur</p><h1>Missions disponibles</h1><p class="muted" style="margin-top:6px">Missions, n?gociation, suivi, preuve et revenus (donn?es r?elles ? connecter).</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
+    
+<section class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Missions disponibles</div><div class="kpi-value">-</div><div class="kpi-sub">Selon zone/statut r?el</div></div>
+  <div class="kpi-card"><div class="kpi-label">Livraisons en cours</div><div class="kpi-value">-</div><div class="kpi-sub">Statut r?el</div></div>
+  <div class="kpi-card"><div class="kpi-label">Revenus (p?riode)</div><div class="kpi-value">-</div><div class="kpi-sub">Calcul? sur donn?es r?elles</div></div>
+  <div class="kpi-card"><div class="kpi-label">Preuves</div><div class="kpi-value">-</div><div class="kpi-sub">Horodat?es</div></div>
+</section>
+<section class="panel-grid">
+  <div class="panel"><div class="panel-h"><div><h2>Missions disponibles</h2><p>Accepter / contre-proposer / refuser. Proposition ? n?gociable.</p></div><span class="pill warn">N?gociable</span></div>
+    <div class="empty-state" style="text-align:left"><h3 style="margin-top:0">Aucune mission disponible</h3><p>Les offres r?elles appara?tront ici (d?part, destination, distance, montant propos?). Aucun tarif fixe impos?.</p></div>
+  </div>
+  <div class="panel"><div class="panel-h"><div><h2>Contre-proposition</h2><p>Montant propos? par le livreur, soumis ? accord client.</p></div></div>
+    <label class="field"><span>Nouveau montant (FCFA)</span><input placeholder="[Montant] ? n?gociable" disabled></label>
+    <button class="btn btn-primary" style="margin-top:12px" disabled>Envoyer la contre-proposition</button>
+    <p class="muted" style="font-size:13px;margin-top:10px">La mission reste non confirm?e tant que les deux validations ne sont pas pr?sentes.</p>
+  </div>
+</section>
+<section class="panel" style="margin-top:22px"><div class="panel-h"><div><h2>Suivi & preuve</h2><p>?tapes r?elles + code destinataire/photo si requis. Horodatage ? la validation.</p></div></div>
+  <table class="table"><thead><tr><th>?tape</th><th>Statut</th></tr></thead><tbody>
+    <tr><td>Accept?e / accord confirm?</td><td><span class="pill neutral">-</span></td></tr>
+    <tr><td>En collecte</td><td><span class="pill neutral">-</span></td></tr>
+    <tr><td>En livraison</td><td><span class="pill neutral">-</span></td></tr>
+    <tr><td>Livr?e (preuve)</td><td><span class="pill neutral">-</span></td></tr>
+  </tbody></table>
+</section>
+
+    <footer class="admin-footer"><span>ColiGo ? d?monstration visuelle. Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement ? Saspay sandbox pr?par?</span></footer>
+  </div>
+</div>
+</body></html>

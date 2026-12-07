@@ -1,0 +1,71 @@
+<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonjour [Pr?nom] - ColiGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/styles.css">
+<link rel="stylesheet" href="../assets/admin.css">
+
+</head>
+<body class="admin-body">
+<div class="admin-app">
+  <aside class="sidebar">
+    <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+    <div class="side-group"><p class="side-label">Espace</p><a class="side-link active" href="#">Tableau de bord</a>
+<a class="side-link" href="#nouvelle">Nouvelle livraison</a>
+<a class="side-link" href="#">Mes livraisons</a>
+<a class="side-link" href="#">Messagerie</a>
+<a class="side-link" href="#historique">Historique</a>
+<a class="side-link" href="#securite">S?curit?</a>
+<a class="side-link" href="#paiement-client">Paiement <span class="side-tag">Saspay</span></a>
+</div>
+    <div class="side-foot">
+      <div class="admin-id"><span class="admin-avatar">C</span><div><strong>ColiGo</strong><span>Statut r?el selon compte</span></div></div>
+      <a class="side-back" href="../index.html">? Retour au site</a>
+    </div>
+  </aside>
+  <div class="admin-main">
+    <header class="admin-top"><div><p class="eyebrow">Espace client</p><h1>Bonjour [Pr?nom]</h1><p class="muted" style="margin-top:6px">Nouvelle livraison, n?gociation, suivi, paiement transparent et historique.</p></div><div class="admin-top-actions"><a class="btn btn-primary btn-sm" href="../paiement/index.html">Payer une commande</a><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
+    
+<section class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Livraisons en cours</span></div><div class="kpi-value">-</div><div class="kpi-sub">Donn?es r?elles</div></div>
+  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Accords en attente</span></div><div class="kpi-value">-</div><div class="kpi-sub">Double validation requise</div></div>
+  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Messages</span></div><div class="kpi-value">-</div><div class="kpi-sub">Non lus</div></div>
+  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Historique</span></div><div class="kpi-value">-</div><div class="kpi-sub">Commandes/livraisons</div></div>
+</section>
+<section class="panel-grid">
+  <div class="panel" id="nouvelle">
+    <div class="panel-h"><div><h2>Nouvelle demande de livraison</h2><p>Vous proposez un montant. Le livreur accepte ou contre-propose. Accord explicite des deux c?t?s.</p></div><span class="pill warn">Proposition ? n?gociable</span></div>
+    <div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <label class="field"><span>Adresse de d?part</span><input placeholder="[Adresse de d?part]" disabled></label>
+      <label class="field"><span>Adresse destination</span><input placeholder="[Adresse destination]" disabled></label>
+      <label class="field"><span>Votre proposition (FCFA)</span><input placeholder="[Montant] ? n?gociable" disabled></label>
+      <label class="field"><span>Type</span><select disabled><option>Colis / document</option></select></label>
+    </div>
+    <p class="muted" style="margin-top:12px;font-size:13px">Le prix de livraison est n?goci? (proposition/contre-proposition). Aucun tarif fixe impos?. La mission n'est confirm?e qu'apr?s accord explicite client + livreur.</p>
+    <button class="btn btn-primary" style="margin-top:14px" disabled>Envoyer la demande (connecter au backend)</button>
+  </div>
+  <div class="panel" id="offres">
+    <div class="panel-h"><div><h2>Offres / contre-propositions</h2><p>Accord requis des deux c?t?s.</p></div></div>
+    <div class="empty-state" style="text-align:left"><h3 style="margin-top:0">Aucune offre pour le moment</h3><p>Les offres r?elles, contre-propositions et validations appara?tront ici. Statut r?el uniquement.</p></div>
+  </div>
+</section>
+<section class="panel" id="paiement-client" style="margin-top:22px">
+  <div class="panel-h"><div><h2>Paiement transparent</h2><p>Avant paiement, le d?tail est affich? clairement.</p></div><a class="btn btn-outline btn-sm" href="../paiement/index.html">Ouvrir le paiement</a></div>
+  <table class="table"><thead><tr><th>?l?ment</th><th>R?gle</th></tr></thead><tbody>
+    <tr><td>Prix produits</td><td>Prix commer?ant (affich? tel quel)</td></tr>
+    <tr><td>Frais de livraison</td><td>Proposition ? n?gociable, s?par?s du prix produit</td></tr>
+    <tr><td>Participation client aux frais Saspay</td><td>Part configurable admin (50/50 par d?faut), affich?e avant validation; appliqu?e uniquement quand le frais r?el Saspay est connu/configur?. Aucun frais cach?.</td></tr>
+    <tr><td>Commission ColiGo</td><td>20% initial (configurable) ? <strong>frais de livraison uniquement</strong>, jamais sur les produits. Comptabilis?e s?par?ment.</td></tr>
+    <tr><td>Confirmation</td><td>Paiement marqu? pay? uniquement apr?s v?rification serveur Saspay <code>SUCCESS</code> / webhook sign?.</td></tr>
+  </tbody></table>
+</section>
+<section class="panel-grid" style="margin-top:22px">
+  <div class="panel" id="historique"><div class="panel-h"><div><h2>Historique</h2><p>Montants propos?s, accords, preuves.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucun historique r?el. (? connecter)</p></div></div>
+  <div class="panel" id="securite"><div class="panel-h"><div><h2>S?curit?</h2><p>Identit? selon statut r?el.</p></div></div><p class="muted" style="font-size:14px;line-height:1.7">MFA, documents priv?s, consentement g?olocalisation, preuve horodat?e. Aucune donn?e sensible expos?e c?t? front.</p></div>
+</section>
+
+    <footer class="admin-footer"><span>ColiGo ? d?monstration visuelle. Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement ? Saspay sandbox pr?par?</span></footer>
+  </div>
+</div>
+</body></html>

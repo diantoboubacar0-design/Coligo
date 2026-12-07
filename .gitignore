@@ -1,0 +1,5 @@
+supabase/.temp/
+.env
+.env.*
+assets/config.local.js
+*.log

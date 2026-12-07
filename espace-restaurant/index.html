@@ -1,0 +1,47 @@
+<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espace Restaurant - ColiGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="../assets/admin.css">
+</head><body class="admin-body"><div class="admin-app">
+<aside class="sidebar">
+  <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+  <div class="side-group"><p class="side-label">Espace restaurant</p>
+    <a class="side-link active" href="#">Tableau de bord</a>
+    <a class="side-link" href="#commandes">Commandes</a>
+    <a class="side-link" href="#produits">Produits / Menu</a>
+    <a class="side-link" href="#livraisons">Livraisons</a>
+    <a class="side-link" href="#finance">Finance & net commer?ant</a>
+    <a class="side-link" href="#vitrine">Vitrine</a>
+    <a class="side-link" href="#securite">S?curit?</a>
+  </div>
+  <div class="side-foot"><div class="admin-id"><span class="admin-avatar">R</span><div><strong>[Nom restaurant]</strong><span>Statut r?el selon compte</span></div></div><a class="side-back" href="../index.html">? Retour au site</a></div>
+</aside>
+<div class="admin-main">
+<header class="admin-top"><div><p class="eyebrow">Espace restaurant</p><h1>Tableau de bord</h1><p class="muted" style="margin-top:6px">Gestion vitrine, commandes, livraisons et revenus. Donn?es r?elles ? connecter.</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
+<section class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Commandes</div><div class="kpi-value">-</div><div class="kpi-sub">R?elles</div></div>
+  <div class="kpi-card"><div class="kpi-label">En pr?paration / livraison</div><div class="kpi-value">-</div><div class="kpi-sub">Statut r?el</div></div>
+  <div class="kpi-card"><div class="kpi-label">Revenu brut</div><div class="kpi-value">-</div><div class="kpi-sub">Produits + livraison</div></div>
+  <div class="kpi-card"><div class="kpi-label">Net estim?</div><div class="kpi-value">-</div><div class="kpi-sub">Apr?s frais/commission</div></div>
+</section>
+<section class="panel" id="finance" style="margin-top:0">
+  <div class="panel-h"><div><h2>Finance & transparence (SasPay / ColiGo)</h2><p>Montants calcul?s c?t? serveur. Commission ColiGo = 20% initial (configurable) sur <strong>frais de livraison uniquement</strong>, jamais sur les produits. Frais Saspay comptabilis?s s?par?ment.</p></div><span class="pill warn">Config requise / sandbox</span></div>
+  <table class="table"><thead><tr><th>R?f?rence</th><th>Produits</th><th>Livraison</th><th>Frais Saspay total</th><th>Part commer?ant frais Saspay</th><th>Commission ColiGo (livraison)</th><th>Net commer?ant</th><th>Statut</th></tr></thead>
+  <tbody>
+    <tr><td>[ref]</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td><span class="pill neutral">-</span></td></tr>
+    <tr class="empty-row"><td colspan="8">Aucune transaction r?elle. Les lignes r?elles proviendront du ledger serveur (saspay-verify/webhook). Aucun double d?bit (idempotence).</td></tr>
+  </tbody></table>
+  <p class="muted" style="font-size:13px;margin-top:12px;line-height:1.7">Formule: <code>net_commer?ant = (produits + livraison) - part_commer?ant_frais_saspay - commission_coligo_livraison</code>. La commission ColiGo ne s'applique jamais aux produits. Les frais Saspay sont affich?s s?par?ment. Paiement confirm? uniquement apr?s SUCCESS v?rifi? serveur.</p>
+</section>
+<section class="panel-grid" style="margin-top:22px">
+  <div class="panel" id="commandes"><div class="panel-h"><div><h2>Commandes</h2><p>? pr?parer / livrer.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucune commande r?elle.</p></div></div>
+  <div class="panel" id="produits"><div class="panel-h"><div><h2>Produits / Menu</h2><p>Prix, stock, disponibilit?, photos r?elles.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucun produit r?el.</p></div></div>
+</section>
+<section class="panel-grid" style="margin-top:22px">
+  <div class="panel" id="livraisons"><div class="panel-h"><div><h2>Livraisons</h2><p>Suivi et preuves.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucune livraison r?elle.</p></div></div>
+  <div class="panel" id="vitrine"><div class="panel-h"><div><h2>Vitrine</h2><p>Couverture, logo, horaires, cat?gories.</p></div></div><div class="empty-state" style="text-align:left"><p>? connecter aux donn?es r?elles.</p></div></div>
+</section>
+<footer class="admin-footer"><span>ColiGo ? espace restaurant (d?mo). Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement</span></footer>
+</div></div></body></html>
