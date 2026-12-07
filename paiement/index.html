@@ -1,0 +1,55 @@
+﻿<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paiement — ColiGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/styles.css">
+<style>
+.pay-wrap{max-width:760px;margin:0 auto}
+.pay-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow)}
+.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pay-grid .full{grid-column:1/-1}
+.pay-msg{margin-top:14px;font-size:14px;line-height:1.6;min-height:22px}
+.pay-msg.err{color:#B42318}.pay-msg.ok{color:#1A7A55}.pay-msg.info{color:var(--muted)}
+.pay-note{margin-top:18px;padding:14px 16px;background:#F7F9FC;border:1px solid var(--line);border-radius:12px;font-size:13px;color:var(--muted);line-height:1.7}
+.pay-badge{display:inline-flex;gap:8px;align-items:center;background:#EAF7F1;color:#1A7A55;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:800}
+.secure-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.secure-pill{font-size:12px;font-weight:700;color:var(--blue);background:var(--bg);border:1px solid var(--line);padding:8px 10px;border-radius:999px}
+@media (max-width:640px){.pay-grid{grid-template-columns:1fr}}
+</style>
+</head><body>
+<div class="topbar"><div class="container topbar-inner"><span>Paiement sécurisé · Saspay</span><div class="topbar-links"><a href="../index.html">Accueil</a><a href="mailto:supportcoligo@gmail.com">Support</a></div></div></div>
+<header class="site-header"><div class="container nav">
+  <a class="brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+  <nav class="nav-actions"><a class="nav-link" href="../index.html#confiance">Sécurité</a><a class="btn btn-outline" href="../index.html">Retour</a></nav>
+</div></header>
+<main>
+  <section class="page-hero"><div class="container pay-wrap"><p class="eyebrow">Paiement</p><h1>Payer une commande</h1><p class="sub">Paiement Mobile Money / carte via Saspay (Burkina Faso, XOF). La commande n'est marquée <strong>payée</strong> qu'après vérification serveur auprès de Saspay ou webhook authentique.</p></div></section>
+  <section class="section" style="padding-top:32px"><div class="container pay-wrap">
+    <div class="pay-card">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px">
+        <span class="pay-badge">Saspay checkout sécurisé</span>
+        <span class="muted" style="font-size:13px">Devise : XOF (FCFA) · Pays : BF</span>
+      </div>
+      <form id="pay-form" class="pay-grid" novalidate>
+        <label class="field"><span>Montant (FCFA)</span><input id="amount_xof" type="number" min="100" step="1" placeholder="Ex: 2500" required></label>
+        <label class="field"><span>Téléphone (optionnel)</span><input id="customer_phone" type="tel" placeholder="+226..."></label>
+        <label class="field"><span>Nom complet</span><input id="customer_name" type="text" placeholder="Nom du client" required></label>
+        <label class="field"><span>Email</span><input id="customer_email" type="email" placeholder="client@email.com" required></label>
+        <label class="field full"><span>Description</span><input id="description" type="text" placeholder="Commande ColiGo" value="Commande ColiGo"></label>
+        <div class="full"><button id="pay-submit" class="btn btn-primary btn-lg" type="submit" style="width:100%">Payer avec Saspay</button><div id="pay-msg" class="pay-msg"></div></div>
+      </form>
+      <div class="secure-row">
+        <span class="secure-pill">Vérification serveur</span>
+        <span class="secure-pill">Webhook signé</span>
+        <span class="secure-pill">Idempotence</span>
+        <span class="secure-pill">Aucun secret en front</span>
+      </div>
+      <div class="pay-note"><strong>Important.</strong> Ne pas considérer le paiement comme réussi sur simple retour navigateur. Le statut affiché sur la page retour est confirmé par l'endpoint serveur <code>saspay-verify</code> (appelé à Saspay). La clé secrète Saspay reste côté Supabase Edge Function.</div>
+    </div>
+  </div></section>
+</main>
+<footer class="footer"><div class="container footer-bottom"><span>© 2026 ColiGo.</span><span>Paiement Saspay — BF / XOF</span></div></footer>
+<script src="../assets/config.js"></script>
+<script src="../assets/payment.js"></script>
+</body></html>
