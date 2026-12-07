@@ -1,0 +1,33 @@
+﻿<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retour paiement — ColiGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/styles.css">
+<style>
+.return-wrap{max-width:760px;margin:0 auto}.return-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:36px 28px;box-shadow:var(--shadow);text-align:center}
+.return-icon{width:68px;height:68px;border-radius:22px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:30px;font-weight:800}
+.return-icon.is-success{background:#EAF7F1;color:#1A7A55}.return-icon.is-failed{background:#FDECEC;color:#B42318}.return-icon.is-cancelled{background:#FFF5E6;color:#C76A00}.return-icon.is-pending{background:#EEF2F7;color:var(--blue)}
+.return-ref{margin-top:18px;font-size:14px;color:var(--muted)} .return-ref strong{color:var(--ink)}
+</style>
+</head><body>
+<div class="topbar"><div class="container topbar-inner"><span>Vérification paiement</span><div class="topbar-links"><a href="../index.html">Accueil</a></div></div></div>
+<header class="site-header"><div class="container nav">
+  <a class="brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+  <nav class="nav-actions"><a class="btn btn-outline" href="./index.html">Paiement</a></nav>
+</div></header>
+<main>
+  <section class="section"><div class="container return-wrap">
+    <div id="return-box" class="return-card">
+      <div class="return-icon is-pending">…</div>
+      <p class="eyebrow">Paiement Saspay</p>
+      <h1>Vérification...</h1>
+      <p class="sub" style="margin:10px auto 0">Nous vérifions le statut réel auprès de Saspay.</p>
+      <p class="return-ref">Référence : <strong id="return-reference">—</strong></p>
+    </div>
+  </div></section>
+</main>
+<footer class="footer"><div class="container footer-bottom"><span>© 2026 ColiGo.</span><span>Statut confirmé serveur</span></div></footer>
+<script src="../assets/config.js"></script>
+<script src="../assets/payment.js"></script>
+</body></html>
