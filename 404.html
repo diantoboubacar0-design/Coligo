@@ -1,0 +1,277 @@
+﻿<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColiGo — Livraison & marketplace à Ouagadougou</title>
+  <meta name="description" content="ColiGo connecte clients, livreurs, boutiques et restaurants. Livraison négociée, accord explicite, preuve horodatée.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <span>Marketplace locale · Ouagadougou</span>
+      <div class="topbar-links">
+        <a href="#devenir-livreur">Devenir livreur</a>
+        <a href="admin/index.html">Espace admin</a>
+        <a href="mailto:supportcoligo@gmail.com">supportcoligo@gmail.com</a>
+      </div>
+    </div>
+  </div>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+      <form class="search" action="boutiques/index.html" role="search">
+        <select aria-label="Catégorie"><option value="all">Tout</option><option>Boutiques</option><option>Restaurants</option><option>Livraison</option></select>
+        <input type="search" placeholder="Rechercher un produit, un restaurant, une boutique..." aria-label="Recherche">
+        <button type="submit">Rechercher</button>
+      </form>
+      <nav class="nav-actions">
+        <a class="nav-link" href="#comment">Comment ça marche</a>
+        <a class="nav-link" href="#espaces">Se connecter</a>
+        <a class="btn btn-primary" href="#commander">Commander / Envoyer</a>
+      </nav>
+    </div>
+    <div class="container cats">
+      <a href="boutiques/index.html">Boutiques</a>
+      <a href="restaurants/index.html">Restaurants</a>
+      <a href="#livraison">Livraison négociée</a>
+      <a href="#entreprises">Entreprises</a>
+      <a href="#devenir-livreur">Devenir livreur</a>
+      <a href="#confiance">Sécurité</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="commander">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Livraison + marketplace</p>
+          <h1>Vos colis, vos commerces, <span class="accent">une seule plateforme.</span></h1>
+          <p class="lead">Vous proposez votre prix. Le livreur accepte ou contre-propose. Vous validez, il livre, vous recevez la preuve. <strong>Proposition — négociable.</strong></p>
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="#livraison">Envoyer un colis</a>
+            <a class="btn btn-outline btn-lg" href="boutiques/index.html">Explorer les vitrines</a>
+          </div>
+          <div class="trust-row">
+            <span class="trust-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m9 12 2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Identité selon statut réel</span>
+            <span class="trust-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7v-5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Livreur selon statut réel</span>
+            <span class="trust-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Preuve horodatée</span>
+          </div>
+        </div>
+        <div class="hero-panel">
+          <div class="panel-card">
+            <div class="panel-head"><span class="panel-title">Nouvelle livraison</span><span class="badge badge-demo">DÉMONSTRATION</span></div>
+            <label class="field"><span>Départ</span><input placeholder="Adresse de départ" disabled></label>
+            <label class="field"><span>Destination</span><input placeholder="Adresse destination" disabled></label>
+            <label class="field"><span>Votre proposition</span><div class="input-affix"><input placeholder="Montant" disabled><span>FCFA</span></div></label>
+            <p class="field-note">Proposition — négociable. Le livreur peut accepter ou contre-proposer.</p>
+            <a class="btn btn-primary btn-block" href="#livraison">Voir le parcours</a>
+            <div class="panel-steps">
+              <div class="mini-step"><b>1</b><span>Vous proposez</span></div>
+              <div class="mini-step"><b>2</b><span>Il répond</span></div>
+              <div class="mini-step"><b>3</b><span>Accord explicite</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-muted" id="categories">
+      <div class="container">
+        <div class="section-head">
+          <div><p class="eyebrow">Explorer</p><h2>Tout ce dont vous avez besoin, au même endroit.</h2></div>
+        </div>
+        <div class="cat-grid">
+          <a class="cat-card" href="boutiques/index.html"><div class="cat-icon orange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7V6a6 6 0 1 1 12 0v1h2v14H4V7h2Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 10a3 3 0 1 0 6 0" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><h3>Boutiques</h3><p>Vitrines publiques personnalisables. Prix produits réels.</p><span class="cat-link">Explorer →</span></a>
+          <a class="cat-card" href="restaurants/index.html"><div class="cat-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v8M10 3v8M8 11v10M16 3v6a2 2 0 1 0 4 0V3M18 11v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><h3>Restaurants</h3><p>Menus, catégories et disponibilité selon données réelles.</p><span class="cat-link">Explorer →</span></a>
+          <a class="cat-card" href="#livraison"><div class="cat-icon ink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7v-5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><h3>Livraison</h3><p>Vous proposez, le livreur répond, accord des deux côtés.</p><span class="cat-link">Voir le parcours →</span></a>
+          <a class="cat-card" href="#entreprises"><div class="cat-icon green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M6 21V7l6-4 6 4v14M9 10h2m2 0h2M9 14h2m2 0h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><h3>Entreprises</h3><p>Expéditions centralisées, carnet destinataires, suivi.</p><span class="cat-link">Découvrir →</span></a>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="boutiques-preview">
+      <div class="container">
+        <div class="section-head row">
+          <div><p class="eyebrow">Vitrines</p><h2>Boutiques prêtes à être découvertes</h2><p class="sub">Aperçu démo. Les vraies vitrines afficheront les données réelles du commerçant.</p></div>
+          <a class="link-arrow" href="boutiques/index.html">Voir toutes les boutiques →</a>
+        </div>
+        <div class="card-grid">
+          <a class="product-card" href="boutiques/index.html">
+            <div class="product-media media-pattern p1"><span class="media-badge">Boutique</span></div>
+            <div class="product-body"><p class="product-seller">[Nom de la boutique] · [Zone]</p><h3>[Produit / catégorie]</h3><p class="product-meta">Horaires : — si réels · Note —</p><div class="product-foot"><span class="price">Prix réel</span><span class="pill-action">Voir</span></div></div>
+          </a>
+          <a class="product-card" href="boutiques/index.html">
+            <div class="product-media media-pattern p2"><span class="media-badge">Boutique</span></div>
+            <div class="product-body"><p class="product-seller">[Nom de la boutique] · [Zone]</p><h3>[Produit / catégorie]</h3><p class="product-meta">Horaires : — si réels · Note —</p><div class="product-foot"><span class="price">Prix réel</span><span class="pill-action">Voir</span></div></div>
+          </a>
+          <a class="product-card" href="boutiques/index.html">
+            <div class="product-media media-pattern p3"><span class="media-badge">Boutique</span></div>
+            <div class="product-body"><p class="product-seller">[Nom de la boutique] · [Zone]</p><h3>[Produit / catégorie]</h3><p class="product-meta">Horaires : — si réels · Note —</p><div class="product-foot"><span class="price">Prix réel</span><span class="pill-action">Voir</span></div></div>
+          </a>
+          <a class="product-card" href="boutiques/index.html">
+            <div class="product-media media-pattern p4"><span class="media-badge">Boutique</span></div>
+            <div class="product-body"><p class="product-seller">[Nom de la boutique] · [Zone]</p><h3>[Produit / catégorie]</h3><p class="product-meta">Horaires : — si réels · Note —</p><div class="product-foot"><span class="price">Prix réel</span><span class="pill-action">Voir</span></div></div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-muted" id="restaurants-preview">
+      <div class="container">
+        <div class="section-head row">
+          <div><p class="eyebrow">Restaurants</p><h2>Commander un repas, livraison négociée.</h2><p class="sub">État ouvert/fermé affiché uniquement si horaires réels renseignés. Frais de livraison séparés du menu.</p></div>
+          <a class="link-arrow" href="restaurants/index.html">Voir les restaurants →</a>
+        </div>
+        <div class="card-grid">
+          <a class="product-card" href="restaurants/index.html">
+            <div class="product-media media-pattern r1"><span class="media-badge">Restaurant</span><span class="media-status">État — si réel</span></div>
+            <div class="product-body"><p class="product-seller">[Nom restaurant] · [Cuisine] · [Zone]</p><h3>[Plat / menu]</h3><p class="product-meta">Horaires — · Note — · Avis —</p><div class="product-foot"><span class="price">Prix menu</span><span class="pill-action">Voir menu</span></div></div>
+          </a>
+          <a class="product-card" href="restaurants/index.html">
+            <div class="product-media media-pattern r2"><span class="media-badge">Restaurant</span><span class="media-status">État — si réel</span></div>
+            <div class="product-body"><p class="product-seller">[Nom restaurant] · [Cuisine] · [Zone]</p><h3>[Plat / menu]</h3><p class="product-meta">Horaires — · Note — · Avis —</p><div class="product-foot"><span class="price">Prix menu</span><span class="pill-action">Voir menu</span></div></div>
+          </a>
+          <a class="product-card" href="restaurants/index.html">
+            <div class="product-media media-pattern r3"><span class="media-badge">Restaurant</span><span class="media-status">État — si réel</span></div>
+            <div class="product-body"><p class="product-seller">[Nom restaurant] · [Cuisine] · [Zone]</p><h3>[Plat / menu]</h3><p class="product-meta">Horaires — · Note — · Avis —</p><div class="product-foot"><span class="price">Prix menu</span><span class="pill-action">Voir menu</span></div></div>
+          </a>
+          <a class="product-card" href="restaurants/index.html">
+            <div class="product-media media-pattern r4"><span class="media-badge">Restaurant</span><span class="media-status">État — si réel</span></div>
+            <div class="product-body"><p class="product-seller">[Nom restaurant] · [Cuisine] · [Zone]</p><h3>[Plat / menu]</h3><p class="product-meta">Horaires — · Note — · Avis —</p><div class="product-foot"><span class="price">Prix menu</span><span class="pill-action">Voir menu</span></div></div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="comment">
+      <div class="container">
+        <div class="section-head center"><p class="eyebrow">Fonctionnement</p><h2>Le prix n'est jamais imposé.</h2><p class="sub">Quatre étapes lisibles. Chaque étape affiche son statut réel.</p></div>
+        <div class="steps-grid">
+          <div class="step-card"><div class="step-n">1</div><h3>Vous proposez</h3><p>Indiquez le trajet et votre montant. <strong>Proposition — négociable.</strong></p></div>
+          <div class="step-card"><div class="step-n">2</div><h3>Le livreur répond</h3><p>Il accepte ou contre-propose. Aucun tarif fixe imposé.</p></div>
+          <div class="step-card"><div class="step-n">3</div><h3>Accord explicite</h3><p>La mission n'est confirmée qu'après validation des deux côtés.</p></div>
+          <div class="step-card"><div class="step-n">4</div><h3>Suivi & preuve</h3><p>Enlèvement, transit, livraison. Preuve horodatée à la validation.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-dark" id="livraison">
+      <div class="container split">
+        <div>
+          <p class="eyebrow light">Livraison négociée</p>
+          <h2>Un accord clair, avant chaque course.</h2>
+          <p class="sub light">Le client propose. Le livreur accepte ou contre-propose. Les deux confirment. La preuve est horodatée à la remise.</p>
+          <ul class="check-list">
+            <li>Montant proposé par le client — négociable</li>
+            <li>Contre-proposition possible côté livreur</li>
+            <li>Double validation obligatoire (client + livreur)</li>
+            <li>Code / preuve selon le type de livraison</li>
+          </ul>
+          <a class="btn btn-primary" href="#espaces">Accéder à mon espace</a>
+        </div>
+        <div class="flow-card">
+          <div class="flow-row"><span class="flow-who">Client</span><span class="flow-msg">Proposition : [montant] FCFA <small>— négociable</small></span></div>
+          <div class="flow-row right"><span class="flow-msg alt">Contre-proposition : [montant] FCFA</span><span class="flow-who">Livreur</span></div>
+          <div class="flow-row"><span class="flow-who">Client</span><span class="flow-msg ok">Accord confirmé ✓</span></div>
+          <div class="flow-status"><span class="dot"></span>Statut réel uniquement · preuve horodatée</div>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="espaces">
+      <div class="container">
+        <div class="section-head center"><p class="eyebrow">Espaces dédiés</p><h2>Un espace par métier.</h2><p class="sub">Boutique, restaurant, entreprise, livreur et admin partagent la charte mais pas les mêmes écrans.</p></div>
+        <div class="spaces-grid">
+          <a class="space-card" href="admin/index.html"><div class="space-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-7 8a7 7 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><h3>Client</h3><p>Nouvelle livraison, négociation, suivi, messagerie, historique.</p><span class="cat-link">Ouvrir →</span></a>
+          <a class="space-card" href="admin/index.html"><div class="space-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7v-5Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><h3>Livreur</h3><p>Missions, contre-proposition, navigation, preuve, revenus.</p><span class="cat-link">Ouvrir →</span></a>
+          <a class="space-card" href="admin/index.html"><div class="space-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7V6a6 6 0 1 1 12 0v1h2v14H4V7h2Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><h3>Boutique / Restaurant</h3><p>Vitrine, produits/menu, stock, commandes, livraisons.</p><span class="cat-link">Ouvrir →</span></a>
+          <a class="space-card" href="#entreprises"><div class="space-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M6 21V7l6-4 6 4v14" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><h3>Entreprise</h3><p>Expéditions centralisées, carnet destinataires, suivi.</p><span class="cat-link">Ouvrir →</span></a>
+          <a class="space-card" href="admin/index.html"><div class="space-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.4 7.4 8 9 4.6-1.6 8-4 8-9V6l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><h3>Administration</h3><p>Vérifications, rôles, commission, audit, modération. MFA.</p><span class="cat-link">Ouvrir →</span></a>
+        </div>
+        <p class="demo-note">Les espaces applicatifs sont connectés au prototype fonctionnel (données de démonstration, aucun paiement réel).</p>
+      </div>
+    </section>
+
+    <section class="section section-muted" id="entreprises">
+      <div class="container split">
+        <div class="shot-card">
+          <div class="shot-top"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span><span class="shot-title">Espace entreprise — aperçu</span></div>
+          <div class="shot-body">
+            <div class="kpi-row"><div class="kpi"><span class="kpi-n">—</span><span class="kpi-l">En cours</span></div><div class="kpi"><span class="kpi-n">—</span><span class="kpi-l">Accords en attente</span></div><div class="kpi"><span class="kpi-n">—</span><span class="kpi-l">Historique</span></div></div>
+            <div class="mock-table"><div class="mock-row head"><span>Réf.</span><span>Destinataire</span><span>Statut</span></div><div class="mock-row"><span>[Réf.]</span><span>[Carnet]</span><span class="s-pill">En cours</span></div><div class="mock-row"><span>[Réf.]</span><span>[Carnet]</span><span class="s-pill wait">Accord</span></div></div>
+          </div>
+        </div>
+        <div>
+          <p class="eyebrow">Entreprises</p>
+          <h2>Expédiez sans complexité.</h2>
+          <p class="sub">Un compte entreprise, un carnet de destinataires, des expéditions négociées et suivies. Sans comptes employés ni multi-agence.</p>
+          <ul class="check-list dark">
+            <li>Nouvelle expédition avec proposition négociable</li>
+            <li>Carnet de destinataires (sans comptes employés)</li>
+            <li>Suivi et preuve horodatée par expédition</li>
+            <li>Historique des montants convenus</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="devenir-livreur">
+      <div class="container split reverse">
+        <div>
+          <p class="eyebrow">Livreurs</p>
+          <h2>Gagnez en livrant, à vos conditions.</h2>
+          <p class="sub">Consultez les missions, acceptez le montant proposé ou faites une contre-proposition. Aucune mission confirmée sans accord des deux côtés.</p>
+          <ul class="check-list dark">
+            <li>Vous voyez le montant proposé avant d'accepter</li>
+            <li>Contre-proposition libre</li>
+            <li>Preuve de livraison (code / photo selon cas)</li>
+            <li>Candidature vérifiée avant première mission</li>
+          </ul>
+          <a class="btn btn-primary" href="mailto:supportcoligo@gmail.com?subject=Candidature%20livreur%20ColiGo">Déposer ma candidature</a>
+        </div>
+        <div class="shot-card">
+          <div class="shot-top"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span><span class="shot-title">Missions disponibles — aperçu</span></div>
+          <div class="shot-body">
+            <div class="mission-mock">
+              <div class="mission-top"><span class="badge badge-demo">PROPOSITION — NÉGOCIABLE</span><span class="mission-ref">Offre #[réf]</span></div>
+              <div class="mission-route"><span>[Départ]</span><span class="route-arrow">→</span><span>[Destination]</span></div>
+              <div class="mission-amount">[Montant] <small>FCFA</small></div>
+              <div class="mission-actions"><span class="btn btn-primary btn-sm">Accepter</span><span class="btn btn-outline btn-sm">Contre-proposer</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-muted" id="confiance">
+      <div class="container">
+        <div class="section-head center"><p class="eyebrow">Confiance</p><h2>Confiance sans faux badges.</h2><p class="sub">Des règles claires, des statuts réels, des preuves. Rien d'inventé.</p></div>
+        <div class="trust-grid">
+          <div class="trust-card"><h3>Double accord</h3><p>Client et livreur valident le montant. Aucune course confirmée sans accord explicite.</p></div>
+          <div class="trust-card"><h3>Statuts réels</h3><p>Identité, disponibilité et horaires affichés uniquement selon données réelles.</p></div>
+          <div class="trust-card"><h3>Preuve horodatée</h3><p>Code destinataire et photo si requis selon le type de livraison, horodatés.</p></div>
+          <div class="trust-card"><h3>Protection du compte</h3><p>MFA SMS/TOTP, documents privés, décisions humaines, journal d'audit.</p></div>
+        </div>
+        <div class="notice"><strong>Orange Money</strong> — prévu, non actif. Aucun paiement réel sur cette version.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand foot-brand"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></div>
+        <p class="foot-text">Livraison et marketplace locale. Proposition — négociable, accord explicite, preuve horodatée.</p>
+        <p class="foot-text"><a href="mailto:supportcoligo@gmail.com">supportcoligo@gmail.com</a></p>
+      </div>
+      <div><h4>Découvrir</h4><a href="boutiques/index.html">Boutiques</a><a href="restaurants/index.html">Restaurants</a><a href="#livraison">Livraison</a><a href="#entreprises">Entreprises</a></div>
+      <div><h4>Espace</h4><a href="#devenir-livreur">Devenir livreur</a><a href="admin/index.html">Administration</a><a href="#espaces">Se connecter</a></div>
+      <div><h4>Confiance</h4><span class="foot-muted">MFA selon statut réel</span><span class="foot-muted">Commission [config]</span><span class="foot-muted">Orange Money — prévu, non actif</span></div>
+    </div>
+    <div class="container footer-bottom"><span>© 2026 ColiGo. Démonstration.</span><span>Tous les contenus marqués « — » ou entre crochets sont des emplacements à connecter aux données réelles.</span></div>
+  </footer>
+</body>
+</html>
