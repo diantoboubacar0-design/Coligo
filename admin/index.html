@@ -1,0 +1,112 @@
+﻿<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration — ColiGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/styles.css">
+<link rel="stylesheet" href="../assets/admin.css">
+</head><body class="admin-body">
+<div class="admin-app">
+  <aside class="sidebar">
+    <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+    <div class="side-group">
+      <p class="side-label">Pilotage</p>
+      <a class="side-link active" href="#"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Vue d'ensemble</a>
+      <a class="side-link" href="#users"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 14v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Utilisateurs & rôles</a>
+      <a class="side-link" href="#verifications"><svg viewBox="0 0 24 24"><path d="m9 12 2 2 4-5M12 3 4 6v5c0 5 3.4 7.4 8 9 4.6-1.6 8-4 8-9V6l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Vérifications <span class="side-count">—</span></a>
+      <a class="side-link" href="#etablissements"><svg viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M3 9v10h18V9M9 22V12h6v10" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Boutiques / Restaurants</a>
+      <a class="side-link" href="#livraisons"><svg viewBox="0 0 24 24"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7v-5Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Livraisons</a>
+    </div>
+    <div class="side-group">
+      <p class="side-label">Configuration</p>
+      <a class="side-link" href="#commission"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Commission <span class="side-tag">[config]</span></a>
+      <a class="side-link" href="#paiements"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2 10h20" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Paiements <span class="side-tag muted">non actif</span></a>
+      <a class="side-link" href="#audit"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8m8 4H8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Journal d'audit</a>
+      <a class="side-link" href="#moderation"><svg viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zm0 0v7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Modération</a>
+    </div>
+    <div class="side-foot">
+      <div class="admin-id"><span class="admin-avatar">A</span><div><strong>Administrateur</strong><span>MFA — selon statut réel</span></div></div>
+      <a class="side-back" href="../index.html">← Retour au site</a>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-top">
+      <div>
+        <p class="eyebrow">Administration</p>
+        <h1>Vue d'ensemble</h1>
+      </div>
+      <div class="admin-top-actions">
+        <div class="admin-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input placeholder="Rechercher un compte, une réf..." aria-label="Recherche admin"></div>
+        <span class="mfa-pill"><span class="dot ok"></span>MFA protégé</span>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Utilisateurs</span><span class="kpi-ic blue"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value">—</div><div class="kpi-sub">Comptes réels</div></div>
+      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Établissements</span><span class="kpi-ic orange"><svg viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M3 9v10h18V9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value">—</div><div class="kpi-sub">Boutiques / restaurants</div></div>
+      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Livraisons</span><span class="kpi-ic green"><svg viewBox="0 0 24 24"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value">—</div><div class="kpi-sub">Volume réel</div></div>
+      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Vérifications</span><span class="kpi-ic warn"><svg viewBox="0 0 24 24"><path d="m9 12 2 2 4-5M12 3 4 6v5c0 5 3.4 7.4 8 9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value">—</div><div class="kpi-sub">En attente d'action</div></div>
+      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Commission</span><span class="kpi-ic ink"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value small">[config]</div><div class="kpi-sub">Frais de livraison uniquement</div></div>
+      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Paiements</span><span class="kpi-ic muted"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value small muted">Non actif</div><div class="kpi-sub">Orange Money — prévu</div></div>
+    </section>
+
+    <section class="panel-grid">
+      <div class="panel" id="verifications">
+        <div class="panel-h"><div><h2>Vérifications en attente</h2><p>Décision humaine, motif horodaté.</p></div><span class="pill warn">Action requise</span></div>
+        <table class="table">
+          <thead><tr><th>Compte</th><th>Type</th><th>Statut</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><div class="cell-main">[Compte]</div><div class="cell-sub">—</div></td><td>[Type]</td><td><span class="pill wait">En attente</span></td><td class="actions"><button class="btn-xs ghost">Demander +</button><button class="btn-xs ok">Approuver</button></td></tr>
+            <tr><td><div class="cell-main">[Compte]</div><div class="cell-sub">—</div></td><td>[Type]</td><td><span class="pill wait">En attente</span></td><td class="actions"><button class="btn-xs ghost">Demander +</button><button class="btn-xs ok">Approuver</button></td></tr>
+            <tr class="empty-row"><td colspan="4">Aucune demande à traiter. (État vide réel)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel" id="commission">
+        <div class="panel-h"><div><h2>Commission</h2><p>Frais de livraison uniquement. Prix produits exclu.</p></div><span class="pill neutral">[config]</span></div>
+        <div class="commission-box">
+          <div class="commission-value"><span class="label">Valeur active</span><strong>Commission [config]</strong></div>
+          <p class="commission-note">Aucune valeur affichée tant que non configurée. Le taux s'appliquera uniquement aux frais de livraison convenus.</p>
+          <label class="field"><span>Taux (démo locale)</span><div class="input-affix"><input placeholder="—" disabled><span>%</span></div></label>
+          <button class="btn btn-primary btn-block" disabled>Enregistrer (connecter au backend)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="users">
+      <div class="panel-h"><div><h2>Utilisateurs & rôles</h2><p>Rôles réels, statuts, suspension/réactivation (action auditée).</p></div><div class="panel-filters"><select><option>Tous les rôles</option><option>Client</option><option>Livreur</option><option>Boutique</option><option>Restaurant</option><option>Entreprise</option><option>Admin</option></select><select><option>Tous statuts</option><option>Actif</option><option>Suspendu</option></select></div></div>
+      <table class="table">
+        <thead><tr><th>Compte</th><th>Rôle réel</th><th>Statut</th><th>Créé</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td><div class="cell-main">[Nom / identifiant]</div><div class="cell-sub">[contact réel]</div></td><td>Client</td><td><span class="pill ok">Actif</span></td><td>—</td><td><button class="btn-xs ghost">Gérer</button></td></tr>
+          <tr><td><div class="cell-main">[Nom / identifiant]</div><div class="cell-sub">[contact réel]</div></td><td>Livreur</td><td><span class="pill wait">En attente</span></td><td>—</td><td><button class="btn-xs ghost">Gérer</button></td></tr>
+          <tr><td><div class="cell-main">[Nom / identifiant]</div><div class="cell-sub">[contact réel]</div></td><td>Boutique</td><td><span class="pill ok">Actif</span></td><td>—</td><td><button class="btn-xs ghost">Gérer</button></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel-grid" style="margin-top:22px">
+      <div class="panel" id="audit">
+        <div class="panel-h"><div><h2>Journal d'audit</h2><p>Horodatage, acteur, action, motif. Lecture seule.</p></div><span class="pill neutral">Lecture seule</span></div>
+        <div class="audit-list">
+          <div class="audit-item"><span class="audit-time">—</span><div><strong>[Acteur]</strong> — [Action sur cible]</div><span class="pill neutral">journal</span></div>
+          <div class="audit-item"><span class="audit-time">—</span><div><strong>[Acteur]</strong> — [Action sur cible]</div><span class="pill neutral">journal</span></div>
+          <div class="audit-item"><span class="audit-time">—</span><div><strong>[Acteur]</strong> — [Action sur cible]</div><span class="pill neutral">journal</span></div>
+        </div>
+      </div>
+      <div class="panel" id="paiements">
+        <div class="panel-h"><div><h2>Paiements</h2><p>Prestataire non intégré.</p></div><span class="pill muted-pill">Non actif</span></div>
+        <div class="empty-state">
+          <div class="empty-ic"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2 10h20" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div>
+          <h3>Orange Money — prévu, non actif</h3>
+          <p>Aucun bouton de paiement opérationnel. Aucune transaction réelle. L'intégration sera activée après validation du prestataire.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="admin-footer"><span>ColiGo Admin — démonstration visuelle. Données réelles à connecter.</span><span>Commission [config] · Orange Money non actif · MFA selon statut réel</span></footer>
+  </div>
+</div>
+</body></html>
