@@ -20,7 +20,7 @@
     <div class="side-group">
       <p class="side-label">Configuration</p>
       <a class="side-link" href="#commission"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Commission <span class="side-tag">[config]</span></a>
-      <a class="side-link" href="#paiements"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2 10h20" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Paiements <span class="side-tag muted">non actif</span></a>
+      <a class="side-link" href="#paiements"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2 10h20" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Paiements <span class="side-tag">Saspay</span></a>
       <a class="side-link" href="#audit"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8m8 4H8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Journal d'audit</a>
       <a class="side-link" href="#moderation"><svg viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zm0 0v7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Modération</a>
     </div>
@@ -48,7 +48,7 @@
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Livraisons</span><span class="kpi-ic green"><svg viewBox="0 0 24 24"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value">—</div><div class="kpi-sub">Volume réel</div></div>
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Vérifications</span><span class="kpi-ic warn"><svg viewBox="0 0 24 24"><path d="m9 12 2 2 4-5M12 3 4 6v5c0 5 3.4 7.4 8 9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value">—</div><div class="kpi-sub">En attente d'action</div></div>
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Commission</span><span class="kpi-ic ink"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value small">[config]</div><div class="kpi-sub">Frais de livraison uniquement</div></div>
-      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Paiements</span><span class="kpi-ic muted"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value small muted">Non actif</div><div class="kpi-sub">Orange Money — prévu</div></div>
+      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Paiements</span><span class="kpi-ic muted"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value small muted">Non actif</div><div class="kpi-sub">Saspay BF/XOF — à configurer</div></div>
     </section>
 
     <section class="panel-grid">
@@ -97,16 +97,17 @@
         </div>
       </div>
       <div class="panel" id="paiements">
-        <div class="panel-h"><div><h2>Paiements</h2><p>Prestataire non intégré.</p></div><span class="pill muted-pill">Non actif</span></div>
-        <div class="empty-state">
-          <div class="empty-ic"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2 10h20" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div>
-          <h3>Orange Money — prévu, non actif</h3>
-          <p>Aucun bouton de paiement opérationnel. Aucune transaction réelle. L'intégration sera activée après validation du prestataire.</p>
+        <div class="panel-h"><div><h2>Paiements (Saspay)</h2><p>Burkina Faso · XOF · Mobile Money / carte (selon compte). Vérification serveur obligatoire.</p></div><span class="pill warn">Config requise</span></div>
+        <div class="empty-state" style="text-align:left;max-width:none">
+          <h3 style="margin-top:0">Intégration préparée (non activée)</h3>
+          <p style="max-width:none">Endpoints prêts: <code>saspay-init</code>, <code>saspay-verify</code>, <code>saspay-webhook</code> (Supabase Edge Functions) + pages <code>/paiement</code>. Aucun paiement réel sans configuration des secrets serveur et autorisation explicite.</p>
+          <p style="max-width:none;margin-top:10px"><strong>Règle:</strong> payé uniquement après <code>GET /payments/{id}/verify/</code> (Saspay) ou webhook signé vérifié. Clé secrète jamais en front.</p>
+          <a class="btn btn-outline btn-sm" href="../paiement/index.html">Ouvrir la page paiement</a>
         </div>
       </div>
     </section>
 
-    <footer class="admin-footer"><span>ColiGo Admin — démonstration visuelle. Données réelles à connecter.</span><span>Commission [config] · Orange Money non actif · MFA selon statut réel</span></footer>
+    <footer class="admin-footer"><span>ColiGo Admin — démonstration visuelle. Données réelles à connecter.</span><span>Commission [config] · Saspay préparé (non actif) · MFA selon statut réel</span></footer>
   </div>
 </div>
 </body></html>
