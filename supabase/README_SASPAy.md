@@ -1,7 +1,7 @@
-﻿# ColiGo - Intégration Saspay (préparée, NON déployée)
+# ColiGo - Intégration Saspay (préparée, NON déployée)
 
-**Pays:** Burkina Faso (`BF`) — **Devise:** `XOF` (FCFA)  
-**Moyens:** Mobile Money et carte bancaire (selon moyens réellement activés sur le compte Saspay).  
+**Pays:** Burkina Faso (`BF`) — **Devise:** `XOF` (FCFA)
+**Moyens:** Mobile Money et carte bancaire (selon moyens réellement activés sur le compte Saspay).
 **Règle métier:** une commande n'est marquée **payée** qu'après **vérification serveur** auprès de Saspay (`GET /payments/{payment_id}/verify/`) ou réception + validation d'un **webhook authentique** puis re-vérification serveur. **Jamais** sur simple retour navigateur.
 
 ## Sources officielles Saspay utilisées (docs.saspay.me)
@@ -11,7 +11,7 @@
 - Statut checkout `GET /checkout-sessions/{id}/status/`
 - Vérification réelle `GET /payments/{payment_id}/verify/` (source de vérité)
 - Webhooks (signature `HMAC-SHA256` hex de `"{timestamp}.{raw_body}"`, headers `X-Webhook-Signature/Timestamp/Event`, comparaison temps constant, tolérance anti-rejeu) : https://docs.saspay.me/api-reference/webhooks
-- Formats BF/XOF : `orange_bf`, `moov_bf` (+226) : https://docs.saspay.me/api-reference/reference/formats
+- Formats BF/XOF (canaux Saspay, pas une intégration Orange Money ColiGo) : `orange_bf`, `moov_bf` (+226) : https://docs.saspay.me/api-reference/reference/formats
 
 > Aucun endpoint inventé : uniquement les routes ci-dessus.
 

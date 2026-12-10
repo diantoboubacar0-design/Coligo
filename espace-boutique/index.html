@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="../assets/admin.css">
-</head><body class="admin-body"><div class="admin-app">
+</head><body class="admin-body" data-merchant-space="boutique"><div class="admin-app">
 <aside class="sidebar">
   <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
   <div class="side-group"><p class="side-label">Espace boutique</p>
@@ -16,15 +16,15 @@
     <a class="side-link" href="#vitrine">Vitrine</a>
     <a class="side-link" href="#securite">S?curit?</a>
   </div>
-  <div class="side-foot"><div class="admin-id"><span class="admin-avatar">B</span><div><strong>[Nom boutique]</strong><span>Statut r?el selon compte</span></div></div><a class="side-back" href="../index.html">? Retour au site</a></div>
+  <div class="side-foot"><div class="admin-id"><span class="admin-avatar">B</span><div><strong id="merchant-who-name">[Nom boutique]</strong><span>Statut r?el selon compte</span></div></div><a class="side-back" href="../compte/">Mon compte</a><a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a></div>
 </aside>
 <div class="admin-main">
 <header class="admin-top"><div><p class="eyebrow">Espace boutique</p><h1>Tableau de bord</h1><p class="muted" style="margin-top:6px">Gestion vitrine, commandes, livraisons et revenus. Donn?es r?elles ? connecter.</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
 <section class="kpi-grid">
-  <div class="kpi-card"><div class="kpi-label">Commandes</div><div class="kpi-value">-</div><div class="kpi-sub">R?elles</div></div>
-  <div class="kpi-card"><div class="kpi-label">En pr?paration / livraison</div><div class="kpi-value">-</div><div class="kpi-sub">Statut r?el</div></div>
-  <div class="kpi-card"><div class="kpi-label">Revenu brut</div><div class="kpi-value">-</div><div class="kpi-sub">Produits + livraison</div></div>
-  <div class="kpi-card"><div class="kpi-label">Net estim?</div><div class="kpi-value">-</div><div class="kpi-sub">Apr?s frais/commission</div></div>
+  <div class="kpi-card"><div class="kpi-label">Commandes</div><div class="kpi-value" id="k-orders">-</div><div class="kpi-sub">Réelles</div></div>
+  <div class="kpi-card"><div class="kpi-label">En pr?paration / livraison</div><div class="kpi-value" id="k-active">-</div><div class="kpi-sub">Statut réel</div></div>
+  <div class="kpi-card"><div class="kpi-label">Revenu brut</div><div class="kpi-value" id="k-gross">-</div><div class="kpi-sub">Produits + livraison</div></div>
+  <div class="kpi-card"><div class="kpi-label">Net estim?</div><div class="kpi-value" id="k-net">-</div><div class="kpi-sub">Brut payé (indicatif)</div></div>
 </section>
 <section class="panel" id="finance" style="margin-top:0">
   <div class="panel-h"><div><h2>Finance & transparence (SasPay / ColiGo)</h2><p>Montants calcul?s c?t? serveur. Commission ColiGo = 20% initial (configurable) sur <strong>frais de livraison uniquement</strong>, jamais sur les produits. Frais Saspay comptabilis?s s?par?ment.</p></div><span class="pill warn">Config requise / sandbox</span></div>
@@ -35,13 +35,75 @@
   </tbody></table>
   <p class="muted" style="font-size:13px;margin-top:12px;line-height:1.7">Formule: <code>net_commer?ant = (produits + livraison) - part_commer?ant_frais_saspay - commission_coligo_livraison</code>. La commission ColiGo ne s'applique jamais aux produits. Les frais Saspay sont affich?s s?par?ment. Paiement confirm? uniquement apr?s SUCCESS v?rifi? serveur.</p>
 </section>
-<section class="panel-grid" style="margin-top:22px">
-  <div class="panel" id="commandes"><div class="panel-h"><div><h2>Commandes</h2><p>? pr?parer / livrer.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucune commande r?elle.</p></div></div>
-  <div class="panel" id="produits"><div class="panel-h"><div><h2>Produits / Menu</h2><p>Prix, stock, disponibilit?, photos r?elles.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucun produit r?el.</p></div></div>
+<section class="panel" id="etablissement" style="margin-top:22px">
+  <div class="panel-h"><div><h2>Mon établissement</h2><p>Données réelles liées au compte connecté. Isolation stricte par propriétaire.</p></div><button class="btn btn-outline btn-sm" id="refresh-all" type="button">Rafraîchir</button></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+    <label class="field" style="min-width:280px"><span>Établissement</span><select id="est-select"><option>Chargement...</option></select></label>
+    <div id="est-status" class="muted">-</div>
+  </div>
+  <p id="m-msg" class="muted" style="margin-top:10px" role="status"></p>
 </section>
 <section class="panel-grid" style="margin-top:22px">
-  <div class="panel" id="livraisons"><div class="panel-h"><div><h2>Livraisons</h2><p>Suivi et preuves.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucune livraison r?elle.</p></div></div>
-  <div class="panel" id="vitrine"><div class="panel-h"><div><h2>Vitrine</h2><p>Couverture, logo, horaires, cat?gories.</p></div></div><div class="empty-state" style="text-align:left"><p>? connecter aux donn?es r?elles.</p></div></div>
+  <div class="panel" id="produits"><div class="panel-h"><div><h2>Produits / Menu</h2><p>Créer, modifier, activer/désactiver. Stock réel.</p></div><button class="btn btn-outline btn-sm" id="btn-new-product" type="button">Nouveau</button></div>
+    <form id="product-form" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+      <input type="hidden" id="p-id">
+      <label class="field"><span>Nom</span><input id="p-name" required></label>
+      <label class="field"><span>Prix (XOF)</span><input id="p-price" type="number" min="0" step="1" value="0"></label>
+      <label class="field"><span>Stock</span><input id="p-stock" type="number" min="0" step="1" value="0"></label>
+      <label class="field"><span>Actif</span><select id="p-active"><option value="true">Oui</option><option value="false">Non</option></select></label>
+      <label class="field" style="grid-column:1/-1"><span>Image URL (optionnel)</span><input id="p-image" placeholder="https://..."></label>
+      <label class="field" style="grid-column:1/-1"><span>Description</span><input id="p-desc" placeholder="Description courte"></label>
+      <div style="grid-column:1/-1"><button class="btn btn-primary btn-sm" id="btn-save-product" type="submit">Créer le produit</button></div>
+    </form>
+    <div id="products-box" class="muted">Chargement...</div>
+  </div>
+  <div class="panel" id="stock"><div class="panel-h"><div><h2>Stock / Mouvements</h2><p>Ajustement serveur avec historique (audit).</p></div></div>
+    <form id="stock-form" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+      <label class="field" style="grid-column:1/-1"><span>Produit</span><select id="stock-product"></select></label>
+      <label class="field"><span>Delta (+/-)</span><input id="stock-delta" type="number" step="1" value="0"></label>
+      <label class="field"><span>Motif</span><input id="stock-reason" placeholder="réassort / correction / perte..." required></label>
+      <label class="field" style="grid-column:1/-1"><span>Note (optionnel)</span><input id="stock-note"></label>
+      <div style="grid-column:1/-1"><button class="btn btn-outline btn-sm" type="submit">Appliquer ajustement</button></div>
+    </form>
+    <div id="stock-history" class="muted">Chargement...</div>
+  </div>
 </section>
-<footer class="admin-footer"><span>ColiGo ? espace boutique (d?mo). Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement</span></footer>
-</div></div></body></html>
+<section class="panel" id="commandes" style="margin-top:22px">
+  <div class="panel-h"><div><h2>Commandes reçues</h2><p>Statuts réels. Paiement confirmé uniquement côté serveur SasPay.</p></div></div>
+  <div id="orders-box" class="muted">Chargement...</div>
+</section>
+<section class="panel-grid" style="margin-top:22px">
+  <div class="panel" id="livraisons"><div class="panel-h"><div><h2>Livraisons</h2><p>Suivi opérationnel (phase suivante). Pas de statut fictif.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucune donnée de livraison connectée en Phase 2.</p></div></div>
+  <div class="panel" id="vitrine"><div class="panel-h"><div><h2>Vitrine</h2><p>Édition vitrine avancée à connecter (nom/statut déjà réels).</p></div></div><div class="empty-state" style="text-align:left"><p>Le catalogue réel ci-dessus alimente la vitrine marketplace.</p></div></div>
+</section>
+
+    <section class="panel" id="withdrawals" style="margin-top:22px">
+      <div class="panel-h"><div><h2>Retraits & solde</h2><p>Demande de retrait soumise à autorisation administrateur. Aucun virement sans approbation. Solde réel uniquement.</p></div><span class="pill warn">Autorisation admin requise</span></div>
+      <div style="padding:0 16px 16px">
+        <p class="muted">Connecté: <strong id="merchant-who">-</strong></p>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin:10px 0">
+          <div><span class="muted">Solde disponible</span><div id="wd-available" style="font-weight:700">-</div></div>
+          <div><span class="muted">Montant réservé</span><div id="wd-reserved" style="font-weight:700">-</div></div>
+        </div>
+        <form id="wd-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;max-width:520px">
+          <label class="field" style="flex:1;min-width:200px"><span>Montant à retirer (XOF)</span><div class="input-affix"><input id="wd-amount" type="number" min="1" step="1" placeholder="Ex: 5000"></div></label>
+          <button class="btn btn-primary btn-sm" type="submit">Demander le retrait</button>
+        </form>
+        <p id="wd-msg" class="muted" style="margin-top:10px" role="status"></p>
+      </div>
+      <table class="table">
+        <thead><tr><th>Montant</th><th>Statut</th><th>Demandé le</th><th>Motif / note</th></tr></thead>
+        <tbody id="wd-body"><tr class="empty-row"><td colspan="4">Chargement...</td></tr></tbody>
+      </table>
+    </section>
+
+    <footer class="admin-footer"><span>ColiGo ? espace boutique (d?mo). Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement</span></footer>
+</div></div><script src="../assets/config.js"></script>
+<script type="module">
+import { guardPage, bindLogout } from '../assets/guard.js';
+const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['commerce','admin'], requireApprovedRole: true });
+if(g) bindLogout('#logout-btn');
+</script>
+<script type="module" src="../assets/merchant-withdrawals.js"></script>
+<script type="module" src="../assets/merchant-app.js"></script>
+</body></html>

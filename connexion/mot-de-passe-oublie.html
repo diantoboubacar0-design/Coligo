@@ -1,0 +1,32 @@
+﻿<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mot de passe oublié - ColiGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/styles.css">
+</head><body class="admin-body"><div class="admin-main" style="max-width:760px;margin:40px auto;padding:0 16px">
+  <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Mot de passe oublié</h1><p>Recevez un lien sécurisé de réinitialisation par e-mail.</p></div></div>
+    <form id="form" class="commission-box" novalidate>
+      <label class="field"><span>E-mail</span><div class="input-affix"><input id="email" type="email" autocomplete="email" required></div></label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button class="btn btn-primary btn-sm" id="btn" type="submit">Envoyer le lien</button>
+        <a class="btn btn-outline btn-sm" href="./index.html">Retour connexion</a>
+      </div>
+      <p id="msg" class="muted" style="margin-top:12px" role="status"></p>
+    </form>
+  </div>
+</div>
+<script src="../assets/config.js"></script>
+<script type="module">
+import { supabase, q, setMsg } from '../assets/supabase-client.js';
+const form=q('form'), msg=q('msg'), btn=q('btn');
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault(); btn.disabled=true; setMsg(msg,'Envoi en cours...','info');
+  const email=q('email').value.trim();
+  const redirectTo = new URL('./reinitialiser.html', location.href).toString();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if(error){ setMsg(msg,error.message||'Impossible d’envoyer le lien.','err'); btn.disabled=false; return; }
+  setMsg(msg,'Si un compte existe pour cet e-mail, un lien de réinitialisation a été envoyé.','ok');
+  btn.disabled=false;
+});
+</script></body></html>

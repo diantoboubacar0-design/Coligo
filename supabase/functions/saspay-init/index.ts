@@ -4,7 +4,7 @@
  * - POST /checkout-sessions/  https://docs.saspay.me (OpenAPI: /checkout-sessions/)
  * - Auth: Authorization: Bearer sk_... (secret, serveur uniquement)
  * - Idempotency-Key recommandé
- * 
+ *
  * Secrets requis (Supabase Edge secrets, JAMAIS dans le front):
  *   SASPAY_SECRET_KEY=sk_...
  *   SASPAY_API_BASE=https://api.saspay.me/api/v1
@@ -55,24 +55,51 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ success: false, error: "JSON invalide." }, 400); }
 
-  const customer_name = String(body?.customer_name || "").trim();
-  const customer_email = String(body?.customer_email || "").trim();
+  const customer_name_in = String(body?.customer_name || "").trim();
+  const customer_email_in = String(body?.customer_email || "").trim();
   const customer_phone = String(body?.customer_phone || "").trim();
   const description = String(body?.description || "Paiement ColiGo").trim().slice(0, 140);
   const order_type = String(body?.order_type || "commande").trim().slice(0, 40);
-  const merchant_space = ["boutique","restaurant","none"].includes(String(body?.merchant_space||"")) ? String(body?.merchant_space) : "boutique";
-  const product_amount_xof = Math.max(0, Math.round(Number(body?.product_amount_xof ?? body?.amount_xof ?? body?.amount ?? 0)));
-  const delivery_fee_xof = Math.max(0, Math.round(Number(body?.delivery_fee_xof ?? 0)));
+  let merchant_space = ["boutique","restaurant","none"].includes(String(body?.merchant_space||"")) ? String(body?.merchant_space) : "boutique";
+  let product_amount_xof = Math.max(0, Math.round(Number(body?.product_amount_xof ?? body?.amount_xof ?? body?.amount ?? 0)));
+  let delivery_fee_xof = Math.max(0, Math.round(Number(body?.delivery_fee_xof ?? 0)));
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const reference = String(body?.reference || ref());
+  const order_id_in = String(body?.order_id || "").trim() || null;
+
+  // Source de verite serveur pour les commandes marketplace: ignorer les montants client.
+  let linkedOrder: any = null;
+  if (order_id_in) {
+    const { data: ord } = await supabase.from("orders").select("id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)").eq("id", order_id_in).maybeSingle();
+    if (!ord) return json({ success: false, error: "Commande marketplace introuvable." }, 404);
+    if (!["pending_payment","payment_failed"].includes(String(ord.status))) return json({ success: false, error: "Commande non payable." }, 409);
+    if (ord.payment_reference && ord.payment_reference !== reference) return json({ success: false, error: "Référence paiement incohérente pour cette commande." }, 409);
+    product_amount_xof = Math.max(0, Math.round(Number(ord.product_total_xof || 0)));
+    delivery_fee_xof = Math.max(0, Math.round(Number(ord.delivery_fee_xof || 0)));
+    merchant_space = ord.establishments?.kind === 'restaurant' ? 'restaurant' : 'boutique';
+    linkedOrder = ord;
+  } else {
+    // if reference already linked to an order, enforce its totals
+    const { data: ordByRef } = await supabase.from("orders").select("id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)").eq("payment_reference", reference).maybeSingle();
+    if (ordByRef) {
+      if (!["pending_payment","payment_failed","paid"].includes(String(ordByRef.status))) return json({ success: false, error: "Commande non payable." }, 409);
+      product_amount_xof = Math.max(0, Math.round(Number(ordByRef.product_total_xof || 0)));
+      delivery_fee_xof = Math.max(0, Math.round(Number(ordByRef.delivery_fee_xof || 0)));
+      merchant_space = ordByRef.establishments?.kind === 'restaurant' ? 'restaurant' : 'boutique';
+      linkedOrder = ordByRef;
+    }
+  }
+
   const order_gross_xof = product_amount_xof + delivery_fee_xof;
+  const customer_name = customer_name_in || (linkedOrder ? 'Client ColiGo' : '');
+  const customer_email = customer_email_in;
 
   if (!Number.isInteger(product_amount_xof) || product_amount_xof <= 0) return json({ success: false, error: "Montant produits XOF invalide." }, 400);
   if (!Number.isInteger(delivery_fee_xof) || delivery_fee_xof < 0) return json({ success: false, error: "Frais de livraison XOF invalides." }, 400);
   if (!Number.isInteger(order_gross_xof) || order_gross_xof <= 0) return json({ success: false, error: "Montant commande invalide." }, 400);
   if (!customer_name) return json({ success: false, error: "Nom client requis." }, 400);
   if (!customer_email || !customer_email.includes("@")) return json({ success: false, error: "Email client requis." }, 400);
-
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-  const reference = String(body?.reference || ref());
 
   // Config finance (admin) - source de verite serveur
   const { data: cfgRow } = await supabase.from("coligo_finance_config").select("*").eq("id", "default").maybeSingle();
@@ -83,7 +110,7 @@ Deno.serve(async (req) => {
   // Idempotence locale: si la reference existe deja avec une session, renvoyer la session.
   const { data: existing } = await supabase
     .from("coligo_payment_orders")
-    .select("reference,status,saspay_checkout_url,saspay_checkout_id,amount_xof,client_total_xof,product_amount_xof,delivery_fee_xof,saspay_fee_total_xof,saspay_fee_client_xof,saspay_fee_merchant_xof,coligo_commission_amount_xof,merchant_net_xof,fee_split_applied,saspay_fee_source")
+    .select("reference,status,saspay_checkout_url,saspay_checkout_id,amount_xof,client_total_xof,product_amount_xof,delivery_fee_xof,saspay_fee_total_xof,saspay_fee_client_xof,saspay_fee_merchant_xof,coligo_commission_amount_xof,merchant_net_xof,fee_split_applied,saspay_fee_source,order_id,metadata")
     .eq("reference", reference)
     .maybeSingle();
 
@@ -142,7 +169,8 @@ Deno.serve(async (req) => {
     amount_paid_xof: breakdown.amount_paid_xof,
     client_total_xof: breakdown.client_total_xof,
     merchant_space,
-    metadata: { order_type, source: "coligo-web", merchant_space, finance_breakdown: breakdown },
+    order_id: existing?.order_id || body?.order_id || null,
+    metadata: { ...(existing?.metadata || {}), order_type, source: existing?.metadata?.source || "coligo-web", merchant_space, finance_breakdown: breakdown, market_order_id: existing?.metadata?.market_order_id || body?.order_id || null },
   }, { onConflict: "reference" });
   if (upsertErr) return json({ success: false, error: "Impossible de creer la commande.", detail: upsertErr.message }, 500);
 

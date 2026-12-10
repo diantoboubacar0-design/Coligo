@@ -1,0 +1,276 @@
+import { supabase, q } from './supabase-client.js';
+import { guardPage, bindLogout } from './guard.js';
+
+function esc(s){ return String(s??'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+function fmtDate(s){ if(!s) return '-'; try{return new Date(s).toLocaleString('fr-FR');}catch{return String(s);} }
+function pill(status){
+  const map={pending:'wait',approved:'ok',rejected:'no',suspended:'no',active:'ok',paid:'ok',payout_failed:'no',payout_processing:'warn',pending_authorization:'wait',verified:'ok',unverified:'warn'};
+  const cls=map[status]||'neutral'; return `<span class="pill ${cls}">${esc(status||'-')}</span>`;
+}
+function setMsg(id, text, ok=true){ const el=q(id); if(!el) return; el.textContent=text||''; el.style.color = ok ? '#166534' : '#b91c1c'; }
+function num(v){ const n=Number(v); return Number.isFinite(n)?n:0; }
+
+async function loadOverview(){
+  const { data, error } = await supabase.rpc('admin_overview_counts');
+  if(error){ setMsg('admin-msg','Erreur chargement indicateurs: '+error.message,false); return; }
+  const m = data || {};
+  const set=(id,val)=>{ const el=q(id); if(el) el.textContent = (val===null||val===undefined)?'-':String(val); };
+  set('kpi-users', m.users ?? '-');
+  set('kpi-establishments', m.establishments_total ?? '-');
+  set('kpi-establishments-sub', `${num(m.establishments_pending)} en attente`);
+  set('kpi-deliveries', m.orders_total ?? '-');
+  set('kpi-deliveries-sub', `${num(m.orders_paid)} payée(s) confirmée(s)`);
+  set('kpi-verif', m.role_requests_pending ?? '-');
+  set('kpi-verif-sub', `${num(m.role_requests_pending)} demande(s) rôle en attente`);
+  set('kpi-withdrawals', m.withdrawals_pending ?? '-');
+  set('kpi-withdrawals-sub', `${num(m.withdrawals_approved)} approuvée(s), ${num(m.withdrawals_payout_processing)} en payout`);
+}
+
+async function loadRoleRequests(){
+  const box = q('role-requests-body'); if(!box) return;
+  const { data, error } = await supabase
+    .from('user_roles')
+    .select('user_id,role,status,requested_at,decision_reason')
+    .neq('role','admin')
+    .order('requested_at',{ascending:false}).limit(100);
+  if(error){ box.innerHTML = `<tr><td colspan="5">Erreur: ${esc(error.message)}</td></tr>`; return; }
+  const ids=[...new Set((data||[]).map(r=>r.user_id))];
+  let profilesById={};
+  if(ids.length){
+    const { data: profs } = await supabase.from('profiles').select('id,display_name').in('id', ids);
+    (profs||[]).forEach(p=>profilesById[p.id]=p);
+  }
+  const rows=(data||[]).filter(r=>r.status==='pending');
+  if(!rows.length){ box.innerHTML = '<tr class="empty-row"><td colspan="5">Aucune demande de rôle en attente.</td></tr>'; return; }
+  box.innerHTML = rows.map(r=>{
+    const name = profilesById[r.user_id]?.display_name || r.user_id;
+    return `<tr>
+      <td><div class="cell-main">${esc(name)}</div><div class="cell-sub">${esc(r.user_id)}</div></td>
+      <td>${esc(r.role)}</td><td>${pill(r.status)}</td><td>${esc(fmtDate(r.requested_at))}</td>
+      <td class="actions">
+        <button class="btn-xs ok" data-role-approve="${esc(r.user_id)}" data-role="${esc(r.role)}">Approuver</button>
+        <button class="btn-xs ghost" data-role-reject="${esc(r.user_id)}" data-role="${esc(r.role)}">Refuser</button>
+      </td></tr>`;
+  }).join('');
+  box.querySelectorAll('[data-role-approve]').forEach(btn=>btn.addEventListener('click', ()=>decideRole(btn.dataset.roleApprove, btn.dataset.role, 'approved')));
+  box.querySelectorAll('[data-role-reject]').forEach(btn=>btn.addEventListener('click', ()=>decideRole(btn.dataset.roleReject, btn.dataset.role, 'rejected')));
+}
+
+async function decideRole(userId, role, decision){
+  const reason = prompt(decision==='approved' ? "Motif d'approbation (obligatoire):" : "Motif de refus (obligatoire):", decision==='approved' ? 'Dossier vérifié' : '');
+  if(!reason || reason.trim().length < 3) return;
+  const { error } = await supabase.rpc('admin_decide_role', { p_user: userId, p_role: role, p_decision: decision, p_reason: reason.trim() });
+  if(error){ alert('Erreur: '+error.message); return; }
+  await refreshAll();
+}
+
+async function loadUsers(){
+  const box=q('users-body'); if(!box) return;
+  const { data, error } = await supabase.rpc('admin_list_users');
+  if(error){ box.innerHTML = `<tr><td colspan="6">Erreur: ${esc(error.message)}</td></tr>`; return; }
+  const rows = data || [];
+  if(!rows.length){ box.innerHTML = '<tr class="empty-row"><td colspan="6">Aucun utilisateur.</td></tr>'; return; }
+  box.innerHTML = rows.map(u=>{
+    const roles = (u.roles||[]).map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'wait':'neutral')}" style="margin-right:4px">${esc(r.role)}:${esc(r.status)}</span>`).join(' ');
+    const suspended = !!u.suspended_at;
+    return `<tr>
+      <td><div class="cell-main">${esc(u.display_name||u.email||u.user_id)}</div><div class="cell-sub">${esc(u.email||'-')} · ${esc(u.user_id)}</div></td>
+      <td>${u.email_confirmed_at ? pill('approved').replace('approved','confirmé') : pill('pending').replace('pending','non confirmé')}</td>
+      <td>${roles||'<span class="muted">-</span>'}</td>
+      <td>${suspended ? pill('suspended') : pill('active').replace('active','actif')}</td>
+      <td>${esc(fmtDate(u.last_sign_in_at||u.created_at))}</td>
+      <td class="actions">
+        ${suspended
+          ? `<button class="btn-xs ok" data-user-reactivate="${esc(u.user_id)}">Réactiver</button>`
+          : `<button class="btn-xs ghost" data-user-suspend="${esc(u.user_id)}">Suspendre</button>`}
+      </td></tr>`;
+  }).join('');
+  box.querySelectorAll('[data-user-suspend]').forEach(btn=>btn.addEventListener('click',()=>suspendUser(btn.dataset.userSuspend,true)));
+  box.querySelectorAll('[data-user-reactivate]').forEach(btn=>btn.addEventListener('click',()=>suspendUser(btn.dataset.userReactivate,false)));
+}
+
+async function suspendUser(userId, suspend){
+  const reason = prompt(suspend ? 'Motif de suspension (obligatoire):' : 'Motif de réactivation (obligatoire):','');
+  if(!reason || reason.trim().length < 3) return;
+  const fn = suspend ? 'admin_suspend_user' : 'admin_reactivate_user';
+  const { error } = await supabase.rpc(fn, { p_user: userId, p_reason: reason.trim() });
+  if(error){ alert('Erreur: '+error.message); return; }
+  await Promise.all([loadUsers(), loadAudit(), loadOverview()]);
+}
+
+
+async function loadEstablishments(){
+  const box=q('establishments-body'); if(!box) return;
+  const { data, error } = await supabase.from('establishments').select('id,owner_user_id,kind,name,phone_contact,address,status,created_at,decision_reason').order('created_at',{ascending:false}).limit(100);
+  if(error){ box.innerHTML = `<tr><td colspan="6">Erreur: ${esc(error.message)}</td></tr>`; return; }
+  if(!data || !data.length){ box.innerHTML = '<tr class="empty-row"><td colspan="6">Aucun établissement enregistré. (Données réelles uniquement)</td></tr>'; return; }
+  box.innerHTML = data.map(e=>`<tr>
+    <td><div class="cell-main">${esc(e.name||'-')}</div><div class="cell-sub">${esc(e.id)}</div></td>
+    <td>${esc(e.kind||'-')}</td>
+    <td><div class="cell-main">${esc(e.owner_user_id)}</div><div class="cell-sub">${esc(e.phone_contact||'-')}</div></td>
+    <td>${pill(e.status)}</td>
+    <td>${esc(fmtDate(e.created_at))}</td>
+    <td class="actions">${e.status==='pending'
+      ? `<button class="btn-xs ok" data-est-approve="${esc(e.id)}">Approuver</button><button class="btn-xs ghost" data-est-reject="${esc(e.id)}">Refuser</button>`
+      : `<span class="muted">${esc(e.decision_reason||'-')}</span> ${e.status!=='suspended'?`<button class="btn-xs ghost" data-est-suspend="${esc(e.id)}">Suspendre</button>`:''}`}</td>
+  </tr>`).join('');
+  box.querySelectorAll('[data-est-approve]').forEach(b=>b.addEventListener('click',()=>decideEstablishment(b.dataset.estApprove,'approved')));
+  box.querySelectorAll('[data-est-reject]').forEach(b=>b.addEventListener('click',()=>decideEstablishment(b.dataset.estReject,'rejected')));
+  box.querySelectorAll('[data-est-suspend]').forEach(b=>b.addEventListener('click',()=>decideEstablishment(b.dataset.estSuspend,'suspended')));
+}
+
+async function decideEstablishment(id, decision){
+  const reason = prompt(decision==='approved'?"Motif d'approbation (obligatoire):":"Motif (obligatoire):", decision==='approved'?'Vérifié':'');
+  if(!reason || reason.trim().length<3) return;
+  const { error } = await supabase.rpc('admin_decide_establishment', { p_establishment_id: id, p_decision: decision, p_reason: reason.trim() });
+  if(error){ alert('Erreur: '+error.message); return; }
+  await Promise.all([loadEstablishments(), loadAudit(), loadOverview()]);
+}
+
+async function loadDrivers(){
+  const box=q('drivers-body'); if(!box) return;
+  const { data, error } = await supabase.from('driver_profiles').select('user_id,driver_type,company_user_id,status,zone,vehicle_type,created_at,decision_reason').order('created_at',{ascending:false}).limit(100);
+  if(error){ box.innerHTML = `<tr><td colspan="6">Erreur: ${esc(error.message)}</td></tr>`; return; }
+  if(!data || !data.length){ box.innerHTML = '<tr class="empty-row"><td colspan="6">Aucun profil livreur enregistré. (Données réelles uniquement)</td></tr>'; return; }
+  box.innerHTML = data.map(d=>`<tr>
+    <td><div class="cell-main">${esc(d.user_id)}</div><div class="cell-sub">${esc(d.vehicle_type||'-')} ${d.zone?('· '+esc(d.zone)):''}</div></td>
+    <td>${esc(d.driver_type||'-')}</td>
+    <td>${esc(d.company_user_id||'-')}</td>
+    <td>${pill(d.status)}</td>
+    <td>${esc(fmtDate(d.created_at))}</td>
+    <td class="actions">
+      <button class="btn-xs ok" data-driver-approve="${esc(d.user_id)}" data-driver-type="${esc(d.driver_type||'public')}" data-company="${esc(d.company_user_id||'')}">Approuver</button>
+      <button class="btn-xs ghost" data-driver-reject="${esc(d.user_id)}" data-driver-type="${esc(d.driver_type||'public')}" data-company="${esc(d.company_user_id||'')}">Refuser</button>
+    </td></tr>`).join('');
+  box.querySelectorAll('[data-driver-approve]').forEach(b=>b.addEventListener('click',()=>setDriverStatus(b.dataset.driverApprove,'approved',b.dataset.driverType,b.dataset.company||null)));
+  box.querySelectorAll('[data-driver-reject]').forEach(b=>b.addEventListener('click',()=>setDriverStatus(b.dataset.driverReject,'rejected',b.dataset.driverType,b.dataset.company||null)));
+}
+
+async function setDriverStatus(userId, status, driverType, companyUserId){
+  const reason = prompt(status==='approved'?"Motif d'approbation (obligatoire):":"Motif de refus/suspension (obligatoire):", status==='approved'?'Vérifié':'');
+  if(!reason || reason.trim().length<3) return;
+  const { error } = await supabase.rpc('admin_set_driver_profile', {
+    p_user: userId, p_driver_type: driverType || 'public', p_status: status,
+    p_company_user_id: companyUserId || null, p_zone: null, p_vehicle_type: null, p_reason: reason.trim()
+  });
+  if(error){ alert('Erreur: '+error.message); return; }
+  await Promise.all([loadDrivers(), loadAudit(), loadOverview()]);
+}
+
+
+async function loadWithdrawals(){
+  const box = q('withdrawals-body'); if(!box) return;
+  const { data, error } = await supabase.from('withdrawal_requests')
+    .select('id,owner_user_id,merchant_space,amount_xof,currency,status,requested_at,review_reason,reviewed_at,payout_reference,payout_status')
+    .order('requested_at',{ascending:false}).limit(100);
+  if(error){ box.innerHTML = `<tr><td colspan="6">Erreur: ${esc(error.message)}</td></tr>`; return; }
+  if(!data || !data.length){ box.innerHTML = '<tr class="empty-row"><td colspan="6">Aucune demande de retrait.</td></tr>'; return; }
+  box.innerHTML = data.map(w=>{
+    let actions = `<span class="muted">${esc(w.review_reason||'-')}</span>`;
+    if(w.status==='pending_authorization'){
+      actions = `<button class="btn-xs ok" data-w-approve="${esc(w.id)}">Autoriser</button><button class="btn-xs ghost" data-w-reject="${esc(w.id)}">Refuser</button>`;
+    } else if(w.status==='approved'){
+      actions = `<button class="btn-xs ok" data-w-processing="${esc(w.id)}">Marquer payout en cours</button>`;
+    } else if(w.status==='payout_processing'){
+      actions = `<button class="btn-xs ok" data-w-paid="${esc(w.id)}">Marquer payé</button><button class="btn-xs ghost" data-w-failed="${esc(w.id)}">Marquer échec</button>`;
+    }
+    return `<tr>
+      <td><div class="cell-main">${esc(w.id.slice(0,8))}</div><div class="cell-sub">${esc(w.owner_user_id)}</div></td>
+      <td>${esc(w.merchant_space)}</td>
+      <td>${Number(w.amount_xof||0).toLocaleString('fr-FR')} ${esc(w.currency||'XOF')}</td>
+      <td>${pill(w.status)}${w.payout_reference?`<div class="cell-sub">ref: ${esc(w.payout_reference)}</div>`:''}</td>
+      <td>${esc(fmtDate(w.requested_at))}</td>
+      <td class="actions">${actions}</td></tr>`;
+  }).join('');
+  box.querySelectorAll('[data-w-approve]').forEach(btn=>btn.addEventListener('click',()=>reviewWithdrawal(btn.dataset.wApprove,'approved')));
+  box.querySelectorAll('[data-w-reject]').forEach(btn=>btn.addEventListener('click',()=>reviewWithdrawal(btn.dataset.wReject,'rejected')));
+  box.querySelectorAll('[data-w-processing]').forEach(btn=>btn.addEventListener('click',()=>markWithdrawalPayout(btn.dataset.wProcessing,'payout_processing')));
+  box.querySelectorAll('[data-w-paid]').forEach(btn=>btn.addEventListener('click',()=>markWithdrawalPayout(btn.dataset.wPaid,'paid')));
+  box.querySelectorAll('[data-w-failed]').forEach(btn=>btn.addEventListener('click',()=>markWithdrawalPayout(btn.dataset.wFailed,'payout_failed')));
+}
+
+async function reviewWithdrawal(id, decision){
+  const reason = decision==='rejected' ? prompt('Motif de refus (obligatoire):','') : prompt("Note d'approbation (optionnel):","Approuvé par admin");
+  if(decision==='rejected' && (!reason || !reason.trim())) return;
+  const { error } = await supabase.rpc('admin_review_withdrawal', { p_withdrawal_id: id, p_decision: decision, p_reason: reason && reason.trim() ? reason.trim() : null });
+  if(error){ alert('Erreur: '+error.message); return; }
+  await Promise.all([loadWithdrawals(), loadAudit(), loadOverview()]);
+}
+
+async function markWithdrawalPayout(id, status){
+  const reason = status==='payout_failed' ? prompt("Motif d'échec payout (obligatoire):",'') : prompt('Note (optionnel):','');
+  if(status==='payout_failed' && (!reason || !reason.trim())) return;
+  const payoutRef = (status==='paid' || status==='payout_processing') ? prompt('Référence payout (obligatoire si payé):','') : null;
+  if(status==='paid' && (!payoutRef || !payoutRef.trim())) return;
+  const { error } = await supabase.rpc('admin_mark_withdrawal_payout', { p_withdrawal_id: id, p_status: status, p_reason: reason && reason.trim()?reason.trim():null, p_payout_reference: payoutRef && payoutRef.trim()?payoutRef.trim():null });
+  if(error){ alert('Erreur: '+error.message); return; }
+  await Promise.all([loadWithdrawals(), loadAudit(), loadOverview()]);
+}
+
+async function loadAudit(){
+  const box = q('audit-list'); if(!box) return;
+  const { data, error } = await supabase.from('audit_logs').select('at,action,entity_type,entity_id,reason,actor_id').order('at',{ascending:false}).limit(30);
+  if(error){ box.innerHTML = `<div class="audit-item"><div>Erreur audit: ${esc(error.message)}</div></div>`; return; }
+  if(!data || !data.length){ box.innerHTML = '<div class="audit-item"><div>Aucune entrée d\'audit.</div></div>'; return; }
+  box.innerHTML = data.map(a=>`<div class="audit-item"><span class="audit-time">${esc(fmtDate(a.at))}</span><div><strong>${esc(a.action)}</strong> — ${esc(a.entity_type||'')} ${esc(a.entity_id||'')}${a.reason?`<div class="cell-sub">Motif: ${esc(a.reason)}</div>`:''}${a.actor_id?`<div class="cell-sub">Acteur: ${esc(a.actor_id)}</div>`:''}</div><span class="pill neutral">journal</span></div>`).join('');
+}
+
+async function loadFinanceConfig(){
+  const { data, error } = await supabase.rpc('admin_get_finance_config');
+  if(error){ setMsg('fin-status','Lecture config impossible: '+error.message,false); return; }
+  fillFinance(data||{});
+  setMsg('fin-status','Configuration chargée (serveur).',true);
+}
+function fillFinance(data){
+  if(!data) return;
+  const set=(id,v)=>{ const el=q(id); if(el) el.value = (v===null||v===undefined)?'':v; };
+  set('fin-commission', data.coligo_commission_percent);
+  set('fin-client', data.saspay_fee_client_percent);
+  set('fin-merchant', data.saspay_fee_merchant_percent);
+  const mode=q('fin-mode'); if(mode) mode.value = data.saspay_fee_mode || 'reported_by_saspay';
+  set('fin-fixed', data.saspay_fee_fixed_xof);
+  set('fin-max', data.saspay_fee_max_xof);
+}
+async function saveFinanceConfig(){
+  const reason = prompt('Motif de modification de la config finance (obligatoire, audit):','Ajustement configuration sandbox');
+  if(!reason || reason.trim().length<3) return;
+  const payload = {
+    p_coligo_commission_percent: Number(q('fin-commission').value),
+    p_saspay_fee_client_percent: Number(q('fin-client').value),
+    p_saspay_fee_merchant_percent: Number(q('fin-merchant').value),
+    p_saspay_fee_mode: q('fin-mode').value,
+    p_saspay_fee_fixed_xof: q('fin-fixed').value===''?null:Number(q('fin-fixed').value),
+    p_saspay_fee_max_xof: q('fin-max').value===''?null:Number(q('fin-max').value),
+    p_saspay_fee_min_xof: null,
+    p_reason: reason.trim()
+  };
+  const total = Math.round((payload.p_saspay_fee_client_percent + payload.p_saspay_fee_merchant_percent)*100)/100;
+  if(total !== 100){ setMsg('fin-status','Part client + commerçant doit être égale à 100%.',false); return; }
+  setMsg('fin-status','Enregistrement...',true);
+  const { data, error } = await supabase.rpc('admin_set_finance_config', payload);
+  if(error){ setMsg('fin-status','Erreur: '+error.message,false); return; }
+  fillFinance(data); setMsg('fin-status','Configuration enregistrée et auditée.',true);
+  await loadAudit();
+}
+function bindFinance(){
+  const loadBtn=q('fin-load'); if(loadBtn) loadBtn.addEventListener('click', ()=>loadFinanceConfig().catch(e=>setMsg('fin-status',e.message,false)));
+  const saveBtn=q('fin-save'); if(saveBtn) saveBtn.addEventListener('click', ()=>saveFinanceConfig().catch(e=>setMsg('fin-status',e.message,false)));
+}
+
+async function refreshAll(){
+  await Promise.all([loadOverview(), loadRoleRequests(), loadUsers(), loadEstablishments(), loadDrivers(), loadWithdrawals(), loadAudit()]);
+}
+
+async function main(){
+  const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['admin'], requireApprovedRole: true, requireAAL2: true });
+  if(!g) return;
+  bindLogout('#logout-btn');
+  const who = q('admin-who'); if(who) who.textContent = g.user.email || g.user.id;
+  const aal = q('admin-aal'); if(aal) aal.textContent = (g.aal||'').toUpperCase() || 'AAL?';
+  bindFinance();
+  await refreshAll();
+  await loadFinanceConfig().catch(()=>{});
+  const refresh = q('admin-refresh'); if(refresh) refresh.addEventListener('click', ()=>refreshAll().catch(console.error));
+}
+
+main().catch(err=>{ console.error(err); setMsg('admin-msg', err.message || String(err), false); });

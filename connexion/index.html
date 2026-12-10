@@ -1,0 +1,49 @@
+﻿<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion - ColiGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/styles.css">
+</head><body class="admin-body"><div class="admin-main" style="max-width:760px;margin:40px auto;padding:0 16px">
+  <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Connexion</h1><p>Accès sécurisé par e-mail et mot de passe (Supabase Auth).</p></div></div>
+    <form id="login-form" class="commission-box" novalidate>
+      <label class="field"><span>E-mail</span><div class="input-affix"><input id="email" type="email" autocomplete="email" required></div></label>
+      <label class="field" style="margin-top:12px"><span>Mot de passe</span><div class="input-affix"><input id="password" type="password" autocomplete="current-password" required></div></label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button class="btn btn-primary btn-sm" id="login-btn" type="submit">Se connecter</button>
+        <a class="btn btn-outline btn-sm" href="../inscription/">Créer un compte</a>
+        <a class="btn btn-outline btn-sm" href="./mot-de-passe-oublie.html">Mot de passe oublié</a>
+      </div>
+      <p id="msg" class="muted" style="margin-top:12px" role="status"></p>
+    </form>
+  </div>
+</div>
+<script src="../assets/config.js"></script>
+<script type="module">
+import { supabase, q, setMsg, getProfile, roleHome } from '../assets/supabase-client.js';
+const form=q('login-form'), msg=q('msg'), btn=q('login-btn');
+const params=new URLSearchParams(location.search);
+if(params.get('verified')==='1') setMsg(msg,'E-mail v�rifi�. Vous pouvez vous connecter.','ok');
+if(params.get('reset')==='1') setMsg(msg,'Mot de passe mis � jour. Connectez-vous.','ok');
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault(); btn.disabled=true; setMsg(msg,'Connexion en cours...','info');
+  const email=q('email').value.trim(); const password=q('password').value;
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if(error){ setMsg(msg, error.message || 'Connexion impossible.', 'err'); btn.disabled=false; return; }
+  const { user, roles, profile } = await getProfile();
+  if(!user){ setMsg(msg,'Session introuvable.','err'); btn.disabled=false; return; }
+  if(profile?.suspended_at){ setMsg(msg,'Compte suspendu. Contactez le support.', 'err'); await supabase.auth.signOut(); btn.disabled=false; return; }
+  const approved = (roles||[]).find(r=>r.status==='approved');
+  const pending = (roles||[]).find(r=>r.status==='pending');
+  if(approved){
+    let kind = user.user_metadata?.requested_establishment_kind || null;
+    if(approved.role === 'commerce'){
+      const { data: est } = await supabase.from('establishments').select('kind').eq('owner_user_id', user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+      if(est?.kind) kind = est.kind;
+    }
+    location.href = roleHome(approved.role, kind); return;
+  }
+  if(pending){ setMsg(msg,'Connect�. Votre demande de r�le est en attente de validation administrateur.', 'info'); btn.disabled=false; return; }
+  setMsg(msg,'Connect�. Aucun r�le approuv�. Demandez un r�le depuis l'inscription/espace compte.', 'info'); btn.disabled=false;
+});
+</script></body></html>

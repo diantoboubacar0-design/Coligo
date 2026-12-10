@@ -1,0 +1,276 @@
+﻿import { supabase } from './supabase-client.js';
+import { guardPage, bindLogout } from './guard.js';
+
+const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['commerce','admin'], requireApprovedRole: true });
+if (g) bindLogout('#logout-btn');
+
+const q = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const money = (n) => new Intl.NumberFormat('fr-FR').format(Number(n||0)) + ' FCFA';
+const fmt = (d) => d ? new Date(d).toLocaleString('fr-FR') : '-';
+function setMsg(t, kind='info'){ const el=q('m-msg'); if(!el) return; el.style.color = kind==='err'?'#b91c1c':(kind==='ok'?'#166534':'#475569'); el.textContent=t||''; }
+
+let currentEst = null;
+let currentProducts = [];
+const space = document.body?.dataset?.merchantSpace || 'boutique';
+const wantedKind = space === 'restaurant' ? 'restaurant' : 'boutique';
+const requestedKind = (()=>{
+  try { return (JSON.parse(localStorage.getItem('coligo_requested_establishment_kind')||'null')) || null; } catch { return null; }
+})();
+
+async function loadMyEstablishments(){
+  const { data: { user } } = await supabase.auth.getUser();
+  q('merchant-who-name').textContent = user?.email || user?.id || '-';
+  const metaKind = user?.user_metadata?.requested_establishment_kind;
+  const kindHint = (metaKind === 'restaurant' || metaKind === 'boutique') ? metaKind : ((requestedKind === 'restaurant' || requestedKind === 'boutique') ? requestedKind : wantedKind);
+  const { data, error } = await supabase.from('establishments').select('*').eq('owner_user_id', user.id).order('created_at',{ascending:false});
+  if(error) throw error;
+  const own = (data||[]);
+  const list = own.filter(e => e.kind === wantedKind || (wantedKind === 'boutique' && e.kind === 'shop'));
+  const sel = q('est-select');
+  sel.innerHTML = '';
+  const box = q('est-status');
+  if(!list.length){
+    const pendingOther = own.find(e => e.status === 'pending');
+    sel.innerHTML = '<option value="">Aucun établissement (ce type)</option>';
+    if(pendingOther){
+      box.innerHTML = `<span class="pill warn">Aucun établissement ${wantedKind}.</span> <span class="muted" style="font-size:12px">Un établissement ${esc(pendingOther.kind)} est déjà lié (statut ${esc(pendingOther.status)}).</span>`;
+    } else {
+      box.innerHTML = `<span class="pill warn">Aucun établissement lié.</span>`;
+    }
+    box.insertAdjacentHTML('beforeend', `
+      <details id="est-create" style="margin-top:10px"><summary class="btn btn-outline btn-sm" style="display:inline-flex;cursor:pointer">Créer mon établissement (${wantedKind})</summary>
+        <form id="est-create-form" style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:760px">
+          <label class="field"><span>Nom</span><input id="est-name" required placeholder="Nom de l'établissement"></label>
+          <label class="field"><span>Téléphone contact</span><input id="est-phone" placeholder="+226..."></label>
+          <label class="field" style="grid-column:1/-1"><span>Adresse</span><input id="est-address" placeholder="Adresse / zone"></label>
+          <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" type="submit">Soumettre (en attente validation admin)</button>
+            <span class="muted" style="font-size:12px">Type: <strong>${wantedKind}</strong> (lié à votre compte). Aucune approbation automatique.</span>
+          </div>
+        </form>
+      </details>`);
+    const form = document.getElementById('est-create-form');
+    if(form){
+      form.onsubmit = async (ev)=>{
+        ev.preventDefault();
+        const name = q('est-name').value.trim();
+        if(!name){ setMsg('Nom établissement requis.','err'); return; }
+        setMsg('Soumission établissement...', 'info');
+        const { error: insErr } = await supabase.from('establishments').insert({
+          owner_user_id: user.id,
+          kind: wantedKind,
+          name,
+          phone_contact: q('est-phone').value.trim() || null,
+          address: q('est-address').value.trim() || null,
+          status: 'pending'
+        });
+        if(insErr){ setMsg(insErr.message || 'Création impossible.', 'err'); return; }
+        setMsg('Établissement soumis (pending). Validation admin requise.', 'ok');
+        await loadMyEstablishments();
+      };
+    }
+    disableAll(true);
+    return;
+  }
+  for(const e of list){
+    const o=document.createElement('option'); o.value=e.id; o.textContent=`${e.name} (${e.status})`; sel.appendChild(o);
+  }
+  sel.onchange = ()=> selectEst(list.find(x=>x.id===sel.value));
+  await selectEst(list[0]);
+}
+
+function disableAll(dis){ ['p-name','p-price','p-stock','p-image','p-desc','p-active','btn-save-product','btn-new-product'].forEach(id=>{ const el=q(id); if(el) el.disabled=dis; }); }
+
+async function selectEst(est){
+  currentEst = est;
+  if(!est){ disableAll(true); return; }
+  q('est-select').value = est.id;
+  q('est-status').innerHTML = `<span class="pill ${est.status==='approved'?'ok':(est.status==='pending'?'warn':'bad')}">${esc(est.status)}</span> <span class="muted" style="font-size:12px">ID: ${esc(est.id)}</span>`;
+  const allowed = est.status === 'approved';
+  disableAll(!allowed);
+  if(!allowed) setMsg("Établissement non approuvé: gestion catalogue/commandes bloquée (statut réel).", 'err');
+  else setMsg('Établissement chargé.', 'ok');
+  await Promise.all([loadProducts(), loadOrders(), loadFinanceSummary()]);
+}
+
+function readProductForm(){
+  return {
+    name: q('p-name').value.trim(),
+    price_xof: Math.max(0, parseInt(q('p-price').value||'0',10)||0),
+    stock_qty: Math.max(0, parseInt(q('p-stock').value||'0',10)||0),
+    image_url: q('p-image').value.trim() || null,
+    description: q('p-desc').value.trim() || null,
+    is_active: q('p-active').value === 'true',
+  };
+}
+function fillProductForm(p){
+  q('p-id').value = p?.id || '';
+  q('p-name').value = p?.name || '';
+  q('p-price').value = p?.price_xof ?? 0;
+  q('p-stock').value = p?.stock_qty ?? 0;
+  q('p-stock').disabled = !!p?.id; // stock modifiable via RPC ajustement seulement
+  q('p-image').value = p?.image_url || '';
+  q('p-desc').value = p?.description || '';
+  q('p-active').value = String(p?.is_active ?? true);
+  q('btn-save-product').textContent = p?.id ? 'Enregistrer les modifications' : 'Créer le produit';
+}
+
+async function loadProducts(){
+  const box=q('products-box');
+  if(!currentEst){ box.textContent='Aucun établissement.'; return; }
+  const { data, error } = await supabase.from('products').select('id,name,description,price_xof,stock_qty,is_active,image_url,updated_at,created_at').eq('establishment_id', currentEst.id).order('created_at',{ascending:false});
+  if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  currentProducts = data||[];
+  if(!currentProducts.length){ box.innerHTML='<div class="empty-state" style="text-align:left"><p>Aucun produit réel. Créez votre premier produit.</p></div>'; return; }
+  box.innerHTML = '<table class="table"><thead><tr><th>Produit</th><th>Prix</th><th>Stock</th><th>Actif</th><th>MAJ</th><th></th></tr></thead><tbody>' + currentProducts.map(p=>`
+    <tr>
+      <td><strong>${esc(p.name)}</strong><div class="muted" style="font-size:12px">${esc(p.description||'')}</div>${p.image_url?`<div class="muted" style="font-size:11px">image: ${esc(p.image_url)}</div>`:''}</td>
+      <td>${money(p.price_xof)}</td>
+      <td>${Number(p.stock_qty||0)}</td>
+      <td><span class="pill ${p.is_active?'ok':'neutral'}">${p.is_active?'oui':'non'}</span></td>
+      <td style="font-size:12px">${esc(fmt(p.updated_at))}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-outline btn-sm" data-edit="${p.id}">Modifier</button>
+        <button class="btn btn-outline btn-sm" data-toggle="${p.id}">${p.is_active?'Désactiver':'Activer'}</button>
+      </td>
+    </tr>`).join('') + '</tbody></table>';
+  box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{ const p=currentProducts.find(x=>x.id===b.dataset.edit); fillProductForm(p); window.location.hash='#produits'; });
+  box.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleProduct(b.dataset.toggle));
+}
+
+async function toggleProduct(id){
+  const p=currentProducts.find(x=>x.id===id); if(!p) return;
+  const { error } = await supabase.from('products').update({ is_active: !p.is_active, updated_at: new Date().toISOString() }).eq('id', id).eq('establishment_id', currentEst.id);
+  if(error){ setMsg(error.message,'err'); return; }
+  setMsg(`Produit ${!p.is_active?'activé':'désactivé'}.`, 'ok');
+  await loadProducts();
+}
+
+async function saveProduct(ev){
+  ev.preventDefault();
+  if(!currentEst) return;
+  const id = q('p-id').value.trim();
+  const payload = readProductForm();
+  if(!payload.name){ setMsg('Nom produit requis.', 'err'); return; }
+  if(payload.price_xof < 0){ setMsg('Prix invalide.', 'err'); return; }
+  setMsg('Enregistrement...', 'info');
+  let error;
+  if(id){
+    const { stock_qty, ...safe } = payload; // stock changes only via RPC merchant_adjust_stock
+    ({ error } = await supabase.from('products').update({ ...safe, updated_at: new Date().toISOString() }).eq('id', id).eq('establishment_id', currentEst.id));
+  } else {
+    const { data: { user } } = await supabase.auth.getUser();
+    ({ error } = await supabase.from('products').insert({ ...payload, establishment_id: currentEst.id, created_by: user.id, track_stock: true, currency:'XOF' }));
+  }
+  if(error){ setMsg(error.message, 'err'); return; }
+  setMsg(id ? 'Produit modifié (stock inchangé via ce formulaire; utiliser Ajustement stock).' : 'Produit créé.', 'ok');
+  fillProductForm(null);
+  await loadProducts();
+}
+
+async function adjustStock(ev){
+  ev.preventDefault();
+  if(!currentEst) return;
+  const pid=q('stock-product').value; const delta=parseInt(q('stock-delta').value||'0',10); const reason=q('stock-reason').value.trim(); const note=q('stock-note').value.trim();
+  if(!pid || !delta || !reason){ setMsg('Produit, delta non nul et motif requis.', 'err'); return; }
+  setMsg('Ajustement stock...', 'info');
+  const { data, error } = await supabase.rpc('merchant_adjust_stock', { p_product_id: pid, p_delta: delta, p_reason: reason, p_note: note || null });
+  if(error){ setMsg(error.message, 'err'); return; }
+  setMsg(`Stock mis à jour (${data?.stock_before} -> ${data?.stock_after}).`, 'ok');
+  q('stock-delta').value=''; q('stock-note').value='';
+  await Promise.all([loadProducts(), loadStockHistory()]);
+}
+
+async function loadStockHistory(){
+  const box=q('stock-history');
+  if(!currentEst){ box.textContent='-'; return; }
+  const { data, error } = await supabase.from('product_stock_movements').select('created_at,delta,stock_before,stock_after,reason,note,products(name)').eq('establishment_id', currentEst.id).order('created_at',{ascending:false}).limit(20);
+  if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  if(!data?.length){ box.textContent='Aucun mouvement de stock.'; return; }
+  box.innerHTML = '<table class="table"><thead><tr><th>Date</th><th>Produit</th><th>Delta</th><th>Avant</th><th>Après</th><th>Motif</th></tr></thead><tbody>' + data.map(m=>`
+    <tr><td style="font-size:12px">${esc(fmt(m.created_at))}</td><td>${esc(m.products?.name||'-')}</td><td>${m.delta>0?'+':''}${Number(m.delta)}</td><td>${m.stock_before}</td><td>${m.stock_after}</td><td>${esc(m.reason||'')}${m.note?`<div class="muted" style="font-size:11px">${esc(m.note)}</div>`:''}</td></tr>`).join('') + '</tbody></table>';
+}
+
+async function loadOrders(){
+  const box=q('orders-box');
+  if(!currentEst){ box.textContent='-'; return; }
+  const { data, error } = await supabase.from('orders').select('id,reference,status,product_total_xof,delivery_fee_xof,client_total_xof,payment_reference,created_at,paid_at').eq('establishment_id', currentEst.id).order('created_at',{ascending:false}).limit(30);
+  if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  if(!data?.length){ box.innerHTML='<div class="empty-state" style="text-align:left"><p>Aucune commande réelle.</p></div>'; q('k-orders').textContent='0'; return; }
+  q('k-orders').textContent = String(data.length);
+  q('k-active').textContent = String(data.filter(o=>['paid','confirmed','preparing','ready','delivering'].includes(o.status)).length);
+  box.innerHTML = '<table class="table"><thead><tr><th>Réf</th><th>Statut</th><th>Produits</th><th>Livraison</th><th>Total client</th><th>Paiement</th><th>Créée</th><th>Action</th></tr></thead><tbody>' + data.map(o=>{
+    const actions = [];
+    if(o.status==='paid') actions.push(['confirmed','Confirmer']);
+    if(o.status==='confirmed') actions.push(['preparing','Préparer']);
+    if(o.status==='preparing') actions.push(['ready','Prête']);
+    if(o.status==='ready') actions.push(['delivering','En livraison']);
+    if(o.status==='delivering') actions.push(['delivered','Livrée']);
+    if(['pending_payment','payment_failed','paid','confirmed','preparing'].includes(o.status)) actions.push(['cancelled','Annuler']);
+    return `<tr>
+      <td style="font-size:12px">${esc(o.reference)}</td>
+      <td><span class="pill ${o.status==='paid'||o.status==='delivered'?'ok':(o.status.includes('payment')||o.status==='pending_payment'?'warn':'neutral')}">${esc(o.status)}</span></td>
+      <td>${money(o.product_total_xof)}</td><td>${money(o.delivery_fee_xof)}</td><td>${money(o.client_total_xof)}</td>
+      <td style="font-size:12px">${esc(o.payment_reference||'-')}</td>
+      <td style="font-size:12px">${esc(fmt(o.created_at))}</td>
+      <td>${actions.map(([s,l])=>`<button class="btn btn-outline btn-sm" data-order="${o.id}" data-status="${s}" style="margin:2px">${l}</button>`).join('') || '-'}</td>
+    </tr>`;
+  }).join('') + '</tbody></table>';
+  box.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>updateOrderStatus(b.dataset.order, b.dataset.status));
+}
+
+async function updateOrderStatus(orderId, status){
+  if(!confirm(`Changer le statut commande vers "${status}" ?`)) return;
+  setMsg('Mise à jour commande...', 'info');
+  const rpc = status==='cancelled' ? 'merchant_cancel_order' : 'merchant_set_order_status';
+  const payload = status==='cancelled' ? { p_order_id: orderId, p_reason: 'Annulation depuis espace marchand' } : { p_order_id: orderId, p_status: status, p_reason: null };
+  const { error } = await supabase.rpc(rpc, payload);
+  if(error){ setMsg(error.message,'err'); return; }
+  setMsg('Commande mise à jour.', 'ok');
+  await Promise.all([loadOrders(), loadStockHistory(), loadProducts()]);
+}
+
+async function loadFinanceSummary(){
+  if(!currentEst) return;
+  const { data } = await supabase.from('orders').select('product_total_xof,delivery_fee_xof,client_total_xof,status').eq('establishment_id', currentEst.id);
+  const rows=data||[];
+  const gross = rows.filter(o=>o.status!=='cancelled' && o.status!=='payment_failed').reduce((s,o)=>s+Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0),0);
+  const paid = rows.filter(o=>['paid','confirmed','preparing','ready','delivering','delivered'].includes(o.status)).reduce((s,o)=>s+Number(o.client_total_xof||0),0);
+  q('k-gross').textContent = money(gross);
+  q('k-net').textContent = money(paid) + ' (brut payé)';
+}
+
+async function refreshAll(){
+  await loadMyEstablishments();
+  if(currentEst){ await loadStockHistory(); await fillStockProductSelect(); }
+}
+
+function fillStockProductSelect(){
+  const sel=q('stock-product'); if(!sel) return;
+  sel.innerHTML = '<option value="">-- Produit --</option>' + currentProducts.map(p=>`<option value="${p.id}">${esc(p.name)} (stock ${Number(p.stock_qty||0)})</option>`).join('');
+}
+
+async function main(){
+  try{
+    fillProductForm(null);
+    await loadMyEstablishments();
+    await loadStockHistory();
+    fillStockProductSelect();
+    q('product-form').addEventListener('submit', saveProduct);
+    q('btn-new-product').addEventListener('click', ()=>fillProductForm(null));
+    q('stock-form').addEventListener('submit', adjustStock);
+    q('refresh-all').addEventListener('click', async ()=>{ await refreshAll(); setMsg('Rafraîchi.','ok'); });
+    // re-fill stock select after products load
+    const origLoadProducts = loadProducts;
+  }catch(e){
+    console.error(e);
+    setMsg(e.message || String(e), 'err');
+  }
+}
+
+// wrap loadProducts to also refresh stock select
+const _loadProducts = loadProducts;
+loadProducts = async function(){ await _loadProducts(); fillStockProductSelect(); };
+
+await main();

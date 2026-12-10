@@ -21,12 +21,12 @@
 </div>
     <div class="side-foot">
       <div class="admin-id"><span class="admin-avatar">C</span><div><strong>ColiGo</strong><span>Statut r?el selon compte</span></div></div>
-      <a class="side-back" href="../index.html">? Retour au site</a>
+      <a class="side-back" href="../compte/">Mon compte</a><a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a>
     </div>
   </aside>
   <div class="admin-main">
     <header class="admin-top"><div><p class="eyebrow">Espace client</p><h1>Bonjour [Pr?nom]</h1><p class="muted" style="margin-top:6px">Nouvelle livraison, n?gociation, suivi, paiement transparent et historique.</p></div><div class="admin-top-actions"><a class="btn btn-primary btn-sm" href="../paiement/index.html">Payer une commande</a><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
-    
+
 <section class="kpi-grid">
   <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Livraisons en cours</span></div><div class="kpi-value">-</div><div class="kpi-sub">Donn?es r?elles</div></div>
   <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Accords en attente</span></div><div class="kpi-value">-</div><div class="kpi-sub">Double validation requise</div></div>
@@ -35,19 +35,18 @@
 </section>
 <section class="panel-grid">
   <div class="panel" id="nouvelle">
-    <div class="panel-h"><div><h2>Nouvelle demande de livraison</h2><p>Vous proposez un montant. Le livreur accepte ou contre-propose. Accord explicite des deux c?t?s.</p></div><span class="pill warn">Proposition ? n?gociable</span></div>
-    <div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-      <label class="field"><span>Adresse de d?part</span><input placeholder="[Adresse de d?part]" disabled></label>
-      <label class="field"><span>Adresse destination</span><input placeholder="[Adresse destination]" disabled></label>
-      <label class="field"><span>Votre proposition (FCFA)</span><input placeholder="[Montant] ? n?gociable" disabled></label>
-      <label class="field"><span>Type</span><select disabled><option>Colis / document</option></select></label>
-    </div>
-    <p class="muted" style="margin-top:12px;font-size:13px">Le prix de livraison est n?goci? (proposition/contre-proposition). Aucun tarif fixe impos?. La mission n'est confirm?e qu'apr?s accord explicite client + livreur.</p>
-    <button class="btn btn-primary" style="margin-top:14px" disabled>Envoyer la demande (connecter au backend)</button>
+    <div class="panel-h"><div><h2>Marketplace (boutiques / restaurants)</h2><p>Catalogue réel (Phase 2). Choisissez un établissement actif, ajoutez au panier, puis créez la commande. Le paiement est confirmé uniquement après vérification serveur SasPay.</p></div><span class="pill ok">Données réelles</span></div>
+    <label class="field"><span>Établissement</span><select id="shop-select"><option value="">Chargement...</option></select></label>
+    <div id="catalog-products" class="muted" style="margin-top:10px">Chargement du catalogue...</div>
   </div>
   <div class="panel" id="offres">
-    <div class="panel-h"><div><h2>Offres / contre-propositions</h2><p>Accord requis des deux c?t?s.</p></div></div>
-    <div class="empty-state" style="text-align:left"><h3 style="margin-top:0">Aucune offre pour le moment</h3><p>Les offres r?elles, contre-propositions et validations appara?tront ici. Statut r?el uniquement.</p></div>
+    <div class="panel-h"><div><h2>Panier (par boutique)</h2><p>Panier indépendant. Totaux calculés côté serveur à la création commande.</p></div><button class="btn btn-outline btn-sm" id="cart-refresh" type="button">Rafraîchir</button></div>
+    <div id="cart-box" class="muted">Aucun panier chargé.</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn btn-primary btn-sm" id="btn-create-order" type="button" disabled>Créer la commande (serveur)</button>
+      <button class="btn btn-outline btn-sm" id="btn-pay-order" type="button" disabled>Payer via SasPay</button>
+    </div>
+    <p id="market-msg" class="muted" style="margin-top:8px" role="status"></p>
   </div>
 </section>
 <section class="panel" id="paiement-client" style="margin-top:22px">
@@ -61,11 +60,290 @@
   </tbody></table>
 </section>
 <section class="panel-grid" style="margin-top:22px">
-  <div class="panel" id="historique"><div class="panel-h"><div><h2>Historique</h2><p>Montants propos?s, accords, preuves.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucun historique r?el. (? connecter)</p></div></div>
-  <div class="panel" id="securite"><div class="panel-h"><div><h2>S?curit?</h2><p>Identit? selon statut r?el.</p></div></div><p class="muted" style="font-size:14px;line-height:1.7">MFA, documents priv?s, consentement g?olocalisation, preuve horodat?e. Aucune donn?e sensible expos?e c?t? front.</p></div>
+  <div class="panel" id="historique"><div class="panel-h"><div><h2>Mes commandes (réelles)</h2><p>Statuts réels. “Payée” = vérification serveur SasPay confirmée.</p></div><button class="btn btn-outline btn-sm" id="orders-refresh" type="button">Rafraîchir</button></div><div id="orders-box" class="muted">Chargement...</div></div>
+  <div class="panel" id="securite">
+    <div class="panel-h"><div><h2>Sécurité</h2><p>Identité et accès selon statut réel.</p></div><a class="btn btn-outline btn-sm" href="../compte/">Ouvrir Mon compte</a></div>
+    <p class="muted" style="font-size:14px;line-height:1.7">Vérification compte: e-mail confirmé (SMS OTP abandonné). MFA TOTP disponible ici pour sécuriser le compte et atteindre AAL2.</p>
+    <div id="sec-status" class="muted" style="margin:10px 0">Chargement...</div>
+    <div id="mfa-status" class="muted" style="margin:10px 0">Chargement MFA...</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:8px">
+      <button class="btn btn-outline btn-sm" id="mfa-enroll" type="button">Activer TOTP (MFA)</button>
+      <button class="btn btn-primary btn-sm" id="mfa-challenge" type="button" style="display:none">Valider MFA (passer en AAL2)</button>
+    </div>
+    <div id="mfa-enroll-block" style="display:none;margin-top:12px;max-width:520px">
+      <p class="muted" style="font-size:12px">Scannez ce QR code dans votre application d'authentification (Google Authenticator, Authy, etc.), puis entrez le code à 6 chiffres.</p>
+      <div id="mfa-qr" style="margin:10px 0"></div>
+      <p class="muted" style="font-size:12px">Secret (saisie manuelle): <code id="mfa-secret"></code></p>
+      <label class="field"><span>Code TOTP</span><div class="input-affix"><input id="mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" maxlength="8"></div></label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn btn-primary btn-sm" id="mfa-verify" type="button">Confirmer activation MFA</button>
+        <button class="btn btn-outline btn-sm" id="mfa-cancel" type="button">Annuler</button>
+      </div>
+    </div>
+    <div id="mfa-challenge-block" style="display:none;margin-top:12px;max-width:520px">
+      <p class="muted" style="font-size:12px">Entrez un code TOTP pour élever cette session au niveau AAL2.</p>
+      <label class="field"><span>Code TOTP (AAL2)</span><div class="input-affix"><input id="mfa-challenge-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" maxlength="8"></div></label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn btn-primary btn-sm" id="mfa-challenge-verify" type="button">Confirmer le code (AAL2)</button>
+      </div>
+    </div>
+    <p id="mfa-msg" class="muted" style="margin-top:8px" role="status"></p>
+  </div>
 </section>
 
-    <footer class="admin-footer"><span>ColiGo ? d?monstration visuelle. Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement ? Saspay sandbox pr?par?</span></footer>
+    <footer class="admin-footer"><span>ColiGo — démonstration. Données réelles à connecter.</span><span>Commission livraison uniquement — Saspay sandbox préparé</span></footer>
   </div>
 </div>
+
+<script src="../assets/config.js"></script>
+<script type="module">
+import { supabase } from '../assets/supabase-client.js';
+import { guardPage, bindLogout } from '../assets/guard.js';
+const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['client','admin'], requireApprovedRole: true });
+if(g) bindLogout('#logout-btn');
+
+const q=(id)=>document.getElementById(id);
+function setMsg(el,t,type='info'){ if(!el) return; el.style.color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); el.textContent=t; }
+function esc(s){ return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+let mfaEnrollState=null;
+
+async function refreshSecurity(){
+  const { data: { user } } = await supabase.auth.getUser();
+  if(!user) return;
+  const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const current = aalData?.currentLevel || 'inconnu';
+  const next = aalData?.nextLevel || 'inconnu';
+  const emailOk = !!user.email_confirmed_at;
+  q('sec-status').innerHTML = `
+    <span class="pill ${emailOk?'ok':'warn'}" style="margin-right:6px">E-mail: ${emailOk?'confirmé':'non confirmé'}</span>
+    <span class="pill ${current==='aal2'?'ok':'warn'}" style="margin-right:6px">Niveau session: ${esc(current)}</span>
+    <span class="pill neutral" style="margin-right:6px">Niveau suivant possible: ${esc(next)}</span>`;
+  await refreshMfa(current);
+}
+
+async function refreshMfa(currentAal){
+  const status=q('mfa-status');
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if(error){ status.innerHTML = `<span class="pill warn">MFA: indisponible</span> <span class="muted" style="font-size:12px">${esc(error.message||'')}</span>`; return; }
+  const totp=(data&&data.totp)?data.totp:[];
+  const verified=totp.filter(f=>f.status==='verified');
+  const unverified=totp.filter(f=>f.status!=='verified');
+  if(verified.length){
+    status.innerHTML = `<span class="pill ok">MFA TOTP active</span> <span class="muted" style="font-size:12px">${verified.length} facteur(s) vérifié(s). Session actuelle: ${esc(currentAal||'')}.</span>`;
+    q('mfa-enroll').textContent='Ajouter un autre facteur TOTP';
+    q('mfa-challenge').style.display = currentAal==='aal2' ? 'none' : 'inline-flex';
+  } else {
+    status.innerHTML = `<span class="pill warn">MFA TOTP non active</span> <span class="muted" style="font-size:12px">Activez TOTP puis validez un code pour atteindre AAL2.</span>`;
+    q('mfa-challenge').style.display='none';
+  }
+  if(unverified.length && !mfaEnrollState){
+    status.innerHTML += `<div class="muted" style="font-size:12px;margin-top:6px">Facteur TOTP non confirmé détecté: lancez une nouvelle activation pour en confirmer un.</div>`;
+  }
+}
+
+q('mfa-enroll').onclick = async ()=>{
+  const btn=q('mfa-enroll');
+  btn.disabled=true; btn.textContent='Préparation...'; setMsg(q('mfa-msg'),'Génération du facteur TOTP...', 'info');
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType:'totp', friendlyName:'ColiGo MFA' });
+  btn.disabled=false; btn.textContent='Activer TOTP (MFA)';
+  if(error){ setMsg(q('mfa-msg'), error.message || "Impossible d'activer la MFA.", 'err'); return; }
+  mfaEnrollState = { factorId: data.id };
+  q('mfa-secret').textContent = data.totp?.secret || '';
+  const qr = data.totp?.qr_code || '';
+  q('mfa-qr').innerHTML = qr ? `<img alt="QR code TOTP" src="${qr}" style="max-width:220px;border:1px solid #e5e7eb;padding:8px;background:#fff;border-radius:8px">` : '<span class="muted">QR indisponible, utilisez le secret manuel.</span>';
+  q('mfa-enroll-block').style.display='block';
+  q('mfa-challenge-block').style.display='none';
+  setMsg(q('mfa-msg'),'Scannez le QR puis entrez le code TOTP pour confirmer.', 'ok');
+};
+
+q('mfa-cancel').onclick = ()=>{ mfaEnrollState=null; q('mfa-enroll-block').style.display='none'; q('mfa-code').value=''; setMsg(q('mfa-msg'),'Activation MFA annulée (non confirmée).','info'); };
+
+q('mfa-verify').onclick = async ()=>{
+  if(!mfaEnrollState){ setMsg(q('mfa-msg'),'Aucune activation MFA en cours.', 'err'); return; }
+  const code = String(q('mfa-code').value||'').trim();
+  if(!/^[0-9]{6,8}$/.test(code)){ setMsg(q('mfa-msg'),'Code TOTP invalide.', 'err'); return; }
+  const btn=q('mfa-verify'); btn.disabled=true; btn.textContent='Vérification...'; setMsg(q('mfa-msg'),'Vérification du code TOTP...', 'info');
+  const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId: mfaEnrollState.factorId });
+  if(chErr){ btn.disabled=false; btn.textContent='Confirmer activation MFA'; setMsg(q('mfa-msg'), chErr.message||'Challenge MFA impossible.', 'err'); return; }
+  const { error } = await supabase.auth.mfa.verify({ factorId: mfaEnrollState.factorId, challengeId: ch.id, code });
+  btn.disabled=false; btn.textContent='Confirmer activation MFA';
+  if(error){ setMsg(q('mfa-msg'), error.message || 'Code MFA invalide.', 'err'); return; }
+  q('mfa-code').value=''; q('mfa-enroll-block').style.display='none'; mfaEnrollState=null;
+  setMsg(q('mfa-msg'),'MFA TOTP confirmée. Utilisez "Valider MFA (passer en AAL2)" si la session n’est pas encore AAL2.', 'ok');
+  await refreshSecurity();
+};
+
+q('mfa-challenge').onclick = ()=>{ q('mfa-challenge-block').style.display='block'; setMsg(q('mfa-msg'),'Entrez votre code TOTP pour passer cette session en AAL2.', 'info'); };
+
+q('mfa-challenge-verify').onclick = async ()=>{
+  const code = String(q('mfa-challenge-code').value||'').trim();
+  if(!/^[0-9]{6,8}$/.test(code)){ setMsg(q('mfa-msg'),'Code TOTP invalide.', 'err'); return; }
+  const btn=q('mfa-challenge-verify'); btn.disabled=true; btn.textContent='Vérification...';
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if(error){ btn.disabled=false; btn.textContent='Confirmer le code (AAL2)'; setMsg(q('mfa-msg'), error.message||'Impossible de lire les facteurs MFA.', 'err'); return; }
+  const factor = ((data&&data.totp)||[]).find(f=>f.status==='verified');
+  if(!factor){ btn.disabled=false; btn.textContent='Confirmer le code (AAL2)'; setMsg(q('mfa-msg'),'Aucun facteur TOTP vérifié. Activez d’abord la MFA.', 'err'); return; }
+  const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId: factor.id });
+  if(chErr){ btn.disabled=false; btn.textContent='Confirmer le code (AAL2)'; setMsg(q('mfa-msg'), chErr.message||'Challenge MFA impossible.', 'err'); return; }
+  const { error: vErr } = await supabase.auth.mfa.verify({ factorId: factor.id, challengeId: ch.id, code });
+  btn.disabled=false; btn.textContent='Confirmer le code (AAL2)';
+  if(vErr){ setMsg(q('mfa-msg'), vErr.message || 'Code MFA invalide.', 'err'); return; }
+  q('mfa-challenge-code').value=''; q('mfa-challenge-block').style.display='none';
+  setMsg(q('mfa-msg'),'Session élevée en AAL2 (MFA validée).', 'ok');
+  await refreshSecurity();
+};
+
+await refreshSecurity();
+
+// -------- Marketplace Phase 2 (réel, sandbox) --------
+const money = (n)=> new Intl.NumberFormat('fr-FR').format(Number(n||0)) + ' FCFA';
+let currentShop = null;
+let lastOrderId = null;
+let lastPaymentRef = null;
+
+async function loadShops(){
+  const sel = q('shop-select');
+  const { data, error } = await supabase.from('establishments').select('id,name,kind').eq('status','active').order('name');
+  if(error){ sel.innerHTML = '<option value="">Erreur chargement</option>'; q('catalog-products').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  if(!data || !data.length){ sel.innerHTML = '<option value="">Aucun établissement actif</option>'; q('catalog-products').textContent = 'Aucun établissement actif pour le moment.'; return; }
+  const kindLabel = (k)=> k==='restaurant' ? 'Restaurant' : (k==='boutique' ? 'Boutique' : 'Établissement');
+  sel.innerHTML = '<option value="">-- Choisir --</option>' + data.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(kindLabel(s.kind))})</option>`).join('');
+}
+
+async function loadProducts(shopId){
+  currentShop = shopId;
+  const box = q('catalog-products');
+  if(!shopId){ box.textContent = 'Choisissez un établissement.'; return; }
+  box.textContent = 'Chargement...';
+  const { data, error } = await supabase.from('products').select('id,name,description,price_xof,stock_qty,is_active').eq('establishment_id', shopId).eq('is_active', true).order('name');
+  if(error){ box.innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  if(!data || !data.length){ box.textContent = 'Aucun produit actif.'; return; }
+  box.innerHTML = '<table class="table"><thead><tr><th>Produit</th><th>Prix</th><th>Stock</th><th></th></tr></thead><tbody>' + data.map(p=>`
+    <tr>
+      <td><strong>${esc(p.name)}</strong><div class="muted" style="font-size:12px">${esc(p.description||'')}</div></td>
+      <td>${money(p.price_xof)}</td>
+      <td>${Number(p.stock_qty||0)}</td>
+      <td><div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" max="${Math.max(1,Number(p.stock_qty||0))}" value="1" id="qty-${p.id}" style="width:72px" ${Number(p.stock_qty||0)<=0?'disabled':''}><button class="btn btn-outline btn-sm" data-add="${p.id}" ${Number(p.stock_qty||0)<=0?'disabled':''}>Ajouter</button></div></td>
+    </tr>`).join('') + '</tbody></table>';
+  box.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=()=>addToCart(shopId, btn.getAttribute('data-add')));
+}
+
+async function ensureCart(shopId){
+  const { data: { user } } = await supabase.auth.getUser();
+  let { data: cart } = await supabase.from('carts').select('id').eq('user_id', user.id).eq('establishment_id', shopId).maybeSingle();
+  if(!cart){
+    const ins = await supabase.from('carts').insert({ user_id: user.id, establishment_id: shopId }).select('id').single();
+    if(ins.error) throw ins.error;
+    cart = ins.data;
+  }
+  return cart.id;
+}
+
+async function addToCart(shopId, productId){
+  try{
+    setMsg(q('market-msg'),'Ajout au panier...', 'info');
+    const qty = Math.max(1, parseInt((document.getElementById('qty-'+productId)||{}).value||'1',10));
+    const { error } = await supabase.rpc('cart_add_item', { p_establishment_id: shopId, p_product_id: productId, p_qty: qty });
+    if(error) throw error;
+    setMsg(q('market-msg'),'Produit ajouté au panier.', 'ok');
+    await loadCart(shopId);
+  }catch(e){ setMsg(q('market-msg'), e.message||String(e), 'err'); }
+}
+
+async function loadCart(shopId){
+  const box=q('cart-box');
+  if(!shopId){ box.textContent='Choisissez un établissement.'; return; }
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: cart } = await supabase.from('carts').select('id').eq('user_id', user.id).eq('establishment_id', shopId).maybeSingle();
+  if(!cart){ box.textContent='Panier vide pour cette boutique.'; q('btn-create-order').disabled=true; return; }
+  const { data: items, error } = await supabase.from('cart_items').select('id,qty,product_id,products(name,price_xof,stock_qty,is_active)').eq('cart_id', cart.id).order('created_at',{ascending:true});
+  if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  if(!items || !items.length){ box.textContent='Panier vide pour cette boutique.'; q('btn-create-order').disabled=true; return; }
+  let total=0;
+  box.innerHTML = '<table class="table"><thead><tr><th>Produit</th><th>Qté</th><th>Prix</th><th>Total</th><th></th></tr></thead><tbody>' + items.map(it=>{
+    const p=it.products||{}; const line=Number(p.price_xof||0)*Number(it.qty||0); total+=line;
+    return `<tr><td>${esc(p.name||'Produit')}</td><td>${Number(it.qty||0)}</td><td>${money(p.price_xof||0)}</td><td>${money(line)}</td><td><button class="btn btn-danger btn-sm" data-rm="${it.id}">Retirer</button></td></tr>`;
+  }).join('') + `</tbody></table><p style="margin-top:8px"><strong>Total produits (indicatif): ${money(total)}</strong> <span class="muted" style="font-size:12px">(frais livraison négociés séparément, total final confirmé serveur)</span></p>`;
+  box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>removeCartItem(b.getAttribute('data-rm'), shopId));
+  q('btn-create-order').disabled=false;
+  q('btn-create-order').onclick=()=>createOrder(shopId);
+}
+
+async function removeCartItem(itemId, shopId){
+  const { error } = await supabase.from('cart_items').delete().eq('id', itemId);
+  if(error){ setMsg(q('market-msg'), error.message, 'err'); return; }
+  await loadCart(shopId);
+}
+
+async function createOrder(shopId){
+  try{
+    setMsg(q('market-msg'),'Création de la commande (serveur)...','info');
+    q('btn-create-order').disabled=true;
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data: cart, error: cartErr } = await supabase.from('carts').select('id').eq('user_id',user.id).eq('establishment_id',shopId).eq('status','open').maybeSingle();
+    if(cartErr) throw cartErr;
+    if(!cart) throw new Error('Panier introuvable.');
+    const { data, error } = await supabase.rpc('marketplace_create_order_from_cart', { p_cart_id: cart.id, p_note: null });
+    if(error) throw error;
+    const orderId = data?.order_id || data;
+    const ref = data?.reference || orderId;
+    lastOrderId = orderId;
+    setMsg(q('market-msg'),`Commande créée: ${ref}. Vous pouvez initier le paiement SasPay.`, 'ok');
+    q('btn-pay-order').disabled=false;
+    q('btn-pay-order').onclick=()=>payOrder(orderId);
+    await loadCart(shopId);
+    await loadOrders();
+  }catch(e){ setMsg(q('market-msg'), e.message||String(e), 'err'); q('btn-create-order').disabled=false; }
+}
+
+async function payOrder(orderId){
+  try{
+    setMsg(q('market-msg'),'Préparation paiement (serveur)...','info');
+    const { data, error } = await supabase.rpc('marketplace_prepare_payment', { p_order_id: orderId, p_delivery_fee_xof: 0 });
+    if(error) throw error;
+    const row = Array.isArray(data)?data[0]:data;
+    lastPaymentRef = row.reference;
+    // call edge function saspay-init to create checkout session (server verifies amounts/config)
+    const { data: { session } } = await supabase.auth.getSession();
+    const { data: order } = await supabase.from('orders').select('reference,product_total_xof,delivery_fee_xof,establishments(name)').eq('id', orderId).maybeSingle();
+    const amount = Number(order?.product_total_xof||0) + Number(order?.delivery_fee_xof||0);
+    const resp = await fetch((window.COLIGO_CONFIG?.SUPABASE_URL||'') + '/functions/v1/saspay-init', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization': 'Bearer ' + (session?.access_token || window.COLIGO_CONFIG?.SUPABASE_ANON_KEY || '') },
+      body: JSON.stringify({ reference: row.reference, amount, description: `Commande ColiGo ${order?.reference||''}`, order_type:'marketplace', merchant_space: (order?.establishments?.name||''), order_id: orderId, product_amount_xof: Number(order?.product_total_xof||0), delivery_fee_xof: Number(order?.delivery_fee_xof||0) })
+    });
+    const j = await resp.json().catch(()=>({}));
+    if(!resp.ok || !j?.success) throw new Error(j?.error || 'Init paiement impossible');
+    const checkout = j.data?.checkout_url;
+    setMsg(q('market-msg'),`Paiement initialisé (${row.reference}). Redirection SasPay...`, 'ok');
+    if(checkout) window.open(checkout, '_blank');
+    await loadOrders();
+  }catch(e){ setMsg(q('market-msg'), e.message||String(e), 'err'); }
+}
+
+async function loadOrders(){
+  const box=q('orders-box');
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data, error } = await supabase.from('orders').select('id,status,payment_reference,product_total_xof,delivery_fee_xof,created_at,establishments(name)').eq('user_id', user.id).order('created_at',{ascending:false}).limit(20);
+  if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  if(!data || !data.length){ box.textContent='Aucune commande.'; return; }
+  box.innerHTML = '<table class="table"><thead><tr><th>Date</th><th>Établissement</th><th>Statut</th><th>Total client</th><th>Ref paiement</th><th></th></tr></thead><tbody>' + data.map(o=>`
+    <tr>
+      <td>${new Date(o.created_at).toLocaleString('fr-FR')}</td>
+      <td>${esc(o.establishments?.name||'')}</td>
+      <td><span class="pill ${o.status==='paid'?'ok':(o.status==='pending_payment'?'warn':'neutral')}">${esc(o.status)}</span></td>
+      <td>${money(totalClient)}</td>
+      <td style="font-size:12px">${esc(o.payment_reference||'-')}</td>
+      <td>${o.status==='pending_payment' || o.status==='payment_failed' ? `<button class="btn btn-outline btn-sm" data-pay="${o.id}">Payer</button>` : ''}</td>
+    </tr>`).join('') + '</tbody></table>';
+  box.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>payOrder(b.getAttribute('data-pay')));
+}
+
+q('shop-select').addEventListener('change', async (e)=>{ await loadProducts(e.target.value); await loadCart(e.target.value); });
+q('cart-refresh').onclick = ()=> currentShop && loadCart(currentShop);
+q('orders-refresh').onclick = ()=> loadOrders();
+
+await loadShops();
+await loadOrders();
+</script>
 </body></html>

@@ -1,0 +1,299 @@
+<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon compte - ColiGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/styles.css">
+</head><body class="admin-body"><div class="admin-main" style="max-width:980px;margin:40px auto;padding:0 16px">
+  <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Mon compte</h1><p id="who" class="muted">Chargement...</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline btn-sm" href="../index.html">Accueil</a><button class="btn btn-primary btn-sm" id="logout" type="button">Se déconnecter</button></div></div>
+    <div class="commission-box">
+      <h3 style="margin-top:0">Sécurité du compte</h3>
+      <div id="security-status" class="muted">Chargement...</div>
+      <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
+      <h3>Téléphone (contact facultatif)</h3>
+      <p class="muted" style="font-size:12px">Le numéro sert uniquement de contact. Il n'est pas une preuve de vérification. La vérification de compte se fait par e-mail.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;max-width:520px">
+        <label class="field" style="flex:1;min-width:240px"><span>Numéro de téléphone</span><div class="input-affix"><input id="phone-contact" type="tel" placeholder="+22670000000" autocomplete="tel"></div></label>
+        <button class="btn btn-outline btn-sm" id="save-phone" type="button">Enregistrer</button>
+      </div>
+      <p id="phone-msg" class="muted" style="margin-top:8px" role="status"></p>
+
+      <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
+      <h3>MFA administrateur (TOTP) — obligatoire pour les admins</h3>
+      <p class="muted" style="font-size:12px">Les actions admin exigent: rôle admin approuvé + e-mail confirmé + MFA TOTP active (AAL2). Aucun rôle admin n'est attribué automatiquement.</p>
+      <div id="mfa-status" class="muted" style="margin-bottom:10px">Chargement...</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+        <button class="btn btn-outline btn-sm" id="mfa-enroll" type="button">Activer TOTP (MFA)</button>
+        <button class="btn btn-primary btn-sm" id="mfa-challenge" type="button" style="display:none">Valider MFA (passer en AAL2)</button>
+      </div>
+      <div id="mfa-challenge-block" style="display:none;margin-top:12px;max-width:520px">
+        <p class="muted" style="font-size:12px">Entrez un code TOTP pour élever cette session au niveau AAL2.</p>
+        <label class="field"><span>Code TOTP (AAL2)</span><div class="input-affix"><input id="mfa-challenge-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" maxlength="8"></div></label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn btn-primary btn-sm" id="mfa-challenge-verify" type="button">Confirmer le code (AAL2)</button>
+        </div>
+      </div>
+      <div id="mfa-enroll-block" style="display:none;margin-top:12px;max-width:520px">
+        <p class="muted" style="font-size:12px">Scannez ce QR code dans votre application d'authentification (Google Authenticator, Authy, etc.), puis entrez le code.</p>
+        <div id="mfa-qr" style="margin:10px 0"></div>
+        <p class="muted" style="font-size:12px">Secret (si saisie manuelle): <code id="mfa-secret"></code></p>
+        <label class="field"><span>Code TOTP</span><div class="input-affix"><input id="mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" maxlength="8"></div></label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn btn-primary btn-sm" id="mfa-verify" type="button">Confirmer MFA</button>
+          <button class="btn btn-outline btn-sm" id="mfa-cancel" type="button">Annuler</button>
+        </div>
+      </div>
+      <p id="mfa-msg" class="muted" style="margin-top:8px" role="status"></p>
+
+      <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
+      <h3 style="margin-top:0">Rôles</h3>
+      <div id="roles" class="muted">-</div>
+      <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
+      <h3>Demander un rôle professionnel</h3>
+      <p class="muted" style="font-size:12px">Requiert un e-mail confirmé (règle serveur). L'approbation est faite par un administrateur habilité. Les administrateurs doivent en plus activer la MFA (TOTP/AAL2).</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+        <label class="field" style="min-width:260px"><span>Rôle</span><div class="input-affix"><select id="roleReq"><option value="livreur">Livreur</option><option value="commerce">Boutique / Restaurant</option><option value="entreprise">Entreprise</option></select></div></label>
+        <button class="btn btn-outline btn-sm" id="askRole" type="button">Envoyer la demande</button>
+      </div>
+      <p id="msg" class="muted" style="margin-top:12px" role="status"></p>
+    </div>
+  </div>
+</div>
+<script src="../assets/config.js"></script>
+<script type="module">
+import { supabase, getProfile, roleHome } from '../assets/supabase-client.js';
+const q=(id)=>document.getElementById(id);
+const msg=q('roleMsg');
+const phoneMsg=q('phone-msg');
+const params = new URLSearchParams(location.search);
+function esc(s){ return String(s??'').replace(/[&<>"']/g,(m)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+function normPhone(v){ return String(v||'').trim().replace(/[\s().-]/g,''); }
+function isE164(v){ return /^\+[1-9]\d{7,14}$/.test(v); }
+function setMsg(el, text, kind='info'){
+  if(!el) return;
+  const cls = kind==='ok' ? 'ok' : (kind==='err' ? 'err' : (kind==='warn' ? 'warn' : ''));
+  el.innerHTML = `<span class="status ${cls}">${esc(text)}</span>`;
+}
+function clearMsg(el){ if(el) el.innerHTML=''; }
+const wait = (ms)=>new Promise((_,rej)=>setTimeout(()=>rej(new Error('Délai dépassé. Vérifiez votre connexion puis réessayez.')),ms));
+const withTimeout = (p, ms=15000)=>Promise.race([Promise.resolve(p), wait(ms)]);
+
+const emailStatus = q('email-status');
+if(params.get('check_email')==='1'){
+  const email = params.get('email') || '';
+  setMsg(emailStatus, `Confirmez votre e-mail${email?` (${email})`:''} via le lien reçu avant d'utiliser pleinement votre compte.`, 'warn');
+}else if(params.get('email_confirmed')==='1'){
+  setMsg(emailStatus, 'E-mail confirmé. Vous pouvez continuer.', 'ok');
+}
+try {
+  const { data: { session } } = await withTimeout(supabase.auth.getSession(), 8000);
+  const hash = location.hash || '';
+  if(session && (hash.includes('type=signup') || hash.includes('type=email_change') || hash.includes('type=magiclink'))){
+    setMsg(emailStatus, 'Confirmation e-mail prise en compte.', 'ok');
+    history.replaceState({}, document.title, location.pathname + '?email_confirmed=1');
+  }
+} catch(e) { /* non bloquant */ }
+
+q('logout').onclick=async()=>{ try{ await withTimeout(supabase.auth.signOut(), 8000); }catch(_){} location.href='../connexion/'; };
+
+async function refresh(){
+  const askBtn = q('askRole');
+  try {
+    const { data: { user }, error: userErr } = await withTimeout(supabase.auth.getUser());
+    if(userErr) throw userErr;
+    if(!user){ location.href='../connexion/'; return; }
+
+    if(params.get('mfa')==='required'){ setMsg(q('mfa-msg'),'Action admin bloquée: session AAL2 requise. Validez votre code TOTP pour élever cette session.', 'err'); q('mfa-challenge-block').style.display='block'; }
+
+    const { profile, roles } = await withTimeout(getProfile());
+    q('who').textContent = `${profile?.display_name || user.email || 'Utilisateur'} (${user.email||''})`;
+    const emailConfirmed = !!user.email_confirmed_at;
+    q('security-status').innerHTML = `
+      <span class="pill ${emailConfirmed?'ok':'warn'}" style="margin-right:6px">E-mail: ${emailConfirmed?'confirmé':'non confirmé'}</span>
+      <span class="pill neutral" style="margin-right:6px">Téléphone: contact facultatif (non vérifié par SMS)</span>
+      <div class="muted" style="margin-top:8px;font-size:12px">La vérification des comptes ColiGo se fait par e-mail. Les SMS OTP ne sont plus utilisés.</div>`;
+
+    const contact = (user.user_metadata && (user.user_metadata.phone_contact || user.user_metadata.phone)) || '';
+    const input = q('phone-contact');
+    if(input && !input.value && contact) input.value = contact;
+
+    const metaKind = user.user_metadata && user.user_metadata.requested_establishment_kind;
+    const roleSel = q('roleReq');
+    if(roleSel && metaKind === 'restaurant') roleSel.value = 'commerce:restaurant';
+    else if(roleSel && metaKind === 'boutique') roleSel.value = 'commerce:boutique';
+
+    const list=(roles||[]).map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'warn':'neutral')}" style="margin-right:6px">${r.role}: ${r.status}</span>`).join(' ');
+    q('roles').innerHTML = list || '<span class="muted">Aucun rôle enregistré pour le moment.</span>';
+    const approved=(roles||[]).find(r=>r.status==='approved');
+    const existingLink = document.getElementById('space-link');
+    if(approved && !existingLink){
+      let kind = (user.user_metadata && user.user_metadata.requested_establishment_kind) || null;
+      if(approved.role==='commerce'){
+        try {
+          const { data: est } = await withTimeout(supabase.from('establishments').select('kind').eq('owner_user_id', user.id).order('created_at',{ascending:false}).limit(1).maybeSingle(), 8000);
+          if(est && est.kind) kind = est.kind;
+        } catch(_) { /* non bloquant */ }
+      }
+      const a=document.createElement('a'); a.id='space-link'; a.className='btn btn-outline btn-sm'; a.href=roleHome(approved.role, kind); a.textContent='Ouvrir mon espace'; q('logout').before(a);
+    }
+
+    // MFA (non bloquant pour la demande de rôle)
+    try { await withTimeout(refreshMfa(), 12000); }
+    catch(e){ q('mfa-status').innerHTML = `<span class="pill warn">MFA: indisponible</span> <span class="muted" style="font-size:12px">${esc(e.message||'Chargement MFA impossible.')}</span>`; }
+
+    // si le message était "chargement", on le nettoie
+    if(msg && msg.textContent && msg.textContent.includes('Chargement du compte')) clearMsg(msg);
+  } catch(e){
+    console.error('compte refresh error', e);
+    const errText = (e && e.message) ? e.message : 'Chargement impossible.';
+    if(q('who').textContent.includes('Chargement')) q('who').textContent = 'Session / compte indisponible';
+    if(q('security-status').textContent.includes('Chargement')) q('security-status').innerHTML = `<span class="pill warn">Erreur</span> <span class="muted" style="font-size:12px">${esc(errText)}</span>`;
+    if(q('roles').textContent.includes('Chargement')) q('roles').innerHTML = `<span class="muted">Impossible de charger les rôles. ${esc(errText)}</span>`;
+    if(q('mfa-status').textContent.includes('Chargement')) q('mfa-status').innerHTML = `<span class="pill warn">MFA: non chargé</span> <span class="muted" style="font-size:12px">${esc(errText)}</span>`;
+    setMsg(msg, `Chargement du compte impossible: ${errText}`, 'err');
+  } finally {
+    if(askBtn) askBtn.disabled = false;
+  }
+}
+
+let mfaEnrollState = null;
+
+async function refreshMfa(){
+  const status = q('mfa-status');
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const currentAal = aalData?.currentLevel || 'inconnu';
+  const nextAal = aalData?.nextLevel || 'inconnu';
+  if(error){ status.innerHTML = `<span class="pill warn">MFA: indisponible</span> <span class="muted" style="font-size:12px">${esc(error.message||'')}</span>`; return; }
+  const totp = (data && data.totp) ? data.totp : [];
+  const verified = totp.filter(f=>f.status==='verified');
+  const unverified = totp.filter(f=>f.status!=='verified');
+  if(verified.length){
+    status.innerHTML = `<span class="pill ok">MFA TOTP active</span> <span class="muted" style="font-size:12px">${verified.length} facteur(s) vérifié(s). Session: ${esc(currentAal)} (suivant: ${esc(nextAal)}).</span>`;
+    q('mfa-enroll').textContent = 'Ajouter un autre facteur TOTP';
+    q('mfa-challenge').style.display = currentAal==='aal2' ? 'none' : 'inline-flex';
+  } else {
+    status.innerHTML = `<span class="pill warn">MFA TOTP non active</span> <span class="muted" style="font-size:12px">Obligatoire pour les actions administrateur. Session: ${esc(currentAal)}.</span>`;
+    q('mfa-challenge').style.display = 'none';
+  }
+  if(unverified.length && !mfaEnrollState){
+    status.innerHTML += `<div class="muted" style="font-size:12px;margin-top:6px">Facteur TOTP non confirmé détecté: vous pouvez en confirmer un nouveau ci-dessous.</div>`;
+  }
+}
+
+q('save-phone').onclick = async ()=>{
+  const btn=q('save-phone');
+  const phone = normPhone(q('phone-contact').value);
+  if(phone && !isE164(phone)){ setMsg(phoneMsg,'Format invalide. Utilisez le format international (ex: +22670000000) ou laissez vide.', 'err'); return; }
+  btn.disabled=true; btn.textContent='Enregistrement...'; setMsg(phoneMsg,'Enregistrement du contact...', 'info');
+  try {
+    const { error } = await withTimeout(supabase.auth.updateUser({ data: { phone_contact: phone || null } }));
+    if(error){ setMsg(phoneMsg, error.message || 'Enregistrement impossible.', 'err'); return; }
+    setMsg(phoneMsg, phone ? 'Numéro de contact enregistré (information non vérifiée, sans SMS).' : 'Numéro de contact retiré.', 'ok');
+    await refresh();
+  } catch(e) { setMsg(phoneMsg, e.message || 'Enregistrement impossible.', 'err'); }
+  finally { btn.disabled=false; btn.textContent='Enregistrer le contact'; }
+};
+
+q('mfa-enroll').onclick = async ()=>{
+  const btn=q('mfa-enroll');
+  btn.disabled=true; btn.textContent='Génération...'; setMsg(q('mfa-msg'),'Génération du facteur TOTP...', 'info');
+  try {
+    const friendly = `ColiGo Admin ${new Date().toISOString().slice(0,10)}`;
+    const { data, error } = await withTimeout(supabase.auth.mfa.enroll({ factorType:'totp', friendlyName: friendly }));
+    if(error){ setMsg(q('mfa-msg'), error.message || "Impossible de démarrer l'enrôlement TOTP.", 'err'); return; }
+    mfaEnrollState = { factorId: data.id };
+    const uri = data.totp?.uri || '';
+    const qr = uri ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(uri)}` : '';
+    q('mfa-enroll-block').style.display='block';
+    q('mfa-enroll-block').innerHTML = `
+      <div class="mfa-qr">${qr ? `<img src="${qr}" alt="QR code TOTP" width="180" height="180" style="display:block;border-radius:8px">` : '<span class="muted">QR indisponible</span>'}</div>
+      <div style="flex:1;min-width:260px">
+        <div class="muted" style="font-size:12px;margin-bottom:6px">Scannez ce QR dans Google Authenticator / 1Password / Authy, puis entrez le code à 6 chiffres.</div>
+        <div class="muted" style="font-size:12px;word-break:break-all;margin-bottom:8px"><strong>URI secret:</strong> ${esc(uri || 'non fourni')}</div>
+        <label>Code TOTP<input id="mfa-enroll-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-primary btn-sm" id="mfa-enroll-confirm" type="button">Confirmer l'activation MFA</button><button class="btn btn-outline btn-sm" id="mfa-enroll-cancel" type="button">Annuler</button></div>
+      </div>`;
+    q('mfa-enroll-cancel').onclick = ()=>{ mfaEnrollState=null; q('mfa-enroll-block').style.display='none'; q('mfa-enroll-block').innerHTML=''; setMsg(q('mfa-msg'),'Enrôlement annulé.', 'info'); };
+    q('mfa-enroll-confirm').onclick = async ()=>{
+      const code = (q('mfa-enroll-code').value||'').trim();
+      if(!code){ setMsg(q('mfa-msg'),'Entrez le code TOTP.', 'err'); return; }
+      const b=q('mfa-enroll-confirm'); b.disabled=true; b.textContent='Vérification...';
+      try {
+        const ch = await withTimeout(supabase.auth.mfa.challenge({ factorId: mfaEnrollState.factorId }));
+        if(ch.error){ setMsg(q('mfa-msg'), ch.error.message || 'Challenge MFA impossible.', 'err'); b.disabled=false; b.textContent="Confirmer l'activation MFA"; return; }
+        const vf = await withTimeout(supabase.auth.mfa.verify({ factorId: mfaEnrollState.factorId, challengeId: ch.data.id, code }));
+        if(vf.error){ setMsg(q('mfa-msg'), vf.error.message || 'Code TOTP invalide.', 'err'); b.disabled=false; b.textContent="Confirmer l'activation MFA"; return; }
+        mfaEnrollState=null; q('mfa-enroll-block').style.display='none'; q('mfa-enroll-block').innerHTML='';
+        setMsg(q('mfa-msg'),'MFA TOTP activée. Vous pouvez maintenant élever la session (AAL2) pour les actions admin.', 'ok');
+        await refreshMfa();
+      } catch(e) { setMsg(q('mfa-msg'), e.message || 'Vérification impossible.', 'err'); b.disabled=false; b.textContent="Confirmer l'activation MFA"; }
+    };
+    setMsg(q('mfa-msg'),'Facteur TOTP généré. Scannez le QR puis confirmez le code.', 'ok');
+  } catch(e) { setMsg(q('mfa-msg'), e.message || "Impossible de démarrer l'enrôlement TOTP.", 'err'); }
+  finally { btn.disabled=false; btn.textContent = mfaEnrollState ? "Régénérer un QR TOTP" : 'Activer / Ajouter TOTP'; }
+};
+
+q('mfa-challenge').onclick = async ()=>{
+  q('mfa-challenge-block').style.display = q('mfa-challenge-block').style.display === 'none' ? 'block' : 'none';
+  if(q('mfa-challenge-block').style.display==='block') await refreshMfa();
+};
+q('mfa-verify').onclick = async ()=>{
+  const code = (q('mfa-code').value||'').trim();
+  if(!code){ setMsg(q('mfa-msg'),'Entrez le code TOTP.', 'err'); return; }
+  const btn=q('mfa-verify'); btn.disabled=true; btn.textContent='Vérification...';
+  try {
+    const { data, error } = await withTimeout(supabase.auth.mfa.listFactors());
+    if(error){ setMsg(q('mfa-msg'), error.message, 'err'); return; }
+    const factor = ((data&&data.totp)||[]).find(f=>f.status==='verified');
+    if(!factor){ setMsg(q('mfa-msg'),'Aucun facteur TOTP vérifié. Activez d\'abord la MFA.', 'err'); return; }
+    const ch = await withTimeout(supabase.auth.mfa.challenge({ factorId: factor.id }));
+    if(ch.error){ setMsg(q('mfa-msg'), ch.error.message || 'Challenge impossible.', 'err'); return; }
+    const vf = await withTimeout(supabase.auth.mfa.verify({ factorId: factor.id, challengeId: ch.data.id, code }));
+    if(vf.error){ setMsg(q('mfa-msg'), vf.error.message || 'Code TOTP invalide.', 'err'); return; }
+    setMsg(q('mfa-msg'),'Session élevée (AAL2). Vous pouvez retourner à l\'admin.', 'ok');
+    q('mfa-code').value='';
+    await refreshMfa();
+  } catch(e) { setMsg(q('mfa-msg'), e.message || 'Vérification impossible.', 'err'); }
+  finally { btn.disabled=false; btn.textContent='Valider le code'; }
+};
+
+q('askRole').onclick = async ()=>{
+  const btn = q('askRole');
+  if(btn.disabled) return;
+  const raw=q('roleReq').value;
+  let role = raw;
+  let establishment_kind = null;
+  if(raw.startsWith('commerce:')){
+    role='commerce';
+    establishment_kind = raw.split(':')[1] === 'restaurant' ? 'restaurant' : 'boutique';
+  }
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = 'Envoi...';
+  setMsg(msg,'Envoi de la demande...','info');
+  try {
+    const { data: { user }, error: userErr } = await withTimeout(supabase.auth.getUser(), 10000);
+    if(userErr) throw userErr;
+    if(!user){ setMsg(msg,'Session expirée. Reconnectez-vous.', 'err'); location.href='../connexion/'; return; }
+    if(!user.email_confirmed_at){ setMsg(msg,'Confirmez d\'abord votre e-mail avant d\'envoyer la demande.', 'err'); return; }
+
+    if(establishment_kind){
+      const { error: metaErr } = await withTimeout(supabase.auth.updateUser({ data: { requested_establishment_kind: establishment_kind } }), 15000);
+      if(metaErr){ setMsg(msg, metaErr.message || "Impossible de conserver le type d'établissement.", 'err'); return; }
+    }
+
+    const { error } = await withTimeout(supabase.rpc('request_role', { p_role: role }), 15000);
+    if(error){ setMsg(msg, error.message || "Demande refusée (e-mail non confirmé ou condition serveur).", 'err'); return; }
+    setMsg(msg,'Demande enregistrée (statut pending). Validation admin requise.','ok');
+    await refresh();
+  } catch(e) {
+    setMsg(msg, (e && e.message) ? e.message : 'Erreur lors de la demande.', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+};
+
+refresh();
+</script></body></html>
