@@ -80,6 +80,8 @@ Deno.serve(async (req) => {
   const reference = String(body?.reference || ref());
   const order_id_in = String(body?.order_id || "").trim() || null;
 
+  const description = String(body?.description || "Paiement ColiGo").trim().slice(0, 140);
+
   // Sécurité: tout paiement lié à une commande doit être autorisé côté serveur.
   let linkedOrder: any = null;
   if (order_id_in) {
@@ -152,14 +154,17 @@ Deno.serve(async (req) => {
     .eq("reference", reference)
     .maybeSingle();
 
-  if (existing?.order_id && existing.order_id !== linkedOrder.id) {
+  const linkedOrderId = linkedOrder?.id || null;
+  if (existing?.order_id && linkedOrderId && existing.order_id !== linkedOrderId) {
     return json({ success: false, error: "Référence paiement déjà liée à une autre commande." }, 409);
+  }
+  if (existing?.order_id && !linkedOrderId && !isAdmin) {
+    return json({ success: false, error: "Référence paiement déjà liée à une commande." }, 409);
   }
   if (existing && !existing.order_id && !isAdmin) {
     // Référence existante sans lien commande: refuser pour éviter détournement
     return json({ success: false, error: "Référence paiement invalide pour cette commande." }, 409);
   }
-
   if (existing?.saspay_checkout_url && ["initiated", "pending"].includes(existing.status)) {
     return json({
       success: true,
@@ -215,7 +220,7 @@ Deno.serve(async (req) => {
     amount_paid_xof: breakdown.amount_paid_xof,
     client_total_xof: breakdown.client_total_xof,
     merchant_space,
-    order_id: existing?.order_id || body?.order_id || null,
+    order_id: existing?.order_id || linkedOrder?.id || null,
     metadata: { ...(existing?.metadata || {}), order_type, source: existing?.metadata?.source || "coligo-web", merchant_space, finance_breakdown: breakdown, market_order_id: existing?.metadata?.market_order_id || body?.order_id || null },
   }, { onConflict: "reference" });
   if (upsertErr) return json({ success: false, error: "Impossible de creer la commande.", detail: upsertErr.message }, 500);
