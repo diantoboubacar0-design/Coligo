@@ -101,7 +101,7 @@ export function makeSupabaseMock(state: { db: DB; authUsers?: Record<string, any
             Object.assign(r, clone(updatePayload));
           }
         }
-        const out = clone(db[table].filter(r => filters.every(f=>f(r)))).map(r=>project(r, selectCols));
+        const out = clone(db[table].filter(r => filters.every((f: (r: Row) => boolean) => f(r)))).map((r: Row) => project(r, selectCols, table));
         if (single) return { data: out[0] ?? null, error: null };
         return { data: out, error: null };
       }
