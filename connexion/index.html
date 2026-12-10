@@ -23,8 +23,8 @@
 import { supabase, q, setMsg, getProfile, roleHome } from '../assets/supabase-client.js';
 const form=q('login-form'), msg=q('msg'), btn=q('login-btn');
 const params=new URLSearchParams(location.search);
-if(params.get('verified')==='1') setMsg(msg,'E-mail v�rifi�. Vous pouvez vous connecter.','ok');
-if(params.get('reset')==='1') setMsg(msg,'Mot de passe mis � jour. Connectez-vous.','ok');
+if(params.get('verified')==='1') setMsg(msg,'E-mail vérifié. Vous pouvez vous connecter.','ok');
+if(params.get('reset')==='1') setMsg(msg,'Mot de passe mis à jour. Connectez-vous.','ok');
 form.addEventListener('submit', async (e)=>{
   e.preventDefault(); btn.disabled=true; setMsg(msg,'Connexion en cours...','info');
   const email=q('email').value.trim(); const password=q('password').value;
@@ -43,7 +43,7 @@ form.addEventListener('submit', async (e)=>{
     }
     location.href = roleHome(approved.role, kind); return;
   }
-  if(pending){ setMsg(msg,'Connect�. Votre demande de r�le est en attente de validation administrateur.', 'info'); btn.disabled=false; return; }
-  setMsg(msg,'Connect�. Aucun r�le approuv�. Demandez un r�le depuis l'inscription/espace compte.', 'info'); btn.disabled=false;
+  if(pending){ setMsg(msg,'Connecté. Votre demande de rôle est en attente de validation administrateur.', 'info'); btn.disabled=false; return; }
+  setMsg(msg,'Connecté. Aucun rôle approuvé. Demandez un rôle depuis l\'inscription/espace compte.', 'info'); btn.disabled=false;
 });
 </script></body></html>

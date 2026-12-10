@@ -37,6 +37,25 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "Configuration serveur manquante." }, 500);
   }
 
+  // Authentification obligatoire (JWT). La clé service_role contourne RLS => contrôle d'autorisation explicite requis.
+  const authHeader = req.headers.get("Authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) return json({ success: false, error: "Authentification requise." }, 401);
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const { data: userData, error: userErr } = await supabase.auth.getUser(token);
+  const caller = userData?.user;
+  if (userErr || !caller) return json({ success: false, error: "Session invalide." }, 401);
+
+  const { data: adminRole } = await supabase
+    .from("user_roles")
+    .select("role,status")
+    .eq("user_id", caller.id)
+    .eq("role", "admin")
+    .eq("status", "approved")
+    .maybeSingle();
+  const isAdmin = !!adminRole;
+
   const url = new URL(req.url);
   let reference = url.searchParams.get("reference") || "";
   if (!reference && req.method === "POST") {
@@ -44,7 +63,6 @@ Deno.serve(async (req) => {
   }
   if (!reference) return json({ success: false, error: "reference requise." }, 400);
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const { data: order, error } = await supabase
     .from("coligo_payment_orders")
     .select("*")
@@ -52,7 +70,24 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (error || !order) return json({ success: false, error: "Commande introuvable." }, 404);
 
-  // Déjà payé (idempotent)
+  // Contrôle d'autorisation explicite (service_role bypass RLS).
+  let ownerUserId: string | null = null;
+  if (order.order_id) {
+    const { data: linkedOrder, error: loErr } = await supabase
+      .from("orders")
+      .select("id,user_id")
+      .eq("id", order.order_id)
+      .maybeSingle();
+    if (loErr) return json({ success: false, error: "Vérification autorisation impossible." }, 500);
+    ownerUserId = linkedOrder?.user_id ?? null;
+  }
+  const isOwner = !!ownerUserId && ownerUserId === caller.id;
+  if (!isOwner && !isAdmin) {
+    // Ne pas exposer d'information sur un paiement tiers.
+    return json({ success: false, error: "Commande introuvable." }, 404);
+  }
+
+  // Déjà payé (idempotent) - seulement après contrôle d'accès
   if (order.status === "paid") {
     return json({ success: true, data: { reference, status: "paid", paid_at: order.paid_at, transaction_id: order.saspay_transaction_id } });
   }

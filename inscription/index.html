@@ -45,7 +45,7 @@ function parseRoleSelection(raw){
   return { role: v, establishment_kind: null };
 }
 form.addEventListener('submit', async (e)=>{
-  e.preventDefault(); btn.disabled=true; setMsg(msg,'Cr�ation du compte...','info');
+  e.preventDefault(); btn.disabled=true; setMsg(msg,'Création du compte...','info');
   const email=q('email').value.trim(); const password=q('password').value;
   const full_name=q('full_name').value.trim(); const phone=q('phone').value.trim();
   const sel = parseRoleSelection(q('role').value);
@@ -58,12 +58,12 @@ form.addEventListener('submit', async (e)=>{
   if(user){
     await supabase.from('profiles').update({ display_name: full_name }).eq('id', user.id);
     if(role !== 'client'){
-      // Demande de r�le: accept�e c�t� serveur uniquement apr�s confirmation e-mail + r�gles (pas de SMS).
+      // Demande de rôle: acceptée côté serveur uniquement après confirmation e-mail + règles (pas de SMS).
       const { error: reqErr } = await supabase.rpc('request_role', { p_role: role });
-      if(reqErr){ /* non bloquant: la demande sera retent�e apr�s v�rification */ }
+      if(reqErr){ /* non bloquant: la demande sera retentée après vérification */ }
     }
   }
-  setMsg(msg,'Compte cr��. V�rifiez votre e-mail pour activer la connexion. Les r�les professionnels restent soumis � validation admin.','ok');
+  setMsg(msg,'Compte créé. Vérifiez votre e-mail pour activer la connexion. Les rôles professionnels restent soumis à validation admin.','ok');
   form.reset(); btn.disabled=false;
 });
 </script></body></html>

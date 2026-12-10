@@ -54,6 +54,22 @@ if "commerce:boutique" not in insc or "commerce:restaurant" not in insc:
 if "roleHome" not in read('connexion/index.html'):
     errors.append('connexion/index.html missing roleHome redirect')
 
+# 4b) server-side payment authz must be present
+for rel, needle in [
+    ('supabase/functions/saspay-init/index.ts','Authorization'),
+    ('supabase/functions/saspay-init/index.ts','getUser(token)'),
+    ('supabase/functions/saspay-init/index.ts','Math.max(0, Math.round(Number(linkedOrder.product_total_xof'),
+    ('supabase/functions/saspay-init/index.ts','ord.user_id !== caller.id && !isAdmin'),
+    ('supabase/functions/saspay-verify/index.ts','Authorization'),
+    ('supabase/functions/saspay-verify/index.ts','getUser(token)'),
+    ('supabase/functions/saspay-verify/index.ts','ownerUserId === caller.id'),
+    ('supabase/functions/saspay-verify/index.ts','Commande introuvable.'),
+    ('client/index.html',"functions/v1/saspay-init"),
+    ('assets/payment.js',"postFn('saspay-init'"),
+]:
+    if needle not in read(rel):
+        errors.append(f'{rel}: missing required security marker: {needle}')
+
 # 5) supabase config should not contain service role/private secrets
 cfg = read('assets/config.js')
 cfg_lower = cfg.lower()

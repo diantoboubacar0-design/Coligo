@@ -52,67 +52,105 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "Configuration serveur manquante." }, 500);
   }
 
+  // Authentification obligatoire (JWT). Ne jamais faire confiance à un order_id client sans contrôle propriétaire.
+  const authHeader = req.headers.get("Authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) return json({ success: false, error: "Authentification requise." }, 401);
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const { data: userData, error: userErr } = await supabase.auth.getUser(token);
+  const caller = userData?.user;
+  if (userErr || !caller) return json({ success: false, error: "Session invalide." }, 401);
+
+  const { data: adminRole } = await supabase
+    .from("user_roles")
+    .select("role,status")
+    .eq("user_id", caller.id)
+    .eq("role", "admin")
+    .eq("status", "approved")
+    .maybeSingle();
+  const isAdmin = !!adminRole;
+
   let body: any;
   try { body = await req.json(); } catch { return json({ success: false, error: "JSON invalide." }, 400); }
 
-  const customer_name_in = String(body?.customer_name || "").trim();
-  const customer_email_in = String(body?.customer_email || "").trim();
-  const customer_phone = String(body?.customer_phone || "").trim();
-  const description = String(body?.description || "Paiement ColiGo").trim().slice(0, 140);
-  const order_type = String(body?.order_type || "commande").trim().slice(0, 40);
-  let merchant_space = ["boutique","restaurant","none"].includes(String(body?.merchant_space||"")) ? String(body?.merchant_space) : "boutique";
   let product_amount_xof = Math.max(0, Math.round(Number(body?.product_amount_xof ?? body?.amount_xof ?? body?.amount ?? 0)));
   let delivery_fee_xof = Math.max(0, Math.round(Number(body?.delivery_fee_xof ?? 0)));
-
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const customer_name = String(body?.customer_name || body?.customer?.name || "").trim();
   const reference = String(body?.reference || ref());
   const order_id_in = String(body?.order_id || "").trim() || null;
 
-  // Source de verite serveur pour les commandes marketplace: ignorer les montants client.
+  // Sécurité: tout paiement lié à une commande doit être autorisé côté serveur.
   let linkedOrder: any = null;
   if (order_id_in) {
-    const { data: ord } = await supabase.from("orders").select("id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)").eq("id", order_id_in).maybeSingle();
-    if (!ord) return json({ success: false, error: "Commande marketplace introuvable." }, 404);
-    if (!["pending_payment","payment_failed"].includes(String(ord.status))) return json({ success: false, error: "Commande non payable." }, 409);
+    const { data: ord, error: ordErr } = await supabase
+      .from("orders")
+      .select("id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)")
+      .eq("id", order_id_in)
+      .maybeSingle();
+    if (ordErr) return json({ success: false, error: "Lecture commande impossible." }, 500);
+    if (!ord) return json({ success: false, error: "Commande introuvable." }, 404);
+    if (ord.user_id !== caller.id && !isAdmin) return json({ success: false, error: "Accès refusé." }, 403);
+    if (!['pending_payment','payment_failed'].includes(String(ord.status))) return json({ success: false, error: "Commande non payable." }, 409);
     if (ord.payment_reference && ord.payment_reference !== reference) return json({ success: false, error: "Référence paiement incohérente pour cette commande." }, 409);
-    product_amount_xof = Math.max(0, Math.round(Number(ord.product_total_xof || 0)));
-    delivery_fee_xof = Math.max(0, Math.round(Number(ord.delivery_fee_xof || 0)));
-    merchant_space = ord.establishments?.kind === 'restaurant' ? 'restaurant' : 'boutique';
     linkedOrder = ord;
   } else {
-    // if reference already linked to an order, enforce its totals
-    const { data: ordByRef } = await supabase.from("orders").select("id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)").eq("payment_reference", reference).maybeSingle();
+    const { data: ordByRef, error: refErr } = await supabase
+      .from("orders")
+      .select("id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)")
+      .eq("payment_reference", reference)
+      .maybeSingle();
+    if (refErr) return json({ success: false, error: "Lecture commande impossible." }, 500);
     if (ordByRef) {
-      if (!["pending_payment","payment_failed","paid"].includes(String(ordByRef.status))) return json({ success: false, error: "Commande non payable." }, 409);
-      product_amount_xof = Math.max(0, Math.round(Number(ordByRef.product_total_xof || 0)));
-      delivery_fee_xof = Math.max(0, Math.round(Number(ordByRef.delivery_fee_xof || 0)));
-      merchant_space = ordByRef.establishments?.kind === 'restaurant' ? 'restaurant' : 'boutique';
+      if (ordByRef.user_id !== caller.id && !isAdmin) return json({ success: false, error: "Accès refusé." }, 403);
+      if (!['pending_payment','payment_failed'].includes(String(ordByRef.status))) return json({ success: false, error: "Commande non payable." }, 409);
       linkedOrder = ordByRef;
+    } else {
+      return json({ success: false, error: "Commande requise pour initialiser un paiement." }, 400);
     }
   }
 
+  // Forcer montants/référence depuis la DB (jamais depuis le client)
+  product_amount_xof = Math.max(0, Math.round(Number(linkedOrder.product_total_xof || 0)));
+  delivery_fee_xof = Math.max(0, Math.round(Number(linkedOrder.delivery_fee_xof || 0)));
+  body.order_id = linkedOrder.id;
+  body.order_type = 'marketplace';
+  body.merchant_space = linkedOrder.establishments?.name || body.merchant_space || 'general';
+  if (linkedOrder.payment_reference && String(body?.reference || linkedOrder.payment_reference) !== String(linkedOrder.payment_reference)) {
+    return json({ success: false, error: "Référence paiement incohérente pour cette commande." }, 409);
+  }
+
   const order_gross_xof = product_amount_xof + delivery_fee_xof;
-  const customer_name = customer_name_in || (linkedOrder ? 'Client ColiGo' : '');
-  const customer_email = customer_email_in;
+  const customer_email = String(body?.customer_email || body?.customer?.email || caller.email || "").trim().toLowerCase();
+  const customer_phone = String(body?.customer_phone || body?.customer?.phone || "").trim();
+  const order_type = String(body?.order_type || "marketplace").trim();
+  const merchant_space = String(body?.merchant_space || "general").trim();
 
   if (!Number.isInteger(product_amount_xof) || product_amount_xof <= 0) return json({ success: false, error: "Montant produits XOF invalide." }, 400);
   if (!Number.isInteger(delivery_fee_xof) || delivery_fee_xof < 0) return json({ success: false, error: "Frais de livraison XOF invalides." }, 400);
-  if (!Number.isInteger(order_gross_xof) || order_gross_xof <= 0) return json({ success: false, error: "Montant commande invalide." }, 400);
-  if (!customer_name) return json({ success: false, error: "Nom client requis." }, 400);
-  if (!customer_email || !customer_email.includes("@")) return json({ success: false, error: "Email client requis." }, 400);
+  if (order_gross_xof <= 0) return json({ success: false, error: "Montant total commande invalide." }, 400);
+  if (!customer_name || !customer_email) return json({ success: false, error: "Nom et email client requis." }, 400);
+  if (String(body?.currency || 'XOF').toUpperCase() !== 'XOF') return json({ success: false, error: "Devise invalide (XOF requis)." }, 400);
 
-  // Config finance (admin) - source de verite serveur
-  const { data: cfgRow } = await supabase.from("coligo_finance_config").select("*").eq("id", "default").maybeSingle();
-  const financeConfig = normalizeConfig(cfgRow || DEFAULT_CONFIG);
+  const { data: cfgRow } = await supabase.from('coligo_finance_config').select('*').eq('id', 1).maybeSingle();
+  const financeConfig = cfgRow ? normalizeConfig(cfgRow) : DEFAULT_CONFIG;
   const breakdown = computeBreakdown({ product_amount_xof, delivery_fee_xof, reported_fee_xof: null, config: financeConfig });
   const amount = breakdown.amount_paid_xof; // montant total facture au client (produits + livraison + part client frais Saspay connue)
 
-  // Idempotence locale: si la reference existe deja avec une session, renvoyer la session.
+  // Idempotence locale: si la reference existe deja avec une session, renvoyer la session (même propriétaire uniquement).
   const { data: existing } = await supabase
     .from("coligo_payment_orders")
     .select("reference,status,saspay_checkout_url,saspay_checkout_id,amount_xof,client_total_xof,product_amount_xof,delivery_fee_xof,saspay_fee_total_xof,saspay_fee_client_xof,saspay_fee_merchant_xof,coligo_commission_amount_xof,merchant_net_xof,fee_split_applied,saspay_fee_source,order_id,metadata")
     .eq("reference", reference)
     .maybeSingle();
+
+  if (existing?.order_id && existing.order_id !== linkedOrder.id) {
+    return json({ success: false, error: "Référence paiement déjà liée à une autre commande." }, 409);
+  }
+  if (existing && !existing.order_id && !isAdmin) {
+    // Référence existante sans lien commande: refuser pour éviter détournement
+    return json({ success: false, error: "Référence paiement invalide pour cette commande." }, 409);
+  }
 
   if (existing?.saspay_checkout_url && ["initiated", "pending"].includes(existing.status)) {
     return json({

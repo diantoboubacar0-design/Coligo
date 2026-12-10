@@ -29,12 +29,23 @@
     return Boolean(SUPABASE_URL && ANON && FUNCTIONS_BASE);
   }
 
+  async function getAccessToken() {
+    try {
+      if (window.coligoSupabase?.auth?.getSession) {
+        const { data } = await window.coligoSupabase.auth.getSession();
+        if (data?.session?.access_token) return data.session.access_token;
+      }
+    } catch {}
+    return ANON;
+  }
+
   async function postFn(name, body) {
+    const token = await getAccessToken();
     const res = await fetch(`${FUNCTIONS_BASE}/${name}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${ANON}`,
+        'Authorization': `Bearer ${token}`,
         'apikey': ANON,
       },
       body: JSON.stringify(body),
@@ -50,8 +61,9 @@
   async function getFn(name, params) {
     const u = new URL(`${FUNCTIONS_BASE}/${name}`);
     Object.entries(params || {}).forEach(([k, v]) => u.searchParams.set(k, v));
+    const token = await getAccessToken();
     const res = await fetch(u.toString(), {
-      headers: { 'Authorization': `Bearer ${ANON}`, 'apikey': ANON },
+      headers: { 'Authorization': `Bearer ${token}`, 'apikey': ANON },
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.success === false) throw new Error(data.error || 'Erreur serveur.');
@@ -103,9 +115,9 @@
       if (!customer_name || !customer_email) return setMsg(msg, 'Nom et email requis.', 'err');
 
       submit.disabled = true;
-      setMsg(msg, 'Calcul serveur et initialisation du paiement s?curis?...', 'info');
+      setMsg(msg, 'Calcul serveur et initialisation du paiement sécurisé...', 'info');
       try {
-        // Endpoint serveur: saspay-init (Edge Function) - calcule la r?partition c?t? serveur
+        // Endpoint serveur: saspay-init (Edge Function) - calcule la répartition côté serveur
         const out = await postFn('saspay-init', {
           product_amount_xof,
           delivery_fee_xof,
