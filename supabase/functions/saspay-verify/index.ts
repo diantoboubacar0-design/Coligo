@@ -5,7 +5,9 @@
  * - GET /checkout-sessions/{id}/status/  => statut session + transaction associee
  * Regle ColiGo: la commande n'est payee qu'apres verification serveur confirmee (SUCCESS + montant/devise/reference cohérents).
  */
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient as _createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const createClient: any = (globalThis as any).__COLIGO_CREATE_CLIENT__ ?? _createClient;
+const fetchFn: any = (globalThis as any).__COLIGO_FETCH__ ?? fetch;
 import { computeBreakdown, normalizeConfig, DEFAULT_CONFIG, extractReportedFeeXof } from "../_shared/finance.ts";
 import { verifySaspayPayment, decidePaymentStatus } from "../_shared/saspay.ts";
 
@@ -99,7 +101,7 @@ Deno.serve(async (req) => {
 
   // 1) statut session checkout (indice seulement, jamais preuve de paiement)
   if (order.saspay_checkout_id) {
-    const r = await fetch(`${SASPAY_API_BASE}/checkout-sessions/${order.saspay_checkout_id}/status/`, { headers });
+    const r = await fetchFn(`${SASPAY_API_BASE}/checkout-sessions/${order.saspay_checkout_id}/status/`, { headers });
     const p = await r.json().catch(() => ({}));
     if (r.ok && p?.success) {
       const d = p.data || {};
@@ -113,7 +115,7 @@ Deno.serve(async (req) => {
   let verified: any = null;
   let decision: any = { status: "pending", reason: "no_transaction_yet", verified: null };
   if (txId) {
-    verified = await verifySaspayPayment({ apiBase: SASPAY_API_BASE, secretKey: SASPAY_SECRET_KEY, transactionId: txId });
+    verified = await verifySaspayPayment({ apiBase: SASPAY_API_BASE, secretKey: SASPAY_SECRET_KEY, transactionId: txId, fetcher: fetchFn });
     decision = decidePaymentStatus({ order, verified, expectedTransactionId: txId });
     txRef = verified.reference || txRef;
   } else {

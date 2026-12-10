@@ -8,7 +8,9 @@
  * Regle: comparer en temps constant + tolerance anti-rejeu.
  * IMPORTANT: on ne marque "payé" qu'apres verification serveur du statut transaction (GET /payments/{id}/verify/).
  */
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient as _createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const createClient: any = (globalThis as any).__COLIGO_CREATE_CLIENT__ ?? _createClient;
+const fetchFn: any = (globalThis as any).__COLIGO_FETCH__ ?? fetch;
 import { computeBreakdown, normalizeConfig, DEFAULT_CONFIG, extractReportedFeeXof } from "../_shared/finance.ts";
 import { verifySaspayPayment, decidePaymentStatus } from "../_shared/saspay.ts";
 
@@ -150,7 +152,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, ignored: true, reason: "missing_transaction_id" });
     }
 
-    const verified = await verifySaspayPayment({ apiBase: SASPAY_API_BASE, secretKey: SASPAY_SECRET_KEY, transactionId: verifyId });
+    const verified = await verifySaspayPayment({ apiBase: SASPAY_API_BASE, secretKey: SASPAY_SECRET_KEY, transactionId: verifyId, fetcher: fetchFn });
     const decision = decidePaymentStatus({ order, verified, expectedTransactionId: verifyId });
 
     // Recalcul financier serveur (frais Saspay réels si fournis, sinon inconnu/fixe config)

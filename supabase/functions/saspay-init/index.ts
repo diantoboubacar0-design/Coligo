@@ -12,7 +12,9 @@
  *   SUPABASE_SERVICE_ROLE_KEY=...
  *   PUBLIC_SITE_URL=https://<site-coligo>
  */
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient as _createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const createClient: any = (globalThis as any).__COLIGO_CREATE_CLIENT__ ?? _createClient;
+const fetchFn: any = (globalThis as any).__COLIGO_FETCH__ ?? fetch;
 import { computeBreakdown, normalizeConfig, DEFAULT_CONFIG } from "../_shared/finance.ts";
 
 const cors = {
@@ -77,7 +79,8 @@ Deno.serve(async (req) => {
   let product_amount_xof = Math.max(0, Math.round(Number(body?.product_amount_xof ?? body?.amount_xof ?? body?.amount ?? 0)));
   let delivery_fee_xof = Math.max(0, Math.round(Number(body?.delivery_fee_xof ?? 0)));
   const customer_name = String(body?.customer_name || body?.customer?.name || "").trim();
-  const reference = String(body?.reference || ref());
+  const referenceInput = String(body?.reference || "").trim();
+  const reference = referenceInput || ref();
   const order_id_in = String(body?.order_id || "").trim() || null;
 
   const description = String(body?.description || "Paiement ColiGo").trim().slice(0, 140);
@@ -87,14 +90,14 @@ Deno.serve(async (req) => {
   if (order_id_in) {
     const { data: ord, error: ordErr } = await supabase
       .from("orders")
-      .select("id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)")
+      .select("id,reference: effectiveReference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)")
       .eq("id", order_id_in)
       .maybeSingle();
     if (ordErr) return json({ success: false, error: "Lecture commande impossible." }, 500);
     if (!ord) return json({ success: false, error: "Commande introuvable." }, 404);
     if (ord.user_id !== caller.id && !isAdmin) return json({ success: false, error: "Accès refusé." }, 403);
     if (!['pending_payment','payment_failed'].includes(String(ord.status))) return json({ success: false, error: "Commande non payable." }, 409);
-    if (ord.payment_reference && ord.payment_reference !== reference) return json({ success: false, error: "Référence paiement incohérente pour cette commande." }, 409);
+    if (referenceInput && ord.payment_reference && ord.payment_reference !== referenceInput) return json({ success: false, error: "Référence paiement incohérente pour cette commande." }, 409);
     linkedOrder = ord;
   } else {
     const { data: ordByRef, error: refErr } = await supabase
@@ -115,13 +118,15 @@ Deno.serve(async (req) => {
   }
 
   // Forcer montants/référence depuis la DB quand une commande est liée (jamais depuis le client)
+  let effectiveReference = reference;
   if (linkedOrder) {
     product_amount_xof = Math.max(0, Math.round(Number(linkedOrder.product_total_xof || 0)));
     delivery_fee_xof = Math.max(0, Math.round(Number(linkedOrder.delivery_fee_xof || 0)));
     body.order_id = linkedOrder.id;
     body.order_type = 'marketplace';
     body.merchant_space = linkedOrder.establishments?.name || body.merchant_space || 'general';
-    if (linkedOrder.payment_reference && String(body?.reference || linkedOrder.payment_reference) !== String(linkedOrder.payment_reference)) {
+    effectiveReference = linkedOrder.payment_reference || referenceInput || reference;
+    if (referenceInput && linkedOrder.payment_reference && referenceInput !== linkedOrder.payment_reference) {
       return json({ success: false, error: "Référence paiement incohérente pour cette commande." }, 409);
     }
   } else {
@@ -151,7 +156,7 @@ Deno.serve(async (req) => {
   const { data: existing } = await supabase
     .from("coligo_payment_orders")
     .select("reference,status,saspay_checkout_url,saspay_checkout_id,amount_xof,client_total_xof,product_amount_xof,delivery_fee_xof,saspay_fee_total_xof,saspay_fee_client_xof,saspay_fee_merchant_xof,coligo_commission_amount_xof,merchant_net_xof,fee_split_applied,saspay_fee_source,order_id,metadata")
-    .eq("reference", reference)
+    .eq("reference", effectiveReference)
     .maybeSingle();
 
   const linkedOrderId = linkedOrder?.id || null;
@@ -194,7 +199,7 @@ Deno.serve(async (req) => {
 
   // Creer l'ordre local (pending) avant l'appel Saspay.
   const { error: upsertErr } = await supabase.from("coligo_payment_orders").upsert({
-    reference,
+    reference: effectiveReference,
     description,
     amount_xof: amount,
     currency: "XOF",
@@ -225,10 +230,10 @@ Deno.serve(async (req) => {
   }, { onConflict: "reference" });
   if (upsertErr) return json({ success: false, error: "Impossible de creer la commande.", detail: upsertErr.message }, 500);
 
-  const return_url = `${PUBLIC_SITE_URL}/paiement/retour.html?reference=${encodeURIComponent(reference)}`;
+  const return_url = `${PUBLIC_SITE_URL}/paiement/retour.html?reference=${encodeURIComponent(effectiveReference)}`;
 
   // Appel officiel Saspay checkout-session (doc: POST /checkout-sessions/)
-    const saspayRes = await fetch(`${SASPAY_API_BASE}/checkout-sessions/`, {
+    const saspayRes = await fetchFn(`${SASPAY_API_BASE}/checkout-sessions/`, {
     method: "POST",
     headers: {
       "Authorization": `Bearer ${SASPAY_SECRET_KEY}`,
@@ -262,7 +267,7 @@ Deno.serve(async (req) => {
       status: "failed",
       failed_at: new Date().toISOString(),
       metadata: { order_type, source: "coligo-web", saspay_error: payload },
-    }).eq("reference", reference);
+    }).eq("reference", effectiveReference);
     return json({ success: false, error: payload?.error?.message || "SasPay: initialisation échouée.", detail: payload }, 502);
   }
 
@@ -280,7 +285,7 @@ Deno.serve(async (req) => {
   return json({
     success: true,
     data: {
-      reference,
+      reference: effectiveReference,
       status: "initiated",
       checkout_url: d.checkout_url,
       checkout_id: d.id,
