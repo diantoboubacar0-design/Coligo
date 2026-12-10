@@ -34,6 +34,11 @@ async function hmacSha256Hex(secret: string, message: Uint8Array) {
   return hex(sig);
 }
 
+async function sha256Hex(bytes: Uint8Array) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return hex(digest);
+}
+
 function safeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
   let out = 0;
@@ -97,7 +102,12 @@ Deno.serve(async (req) => {
   const reference = asString(pick(body, "reference", "merchant_reference", "order_reference") ||
     pick(body?.metadata, "reference", "order_reference", "merchant_reference"));
   const statusHint = asString(pick(body, "status", "transaction_status"));
-  const eventKey = `${eventType || "event"}:${txId || "na"}:${statusHint || "na"}:${signature.slice(0, 24)}`;
+  // Idempotence: cle STABLE basee sur l'identite logique de l'evenement (type + transaction/reference + statut).
+  // NE PAS inclure la signature ni l'horodatage: ils changent a chaque re-livraison du meme evenement.
+  // HMAC + fenetre anti-rejeu sont deja verifies AVANT cette etape; la fusion ne les affaiblit pas.
+  const stableId = txId || reference || "";
+  const fallbackHash = stableId ? "" : (await sha256Hex(raw)).slice(0, 32);
+  const eventKey = `${eventType || "event"}:${stableId || "na"}:${statusHint || "na"}${fallbackHash ? ":" + fallbackHash : ""}`;
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 

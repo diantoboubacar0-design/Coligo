@@ -47,9 +47,9 @@ function baseState() {
       { user_id: "user-b", role: "client", status: "approved" },
     ],
     orders: [
-      { id: "order-b", reference: "ORD-B", user_id: "user-b", establishment_id: "est-1", status: "pending_payment", product_total_xof: 5000, delivery_fee_xof: 1000, payment_reference: "REF-B", establishments: { name: "Shop B", kind: "boutique" } },
-      { id: "order-a", reference: "ORD-A", user_id: "user-a", establishment_id: "est-1", status: "pending_payment", product_total_xof: 3000, delivery_fee_xof: 500, payment_reference: "REF-A", establishments: { name: "Shop A", kind: "boutique" } },
-      { id: "order-paid", reference: "ORD-P", user_id: "user-a", establishment_id: "est-1", status: "paid", product_total_xof: 3000, delivery_fee_xof: 500, payment_reference: "REF-PAID", establishments: { name: "Shop A", kind: "boutique" } },
+      { id: "order-b", reference: "ORD-B", user_id: "user-b", establishment_id: "est-1", status: "pending_payment", paid_at: null, product_total_xof: 5000, delivery_fee_xof: 1000, payment_reference: "REF-B", establishments: { name: "Shop B", kind: "boutique" } },
+      { id: "order-a", reference: "ORD-A", user_id: "user-a", establishment_id: "est-1", status: "pending_payment", paid_at: null, product_total_xof: 3000, delivery_fee_xof: 500, payment_reference: "REF-A", establishments: { name: "Shop A", kind: "boutique" } },
+      { id: "order-paid", reference: "ORD-P", user_id: "user-a", establishment_id: "est-1", status: "paid", paid_at: null, product_total_xof: 3000, delivery_fee_xof: 500, payment_reference: "REF-PAID", establishments: { name: "Shop A", kind: "boutique" } },
     ],
     coligo_payment_orders: [],
     coligo_payment_events: [],
@@ -328,5 +328,96 @@ Deno.test("saspay payment HTTP integration (mocked Supabase/SasPay sandbox only,
     assertEquals(body2.ok, true);
     assertEquals(body2.duplicate, true);
     assertEquals(verifyCalls, 1);
+  });
+
+  async function deliverWebhook(handler: any, raw: string, ts: number, sigOverride?: string) {
+    const sig = sigOverride ?? await hmacHex("whsec_" + "mock", `${ts}.` + raw);
+    const req = new Request("http://local/functions/v1/saspay-webhook", {
+      method: "POST",
+      headers: { "x-webhook-signature": sig, "x-webhook-timestamp": String(ts), "x-webhook-event": "payment.success" },
+      body: raw,
+    });
+    return await (await handler(req)).json();
+  }
+
+  await t.step("webhook: re-delivery with different timestamp/signature is deduped (no double process/paid)", async () => {
+    const state = baseState();
+    state.db.coligo_payment_orders.push({ reference: "REF-A", order_id: "order-a", amount_xof: 3500, currency: "XOF", status: "initiated", saspay_transaction_id: "tx_1", product_amount_xof: 3000, delivery_fee_xof: 500, metadata: {} });
+    let verifyCalls = 0;
+    state.saspay = async (url: string) => {
+      if (url.includes("/payments/tx_1/verify/")) { verifyCalls++; return jsonResp({ success: true, data: { status: "SUCCESS", reference: "SASPAY-REF", requested_amount: 3500, currency: "XOF", id: "tx_1" } }); }
+      return jsonResp({ success: false }, 404);
+    };
+    const handler = await loadHandler("../../supabase/functions/saspay-webhook/index.ts", state, makeEnv());
+    const raw = JSON.stringify({ data: { id: "tx_1", status: "SUCCESS", reference: "REF-A", requested_amount: 3500, currency: "XOF" } });
+    const now = Math.floor(Date.now() / 1000);
+    const r1 = await deliverWebhook(handler, raw, now);
+    assertEquals(r1.ok, true);
+    const row1 = state.db.coligo_payment_orders.find((o: any) => o.reference === "REF-A");
+    assertEquals(row1.status, "paid");
+    const paidAt1 = row1.paid_at;
+    assertEquals(state.db.order_status_history.filter((h: any) => h.order_id === "order-a").length, 1);
+    // Same logical event, DIFFERENT valid timestamp => different signature. Must NOT reprocess.
+    const r2 = await deliverWebhook(handler, raw, now + 7);
+    assertEquals(r2.ok, true);
+    assertEquals(r2.duplicate, true);
+    const r3 = await deliverWebhook(handler, raw, now + 150);
+    assertEquals(r3.ok, true);
+    assertEquals(r3.duplicate, true);
+    const row2 = state.db.coligo_payment_orders.find((o: any) => o.reference === "REF-A");
+    assertEquals(row2.status, "paid");
+    assertEquals(row2.paid_at, paidAt1); // paid_at never rewritten (no double marking)
+    assertEquals(verifyCalls, 1); // no extra provider verification on replays
+    assertEquals(state.db.coligo_payment_events.length, 1); // single event row
+    assertEquals(state.db.order_status_history.filter((h: any) => h.order_id === "order-a").length, 1);
+  });
+
+  await t.step("webhook: distinct status events for same transaction are processed separately", async () => {
+    const state = baseState();
+    state.db.coligo_payment_orders.push({ reference: "REF-A", order_id: "order-a", amount_xof: 3500, currency: "XOF", status: "initiated", saspay_transaction_id: "tx_1", product_amount_xof: 3000, delivery_fee_xof: 500, metadata: {} });
+    let verifyCalls = 0;
+    state.saspay = async (url: string) => {
+      if (url.includes("/payments/tx_1/verify/")) {
+        verifyCalls++;
+        const status = verifyCalls === 1 ? "PENDING" : "SUCCESS";
+        return jsonResp({ success: true, data: { status, reference: "SASPAY-REF", requested_amount: 3500, currency: "XOF", id: "tx_1" } });
+      }
+      return jsonResp({ success: false }, 404);
+    };
+    const handler = await loadHandler("../../supabase/functions/saspay-webhook/index.ts", state, makeEnv());
+    const now = Math.floor(Date.now() / 1000);
+    const pendingRaw = JSON.stringify({ data: { id: "tx_1", status: "PENDING", reference: "REF-A" } });
+    const successRaw = JSON.stringify({ data: { id: "tx_1", status: "SUCCESS", reference: "REF-A", requested_amount: 3500, currency: "XOF" } });
+    const r1 = await deliverWebhook(handler, pendingRaw, now);
+    assertEquals(r1.ok, true);
+    assert(state.db.coligo_payment_orders.find((o: any) => o.reference === "REF-A").status !== "paid");
+    const r2 = await deliverWebhook(handler, successRaw, now + 1);
+    assertEquals(r2.ok, true);
+    assert(r2.duplicate !== true); // a different status is a different logical event
+    assertEquals(state.db.coligo_payment_orders.find((o: any) => o.reference === "REF-A").status, "paid");
+    assertEquals(verifyCalls, 2);
+    assertEquals(state.db.coligo_payment_events.length, 2);
+  });
+
+  await t.step("webhook: dedup never bypasses HMAC or anti-replay window", async () => {
+    const state = baseState();
+    state.db.coligo_payment_orders.push({ reference: "REF-A", order_id: "order-a", amount_xof: 3500, currency: "XOF", status: "initiated", saspay_transaction_id: "tx_1", product_amount_xof: 3000, delivery_fee_xof: 500, metadata: {} });
+    state.saspay = async (url: string) => {
+      if (url.includes("/payments/tx_1/verify/")) return jsonResp({ success: true, data: { status: "SUCCESS", reference: "SASPAY-REF", requested_amount: 3500, currency: "XOF", id: "tx_1" } });
+      return jsonResp({ success: false }, 404);
+    };
+    const handler = await loadHandler("../../supabase/functions/saspay-webhook/index.ts", state, makeEnv());
+    const raw = JSON.stringify({ data: { id: "tx_1", status: "SUCCESS", reference: "REF-A", requested_amount: 3500, currency: "XOF" } });
+    const now = Math.floor(Date.now() / 1000);
+    const ok1 = await deliverWebhook(handler, raw, now);
+    assertEquals(ok1.ok, true);
+    // Invalid signature on an already-seen logical event must still be rejected.
+    const badSig = await deliverWebhook(handler, raw, now + 1, "deadbeef");
+    assertEquals(badSig.ok, false);
+    // Valid signature but expired timestamp must still be rejected (anti-replay).
+    const expired = await deliverWebhook(handler, raw, now - 3600);
+    assertEquals(expired.ok, false);
+    assert(String(expired.error).toLowerCase().includes("horodatage"));
+    assertEquals(state.db.coligo_payment_events.length, 1);
   });
 });
