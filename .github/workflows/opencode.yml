@@ -38,4 +38,4 @@ jobs:
           # Accept either secret name; never place the token in the workflow.
           HF_TOKEN: ${{ secrets.HF_TOKEN || secrets.HUGGINGFACE_TOKEN }}
         with:
-          model: huggingface/zai-org/GLM-4.5-Air
+          model: huggingface/zai-org/GLM-4.6
