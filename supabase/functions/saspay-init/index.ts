@@ -238,7 +238,7 @@ Deno.serve(async (req) => {
     headers: {
       "Authorization": `Bearer ${SASPAY_SECRET_KEY}`,
       "Content-Type": "application/json",
-      "Idempotency-Key": reference, // meme intention => meme cle (doc SasPay idempotence)
+      "Idempotency-Key": effectiveReference, // meme intention => meme cle stable (doc SasPay idempotence)
     },
     body: JSON.stringify({
       amount: amount.toFixed(2),        // total client a payer (produits + livraison + part client frais Saspay connue)
@@ -250,7 +250,7 @@ Deno.serve(async (req) => {
       customer_phone,
       return_url,
       metadata: {
-        reference, order_type, app: "coligo", merchant_space,
+        reference: effectiveReference, order_type, app: "coligo", merchant_space,
         product_amount_xof: breakdown.product_amount_xof,
         delivery_fee_xof: breakdown.delivery_fee_xof,
         coligo_commission_amount_xof: breakdown.coligo_commission_amount_xof,
@@ -279,7 +279,7 @@ Deno.serve(async (req) => {
     saspay_checkout_url: d.checkout_url || null,
     saspay_status: d.status || "PENDING",
     metadata: { order_type, source: "coligo-web", saspay_checkout: d },
-  }).eq("reference", reference);
+  }).eq("reference", effectiveReference);
 
   // IMPORTANT: ne jamais marquer "paye" ici. Le client doit etre redirige puis verifie cote serveur.
   return json({

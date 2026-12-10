@@ -132,6 +132,43 @@ Deno.test("saspay payment HTTP integration (mocked Supabase/SasPay sandbox only,
     assertEquals(sent.currency, "XOF");
   });
 
+  await t.step("init: persisted row keyed by order payment_reference is marked initiated with checkout url", async () => {
+    const state = baseState();
+    state.saspay = makeCheckoutSaspay(state);
+    const handler = await loadHandler("../../supabase/functions/saspay-init/index.ts", state, makeEnv());
+    const res = await handler(new Request("http://local/functions/v1/saspay-init", { method: "POST", headers: { "Authorization": "Bearer token-b" }, body: JSON.stringify({ order_id: "order-b", customer_name: "B", customer_email: "b@test.com" }) }));
+    const body = await res.json();
+    assertEquals(res.status, 200);
+    // effective reference must be the order's payment_reference, not a random CG- reference
+    assertEquals(body.data.reference, "REF-B");
+    const row = state.db.coligo_payment_orders.find((o: any) => o.reference === "REF-B");
+    assert(row, "payment order must be persisted under the order payment_reference");
+    assertEquals(row.status, "initiated");
+    assertEquals(row.saspay_checkout_id, "cs_1");
+    assertEquals(row.saspay_checkout_url, "https://sandbox.saspay.test/checkout/cs_1");
+    // no stray row left under a different generated reference
+    assertEquals(state.db.coligo_payment_orders.filter((o: any) => o.reference !== "REF-B").length, 0);
+  });
+
+  await t.step("init: repeated init for same order reuses session (single checkout call, idempotent)", async () => {
+    const state = baseState();
+    state.saspay = makeCheckoutSaspay(state);
+    const handler = await loadHandler("../../supabase/functions/saspay-init/index.ts", state, makeEnv());
+    const makeReq = () => new Request("http://local/functions/v1/saspay-init", { method: "POST", headers: { "Authorization": "Bearer token-b" }, body: JSON.stringify({ order_id: "order-b", customer_name: "B", customer_email: "b@test.com" }) });
+    const body1 = await (await handler(makeReq())).json();
+    assertEquals(body1.data.reference, "REF-B");
+    const body2 = await (await handler(makeReq())).json();
+    assertEquals(body2.success, true);
+    assertEquals(body2.data.reused, true);
+    assertEquals(body2.data.reference, "REF-B");
+    const checkoutCalls = state.fetchCalls.filter((c: any) => c.url.includes("/checkout-sessions/"));
+    assertEquals(checkoutCalls.length, 1);
+    // Idempotency-Key must be the stable effective reference (same key across retries)
+    const keys = new Set(checkoutCalls.map((c: any) => c.init.headers["Idempotency-Key"]));
+    assertEquals(keys.size, 1);
+    assertEquals([...keys][0], "REF-B");
+  });
+
   await t.step("init: wrong currency rejected (no SasPay call)", async () => {
     const state = baseState();
     state.saspay = makeCheckoutSaspay(state);
