@@ -72,7 +72,10 @@ export function makeSupabaseMock(state: { db: DB; authUsers?: Record<string, any
       if (limitN != null) rows = rows.slice(0, limitN);
 
       if (op === 'select') {
-        const dataRows = clone(rows).map(r => project(r, selectCols));
+        const projected = rows.map(r => project(r, selectCols, table));
+        const err = projected.find((r:any) => r && r.__select_error__);
+        if (err) return { data: null, error: (err as any).__select_error__ };
+        const dataRows = clone(projected);
         if (single) return { data: dataRows[0] ?? null, error: (requireOne && !dataRows[0]) ? { message:'not found' } : null };
         return { data: dataRows, error: null };
       }
@@ -104,14 +107,20 @@ export function makeSupabaseMock(state: { db: DB; authUsers?: Record<string, any
       }
       if (op === 'upsert') {
         const payloads = Array.isArray(upsertPayload) ? upsertPayload : [upsertPayload];
+        const outs: any[] = [];
         for (const p of payloads) {
           const row = clone(p);
           const conflict = upsertOpts?.onConflict || 'id';
-          const existing = db[table].find(r => r[conflict] === row[conflict]);
-          if (existing) Object.assign(existing, row);
-          else { if (!row.id) row.id = crypto.randomUUID(); db[table].push(row); }
+          if (!(conflict in row)) {
+            // allow missing id on insert-like upsert
+          }
+          const existing = (conflict in row) ? db[table].find(r => r[conflict] === row[conflict]) : null;
+          if (existing) { Object.assign(existing, row); outs.push(clone(existing)); }
+          else { if (!row.id) row.id = crypto.randomUUID(); db[table].push(row); outs.push(clone(row)); }
         }
-        return { data: null, error: null };
+        const out = Array.isArray(upsertPayload) ? outs : outs[0];
+        if (single) return { data: out[0] ?? out ?? null, error: null };
+        return { data: out, error: null };
       }
       return { data: null, error: { message:'unsupported op' } };
     }
@@ -119,11 +128,50 @@ export function makeSupabaseMock(state: { db: DB; authUsers?: Record<string, any
     return q;
   }
 
-  function project(row: Row, cols: string) {
+  function splitSelectCols(cols: string): string[] {
+    const out: string[] = [];
+    let cur = '';
+    let depth = 0;
+    for (const ch of cols) {
+      if (ch === '(') depth++;
+      if (ch === ')') depth = Math.max(0, depth - 1);
+      if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; continue; }
+      cur += ch;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out.filter(Boolean);
+  }
+
+  function project(row: Row, cols: string, table: string) {
     if (!cols || cols === '*') return clone(row);
-    // handle embeds like "establishments(name,kind)" minimally and simple cols
-    // return full row for simplicity; handlers access known fields
-    return clone(row);
+    const out: any = {};
+    for (const raw of splitSelectCols(cols)) {
+      if (raw === '*') return clone(row);
+      const embed = raw.match(/^([a-zA-Z0-9_]+)\s*\(([^)]*)\)\s*$/);
+      if (embed) {
+        const key = embed[1];
+        if (!(key in row)) return { __select_error__: { message: `column ${table}.${key} does not exist`, code: '42703' } };
+        out[key] = clone(row[key]);
+        continue;
+      }
+      const alias = raw.match(/^([a-zA-Z0-9_]+)\s*:\s*([a-zA-Z0-9_\.]+)\s*$/);
+      if (alias) {
+        const name = alias[1];
+        const src = alias[2];
+        if (!(src in row)) return { __select_error__: { message: `column ${table}.${src} does not exist`, code: '42703' } };
+        out[name] = clone(row[src]);
+        continue;
+      }
+      if (raw.includes('.')) {
+        const [head] = raw.split('.');
+        if (!(head in row)) return { __select_error__: { message: `column ${table}.${head} does not exist`, code: '42703' } };
+        out[head] = clone(row[head]);
+        continue;
+      }
+      if (!(raw in row)) return { __select_error__: { message: `column ${table}.${raw} does not exist`, code: '42703' } };
+      out[raw] = clone(row[raw]);
+    }
+    return out;
   }
 
   return {

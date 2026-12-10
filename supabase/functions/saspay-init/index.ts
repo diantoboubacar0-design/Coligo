@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
   if (order_id_in) {
     const { data: ord, error: ordErr } = await supabase
       .from("orders")
-      .select("id,reference: effectiveReference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)")
+      .select("id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)")
       .eq("id", order_id_in)
       .maybeSingle();
     if (ordErr) return json({ success: false, error: "Lecture commande impossible." }, 500);
@@ -147,7 +147,7 @@ Deno.serve(async (req) => {
   if (!customer_name || !customer_email) return json({ success: false, error: "Nom et email client requis." }, 400);
   if (String(body?.currency || 'XOF').toUpperCase() !== 'XOF') return json({ success: false, error: "Devise invalide (XOF requis)." }, 400);
 
-  const { data: cfgRow } = await supabase.from('coligo_finance_config').select('*').eq('id', 1).maybeSingle();
+  const { data: cfgRow } = await supabase.from('coligo_finance_config').select('*').eq('id', 'default').maybeSingle();
   const financeConfig = cfgRow ? normalizeConfig(cfgRow) : DEFAULT_CONFIG;
   const breakdown = computeBreakdown({ product_amount_xof, delivery_fee_xof, reported_fee_xof: null, config: financeConfig });
   const amount = breakdown.amount_paid_xof; // montant total facture au client (produits + livraison + part client frais Saspay connue)

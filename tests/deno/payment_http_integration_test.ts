@@ -142,6 +142,14 @@ Deno.test("saspay payment HTTP integration (mocked Supabase/SasPay sandbox only,
     assert(String(body.error).includes("XOF"));
     assertEquals(state.fetchCalls.length, 0);
   });
+  await t.step("schema guard: mock rejects nonexistent selected column", async () => {
+    const state = baseState();
+    const mock = makeSupabaseMock(state);
+    const r = await (mock as any).from("orders").select("id,reference:effectiveReference").eq("id", "order-b").maybeSingle();
+    assertEquals(r.data, null);
+    assertEquals(r.error?.code, "42703");
+  });
+
 
   await t.step("verify: user A cannot verify payment of user B (no leak)", async () => {
     const state = baseState();
