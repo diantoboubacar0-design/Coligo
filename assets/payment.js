@@ -80,17 +80,17 @@
 
     function renderBreakdown(b) {
       if (!box) return;
-      if (!b) { box.innerHTML = '<p class="muted" style="font-size:13px">Le d?tail sera calcul? c?t? serveur avant redirection Saspay.</p>'; return; }
-      const src = b.saspay_fee_source === 'saspay_reported' ? 'frais Saspay r?els (v?rifi?s)' : (b.saspay_fee_source === 'fixed_config' ? 'montant fixe configur?' : 'en attente du montant r?el Saspay');
+      if (!b) { box.innerHTML = '<p class="muted" style="font-size:13px">Le détail sera calculé côté serveur avant redirection Saspay.</p>'; return; }
+      const src = b.saspay_fee_source === 'saspay_reported' ? 'frais Saspay réels (vérifiés)' : (b.saspay_fee_source === 'fixed_config' ? 'montant fixe configuré' : 'en attente du montant réel Saspay');
       box.innerHTML = `
         <div class="bd-row"><span>Produits</span><strong>${moneyXof(b.product_amount_xof)}</strong></div>
         <div class="bd-row"><span>Livraison</span><strong>${moneyXof(b.delivery_fee_xof)}</strong></div>
         <div class="bd-row"><span>Frais Saspay (total)</span><strong>${moneyXof(b.saspay_fee_total_xof)}</strong></div>
         <div class="bd-row"><span>Part client frais Saspay (${Number(b.fee_split_client_percent ?? 50)}%)</span><strong>${moneyXof(b.saspay_fee_client_xof)}</strong></div>
-        <div class="bd-row"><span>Part commer?ant frais Saspay (${Number(b.fee_split_merchant_percent ?? 50)}%)</span><strong>${moneyXof(b.saspay_fee_merchant_xof)}</strong></div>
+        <div class="bd-row"><span>Part commerçant frais Saspay (${Number(b.fee_split_merchant_percent ?? 50)}%)</span><strong>${moneyXof(b.saspay_fee_merchant_xof)}</strong></div>
         <div class="bd-row"><span>Commission ColiGo (livraison uniquement, ${Number(b.coligo_commission_percent ?? 20)}%)</span><strong>${moneyXof(b.coligo_commission_amount_xof)}</strong></div>
-        <div class="bd-row total"><span>Total ? payer par le client</span><strong>${moneyXof(b.client_total_xof ?? b.amount_paid_xof)}</strong></div>
-        <p class="muted" style="font-size:12px;margin-top:10px;line-height:1.6">Source frais Saspay: ${src}. La commission ColiGo s'applique uniquement aux frais de livraison, jamais au prix des produits. Aucun frais cach? ajout? apr?s validation.</p>`;
+        <div class="bd-row total"><span>Total à payer par le client</span><strong>${moneyXof(b.client_total_xof ?? b.amount_paid_xof)}</strong></div>
+        <p class="muted" style="font-size:12px;margin-top:10px;line-height:1.6">Source frais Saspay: ${src}. La commission ColiGo s'applique uniquement aux frais de livraison, jamais au prix des produits. Aucun frais caché ajouté après validation.</p>`;
     }
 
     renderBreakdown(null);
@@ -133,7 +133,7 @@
         const d = out.data || {};
         if (!d.checkout_url) throw new Error('URL de paiement absente.');
         if (d.breakdown) renderBreakdown(d.breakdown);
-        setMsg(msg, `R?f?rence ${d.reference}. Total ? payer: ${moneyXof((d.breakdown && (d.breakdown.client_total_xof||d.breakdown.amount_paid_xof)) || 0)}. Redirection vers Saspay...`, 'ok');
+        setMsg(msg, `Référence ${d.reference}. Total à payer: ${moneyXof((d.breakdown && (d.breakdown.client_total_xof||d.breakdown.amount_paid_xof)) || 0)}. Redirection vers Saspay...`, 'ok');
         sessionStorage.setItem('coligo_last_reference', d.reference);
         location.href = d.checkout_url;
       } catch (err) {

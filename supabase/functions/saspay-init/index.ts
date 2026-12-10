@@ -106,18 +106,26 @@ Deno.serve(async (req) => {
       if (!['pending_payment','payment_failed'].includes(String(ordByRef.status))) return json({ success: false, error: "Commande non payable." }, 409);
       linkedOrder = ordByRef;
     } else {
-      return json({ success: false, error: "Commande requise pour initialiser un paiement." }, 400);
+      // Paiement hors commande marketplace: réservé aux admins (pas d'owner commande à vérifier).
+      if (!isAdmin) return json({ success: false, error: "Commande requise pour initialiser un paiement." }, 400);
+      linkedOrder = null;
     }
   }
 
-  // Forcer montants/référence depuis la DB (jamais depuis le client)
-  product_amount_xof = Math.max(0, Math.round(Number(linkedOrder.product_total_xof || 0)));
-  delivery_fee_xof = Math.max(0, Math.round(Number(linkedOrder.delivery_fee_xof || 0)));
-  body.order_id = linkedOrder.id;
-  body.order_type = 'marketplace';
-  body.merchant_space = linkedOrder.establishments?.name || body.merchant_space || 'general';
-  if (linkedOrder.payment_reference && String(body?.reference || linkedOrder.payment_reference) !== String(linkedOrder.payment_reference)) {
-    return json({ success: false, error: "Référence paiement incohérente pour cette commande." }, 409);
+  // Forcer montants/référence depuis la DB quand une commande est liée (jamais depuis le client)
+  if (linkedOrder) {
+    product_amount_xof = Math.max(0, Math.round(Number(linkedOrder.product_total_xof || 0)));
+    delivery_fee_xof = Math.max(0, Math.round(Number(linkedOrder.delivery_fee_xof || 0)));
+    body.order_id = linkedOrder.id;
+    body.order_type = 'marketplace';
+    body.merchant_space = linkedOrder.establishments?.name || body.merchant_space || 'general';
+    if (linkedOrder.payment_reference && String(body?.reference || linkedOrder.payment_reference) !== String(linkedOrder.payment_reference)) {
+      return json({ success: false, error: "Référence paiement incohérente pour cette commande." }, 409);
+    }
+  } else {
+    body.order_id = null;
+    body.order_type = String(body?.order_type || 'manual_admin').trim().slice(0, 40);
+    body.merchant_space = String(body?.merchant_space || 'general').trim().slice(0, 80);
   }
 
   const order_gross_xof = product_amount_xof + delivery_fee_xof;
