@@ -1,0 +1,66 @@
+name: CI
+
+# Read-only CI: runs the test suites only.
+# No deployment, no remote Supabase migrations, no real payments
+# (SasPay/Supabase are mocked by the tests; no provider secrets are used).
+on:
+  push:
+    branches:
+      - main
+      - "coligo/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deno-tests:
+    name: Deno tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: "v2.9.9"
+
+      - name: Type-check
+        run: deno check --no-lock tests/deno/payment_http_integration_test.ts
+
+      - name: Deno integration tests (mocked, sandbox only)
+        run: deno test --allow-env --allow-read --no-lock tests/deno/payment_http_integration_test.ts
+
+  full-suite:
+    name: Python + Node test suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run full test suite
+        run: python tests/run-all.py
