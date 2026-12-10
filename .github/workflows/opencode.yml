@@ -1,0 +1,41 @@
+name: OpenCode ColiGo
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  id-token: write
+
+concurrency:
+  group: opencode-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  opencode:
+    # Seul le propriétaire du dépôt peut déclencher l'agent.
+    # Limité aux commentaires sur une PR contenant /oc ou /opencode.
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.user.login == 'diantoboubacar0-design' &&
+      (contains(github.event.comment.body, '/oc') ||
+       contains(github.event.comment.body, '/opencode'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Run OpenCode with Hugging Face Inference
+        uses: sst/opencode/github@latest
+        env:
+          # Accept either secret name; never place the token in the workflow.
+          HF_TOKEN: ${{ secrets.HF_TOKEN || secrets.HUGGINGFACE_TOKEN }}
+        with:
+          model: huggingface/zai-org/GLM-4.5-Air
