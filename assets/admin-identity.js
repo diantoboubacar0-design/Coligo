@@ -2,7 +2,7 @@ import { supabase } from './supabase-client.js';
 import { guardPage } from './guard.js';
 
 const guard = await guardPage({loginPath:'../connexion/',rolesAllowed:['admin'],requireApprovedRole:true,requireAAL2:true});
-if (guard) {
+if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
   const box=document.getElementById('identity-documents-body');
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const labels={selfie:'Selfie',identity_document:'CNIB / passeport',driving_license:'Permis de conduire',business_registration:'Document d’existence'};
