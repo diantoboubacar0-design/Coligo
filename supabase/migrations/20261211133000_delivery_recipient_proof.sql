@@ -35,12 +35,12 @@ create policy delivery_proof_photo_upload_driver on storage.objects
 for insert to authenticated
 with check (
   bucket_id = 'delivery-proofs'
-  and (storage.foldername(name))[2] = auth.uid()::text
+  and (storage.foldername(name))[2] = (select auth.uid())::text
   and exists (
     select 1
     from public.delivery_missions m
     where m.id::text = (storage.foldername(name))[1]
-      and m.driver_user_id = auth.uid()
+      and m.driver_user_id = (select auth.uid())
       and m.photo_required = true
       and m.status = 'in_transit'
   )
@@ -51,12 +51,12 @@ create policy delivery_proof_photo_delete_driver on storage.objects
 for delete to authenticated
 using (
   bucket_id = 'delivery-proofs'
-  and (storage.foldername(name))[2] = auth.uid()::text
+  and (storage.foldername(name))[2] = (select auth.uid())::text
   and exists (
     select 1
     from public.delivery_missions m
     where m.id::text = (storage.foldername(name))[1]
-      and m.driver_user_id = auth.uid()
+      and m.driver_user_id = (select auth.uid())
       and m.photo_required = true
       and m.status = 'in_transit'
   )
@@ -72,9 +72,9 @@ using (
     from public.delivery_missions m
     where m.id::text = (storage.foldername(name))[1]
       and (
-        m.client_user_id = auth.uid()
-        or m.driver_user_id = auth.uid()
-        or private.is_admin()
+        m.client_user_id = (select auth.uid())
+        or m.driver_user_id = (select auth.uid())
+        or (select private.is_admin())
       )
   )
 );
