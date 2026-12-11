@@ -52,7 +52,7 @@
       <h3>Demander un rôle professionnel</h3>
       <p class="muted" style="font-size:12px">Requiert un e-mail confirmé (règle serveur). L'approbation est faite par un administrateur habilité. Les administrateurs doivent en plus activer la MFA (TOTP/AAL2).</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
-        <label class="field" style="min-width:260px"><span>Rôle</span><div class="input-affix"><select id="roleReq"><option value="livreur">Livreur</option><option value="commerce">Boutique / Restaurant</option><option value="entreprise">Entreprise</option></select></div></label>
+        <label class="field" style="min-width:260px"><span>Rôle</span><div class="input-affix"><select id="roleReq"><option value="livreur">Livreur</option><option value="commerce:boutique">Boutique</option><option value="commerce:restaurant">Restaurant</option><option value="entreprise">Entreprise</option></select></div></label>
         <button class="btn btn-outline btn-sm" id="askRole" type="button">Envoyer la demande</button>
       </div>
       <p id="msg" class="muted" style="margin-top:12px" role="status"></p>
