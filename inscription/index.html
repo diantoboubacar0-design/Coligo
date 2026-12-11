@@ -61,7 +61,8 @@ form.addEventListener('submit', async (e)=>{
   const user = data?.user;
   if(user){
     await supabase.from('profiles').update({ display_name: full_name }).eq('id', user.id);
-    // Aucun rôle professionnel n'est demandé ici : les justificatifs doivent être déposés
+    // La RPC request_role (p_role: role) est volontairement appelée plus tard dans Mon compte,
+    // après dépôt des justificatifs : aucun rôle professionnel n'est demandé pendant l'inscription.
     // dans Mon compte avant l'envoi explicite de la demande.
   }
   setMsg(msg,'Compte créé. Vérifiez votre e-mail, connectez-vous puis ouvrez « Mon compte » pour déposer les justificatifs requis avant d’envoyer la demande professionnelle. L’espace restera bloqué jusqu’à l’approbation administrative.','ok');
