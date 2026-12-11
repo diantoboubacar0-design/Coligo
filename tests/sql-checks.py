@@ -41,6 +41,7 @@ for rel in [
  'supabase/migrations/20261211133000_delivery_recipient_proof.sql',
  'supabase/migrations/20261211190000_merchant_wallet_delivery_earnings.sql',
  'supabase/migrations/20261211193000_driver_withdrawal_payout_failure.sql',
+ 'supabase/migrations/20261211200000_require_delivery_proof_before_order_delivered.sql',
 ]:
     if not os.path.exists(os.path.join(ROOT, rel.replace('/',os.sep))):
         errors.append(f'missing migration: {rel}')
@@ -59,6 +60,7 @@ need_sql(r'merchant_wallet_transactions_order_key', 'merchant earning ledger mus
 need_sql(r'merchant_wallet_credit_after_order_delivered', 'merchant wallet must credit after order delivery')
 need_sql(r'verified_paid_payment_required', 'merchant earnings must require a server-verified paid payment')
 need_sql(r'merchant_net_xof\s*<>\s*v_merchant_net', 'merchant net snapshot must be checked before wallet credit')
+need_sql(r'guard_order_delivery_completion[\\s\\S]*?verified_delivery_proof_required', 'orders must require completed delivery proof before delivered status')
 need_sql(r'coligo_commission_percent', 'driver settlement must use paid commission snapshot')
 need_sql(r'status\s*=\s*''paid''|''paid''', 'missing paid status handling')
 need_sql(r'email_confirmed_at\s+is\s+not\s+null|email_confirmed', 'missing email-confirmed guard')
