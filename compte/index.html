@@ -352,8 +352,8 @@ q('mfa-challenge').onclick = async ()=>{
 };
 // Challenge de connexion: ce bouton et ce champ sont distincts du formulaire d'enrôlement.
 q('mfa-challenge-verify').onclick = async ()=>{
-  const code = (q('mfa-challenge-code').value||'').replace(/\\s/g,'');
-  if(!/^\\d{6,8}$/.test(code)){ setMsg(q('mfa-msg'),'Entrez le code à 6 chiffres de votre application TOTP.', 'err'); return; }
+  const code = (q('mfa-challenge-code').value||'').replace(/\s/g,'');
+  if(!/^\d{6,8}$/.test(code)){ setMsg(q('mfa-msg'),'Entrez le code à 6 chiffres de votre application TOTP.', 'err'); return; }
   const btn=q('mfa-challenge-verify');
   btn.disabled=true; btn.textContent='Vérification...';
   try {
