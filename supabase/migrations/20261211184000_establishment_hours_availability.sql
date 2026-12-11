@@ -76,7 +76,7 @@ begin
   end if;
 
   v_local := pg_catalog.timezone('Africa/Ouagadougou', pg_catalog.now());
-  v_day := case pg_catalog.extract(dow from v_local)::integer
+  v_day := case extract(dow from v_local)::integer
     when 0 then 'sun' when 1 then 'mon' when 2 then 'tue'
     when 3 then 'wed' when 4 then 'thu' when 5 then 'fri' else 'sat'
   end;
