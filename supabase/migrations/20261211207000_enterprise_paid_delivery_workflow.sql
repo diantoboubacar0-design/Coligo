@@ -39,6 +39,7 @@ as $function$
     left join public.profiles pr on pr.id = dp.user_id
     where dp.user_id = p_driver_user_id
       and dp.status = 'approved'
+      and pr.id is not null
       and pr.suspended_at is null
       and (
         (dp.driver_type = 'public' and dr.request_type in ('personal','marketplace'))
@@ -54,6 +55,7 @@ as $function$
               and e.kind = 'restaurant'
               and e.status = 'approved'
               and e.owner_user_id = dp.company_user_id
+              and exists (select 1 from public.profiles cp where cp.id=dp.company_user_id and cp.suspended_at is null)
               and private.has_role(e.owner_user_id, 'commerce'::public.app_role)
           )
         )
@@ -62,6 +64,7 @@ as $function$
           and dr.request_type = 'enterprise'
           and dr.order_id is null
           and dr.client_user_id = dp.company_user_id
+          and exists (select 1 from public.profiles cp where cp.id=dp.company_user_id and cp.suspended_at is null)
           and private.has_role(dp.company_user_id, 'entreprise'::public.app_role)
         )
       )
