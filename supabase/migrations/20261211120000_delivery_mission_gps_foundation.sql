@@ -188,6 +188,7 @@ begin
 
   if not found then raise exception 'mission_not_found'; end if;
   if v_mission.driver_user_id <> v_uid then raise exception 'not_authorized'; end if;
+  if v_mission.driver_type <> 'private' then raise exception 'gps_not_required_for_public_driver'; end if;
   if v_mission.status in ('completed','cancelled') then raise exception 'mission_not_active'; end if;
   if not exists (
     select 1 from public.driver_profiles dp
