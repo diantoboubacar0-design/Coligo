@@ -55,7 +55,7 @@ form.addEventListener('submit', async (e)=>{
   const sel = parseRoleSelection(q('role').value);
   const role = sel.role;
   const establishment_kind = sel.establishment_kind;
-  const redirectTo = new URL('../compte/?onboarding=1', location.href).toString();
+  const redirectTo = new URL('../connexion/?verified=1', location.href).toString();
   const { data, error } = await supabase.auth.signUp({ email, password, options:{ emailRedirectTo: redirectTo, data:{ full_name, phone_contact: phone || null, requested_role: role, requested_establishment_kind: establishment_kind } } });
   if(error){ setMsg(msg,error.message||'Inscription impossible.','err'); btn.disabled=false; return; }
   const user = data?.user;
@@ -67,7 +67,7 @@ form.addEventListener('submit', async (e)=>{
       if(reqErr){ /* non bloquant: la demande sera retentée après vérification */ }
     }
   }
-  setMsg(msg,'Compte créé. Vérifiez votre e-mail : le lien vous conduira à l’étape de dépôt des justificatifs professionnels. L’espace professionnel restera bloqué jusqu’à l’approbation administrative.','ok');
+  setMsg(msg,'Compte créé. Vérifiez votre e-mail, connectez-vous puis ouvrez « Mon compte » pour déposer les justificatifs requis avant d’envoyer la demande professionnelle. L’espace restera bloqué jusqu’à l’approbation administrative.','ok');
   form.reset(); btn.disabled=false;
 });
 </script></body></html>
