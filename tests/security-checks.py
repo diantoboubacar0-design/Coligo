@@ -56,9 +56,9 @@ for signature, label in [
     (r'delivery_issue_recipient_code\(uuid\)', 'delivery_issue_recipient_code'),
     (r'delivery_verify_recipient_proof\(uuid,text,text\)', 'delivery_verify_recipient_proof'),
 ]:
-    if not re.search(r'revoke\s+all\s+on\s+function\s+public\\.' + signature + r'\s+from\s+public,\s*anon', proof_sql, re.I):
+    if not re.search(r'revoke\s+all\s+on\s+function\s+public\.' + signature + r'\s+from\s+public,\s*anon', proof_sql, re.I):
         errors.append(f'{label}: PUBLIC and anon execute privileges must be revoked')
-    if not re.search(r'grant\s+execute\s+on\s+function\s+public\\.' + signature + r'\s+to\s+authenticated', proof_sql, re.I):
+    if not re.search(r'grant\s+execute\s+on\s+function\s+public\.' + signature + r'\s+to\s+authenticated', proof_sql, re.I):
         errors.append(f'{label}: execute must be granted to authenticated only')
 if not re.search(r'create\s+policy\s+delivery_proof_photo_delete_driver[\s\S]*?for\s+delete\s+to\s+authenticated', proof_sql, re.I):
     errors.append('delivery proof photo cleanup must be restricted to authenticated assigned driver')
