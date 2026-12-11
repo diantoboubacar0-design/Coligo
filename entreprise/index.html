@@ -81,12 +81,14 @@ async function loadShipments(){
     let action='';
     if(r.status==='countered'&&r.current_offer_by==='driver'&&!r.fee_locked) action='<button class="btn btn-primary btn-sm" data-accept="'+r.id+'">Accepter '+money(r.current_offer_xof)+'</button>';
     else if(r.fee_locked&&!m) action='<button class="btn btn-primary btn-sm" data-pay="'+r.id+'">Payer / reprendre le paiement</button>';
-    else if(m) action='<span class="enterprise-note">Suivi dans l’espace livreur</span>';
+    else if(m&&['picked_up','in_transit'].includes(m.status)) action='<button class="btn btn-outline btn-sm" data-code="'+m.id+'">Générer le code destinataire</button>';
+    else if(m) action='<span class="enterprise-note">Mission confirmée</span>';
     const amount=r.fee_locked?r.accepted_fee_xof:r.current_offer_xof;
     return '<tr><td><strong>'+esc(r.pickup_address||'Départ non indiqué')+'</strong><br>↓<br>'+esc(r.dropoff_address||'Arrivée non indiquée')+'<br><small>'+new Date(r.created_at).toLocaleString('fr-FR')+'</small></td><td>'+money(amount)+'<br><small>'+ (r.current_offer_by==='driver'&&!r.fee_locked?'Proposition du livreur':'Proposition entreprise')+'</small></td><td><span class="enterprise-status '+badge+'">'+esc(state)+'</span>'+(m?'<br><small>Paiement confirmé — mission créée</small>':'')+'</td><td>'+(r.assigned_driver_user_id?'Livreur rattaché':'En attente')+(m?'<br><small>'+esc(m.status)+'</small>':'')+(r.photo_requested?'<br><small>Photo demandée</small>':'')+'</td><td>'+action+'</td></tr>';
   }).join('')+'</tbody></table></div>';
   $('shipments-box').querySelectorAll('[data-accept]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await supabase.rpc('delivery_accept_offer',{p_request_id:b.dataset.accept});if(error)alert('Accord impossible : '+error.message);await loadShipments();});
   $('shipments-box').querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>startPayment(b.dataset.pay,b));
+  $('shipments-box').querySelectorAll('[data-code]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const {data,error}=await supabase.rpc('delivery_issue_recipient_code',{p_mission_id:b.dataset.code});if(error)throw error;alert('Code à communiquer au destinataire : '+data.recipient_code+'\\nValable jusqu’au : '+new Date(data.expires_at).toLocaleString('fr-FR'));}catch(e){alert('Code indisponible : '+e.message);}finally{b.disabled=false;}});
 
 }
 async function startPayment(requestId,button){
