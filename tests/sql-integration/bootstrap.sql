@@ -69,6 +69,43 @@ create table public.orders (
   updated_at timestamptz not null default now()
 );
 
+create table public.profiles (
+  id uuid primary key references auth.users(id),
+  display_name text
+);
+
+create table public.coligo_payment_orders (
+  id uuid primary key default gen_random_uuid(),
+  reference text not null unique,
+  description text,
+  amount_xof integer,
+  currency text,
+  country text,
+  customer_name text,
+  customer_email text,
+  customer_phone text,
+  status text,
+  product_amount_xof integer,
+  delivery_fee_xof integer,
+  order_gross_xof integer,
+  saspay_fee_total_xof integer,
+  saspay_fee_client_xof integer,
+  saspay_fee_merchant_xof integer,
+  saspay_fee_source text,
+  fee_split_applied boolean,
+  fee_split_client_percent numeric,
+  fee_split_merchant_percent numeric,
+  coligo_commission_percent numeric,
+  coligo_commission_base text,
+  coligo_commission_amount_xof integer,
+  merchant_net_xof integer,
+  amount_paid_xof integer,
+  client_total_xof integer,
+  merchant_space text,
+  metadata jsonb,
+  order_id uuid
+);
+
 create table public.order_status_history (
   id bigint generated always as identity primary key,
   order_id uuid not null references public.orders(id),
