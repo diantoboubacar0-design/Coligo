@@ -9,6 +9,14 @@ function pill(status){
 }
 function setMsg(id, text, ok=true){ const el=q(id); if(!el) return; el.textContent=text||''; el.style.color = ok ? '#166534' : '#b91c1c'; }
 function num(v){ const n=Number(v); return Number.isFinite(n)?n:0; }
+function roleLabel(role, kind){
+  if(role==='commerce'){
+    if(kind==='restaurant') return 'Restaurant';
+    if(kind==='boutique') return 'Boutique';
+    return 'Boutique / Restaurant';
+  }
+  return ({livreur:'Livreur',entreprise:'Entreprise',client:'Client',admin:'Administrateur'})[role] || role;
+}
 
 async function loadOverview(){
   const { data, error } = await supabase.rpc('admin_overview_counts');
@@ -36,9 +44,14 @@ async function loadRoleRequests(){
   if(error){ box.innerHTML = `<tr><td colspan="5">Erreur: ${esc(error.message)}</td></tr>`; return; }
   const ids=[...new Set((data||[]).map(r=>r.user_id))];
   let profilesById={};
+  let userMetaById={};
   if(ids.length){
-    const { data: profs } = await supabase.from('profiles').select('id,display_name').in('id', ids);
+    const [{ data: profs }, { data: userRows }] = await Promise.all([
+      supabase.from('profiles').select('id,display_name').in('id', ids),
+      supabase.rpc('admin_list_users')
+    ]);
     (profs||[]).forEach(p=>profilesById[p.id]=p);
+    (userRows||[]).forEach(u=>userMetaById[u.user_id]=u);
   }
   const rows=(data||[]).filter(r=>r.status==='pending');
   if(!rows.length){ box.innerHTML = '<tr class="empty-row"><td colspan="5">Aucune demande de rôle en attente.</td></tr>'; return; }
@@ -46,7 +59,7 @@ async function loadRoleRequests(){
     const name = profilesById[r.user_id]?.display_name || r.user_id;
     return `<tr>
       <td><div class="cell-main">${esc(name)}</div><div class="cell-sub">${esc(r.user_id)}</div></td>
-      <td>${esc(r.role)}</td><td>${pill(r.status)}</td><td>${esc(fmtDate(r.requested_at))}</td>
+      <td>${esc(roleLabel(r.role, (userMetaById[r.user_id]?.roles||[]).find(x=>x.role===r.role)?.establishment_kind))}</td><td>${pill(r.status)}</td><td>${esc(fmtDate(r.requested_at))}</td>
       <td class="actions">
         <button class="btn-xs ok" data-role-approve="${esc(r.user_id)}" data-role="${esc(r.role)}">Approuver</button>
         <button class="btn-xs ghost" data-role-reject="${esc(r.user_id)}" data-role="${esc(r.role)}">Refuser</button>
@@ -71,7 +84,7 @@ async function loadUsers(){
   const rows = data || [];
   if(!rows.length){ box.innerHTML = '<tr class="empty-row"><td colspan="6">Aucun utilisateur.</td></tr>'; return; }
   box.innerHTML = rows.map(u=>{
-    const roles = (u.roles||[]).map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'wait':'neutral')}" style="margin-right:4px">${esc(r.role)}:${esc(r.status)}</span>`).join(' ');
+    const roles = (u.roles||[]).map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'wait':'neutral')}" style="margin-right:4px">${esc(roleLabel(r.role,r.establishment_kind))}:${esc(r.status)}</span>`).join(' ');
     const suspended = !!u.suspended_at;
     return `<tr>
       <td><div class="cell-main">${esc(u.display_name||u.email||u.user_id)}</div><div class="cell-sub">${esc(u.email||'-')} · ${esc(u.user_id)}</div></td>
