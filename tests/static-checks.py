@@ -103,6 +103,21 @@ for marker in [
 if ".eq('status','active')" in client:
     errors.append("client/index.html: marketplace still filters establishments by nonexistent active status")
 
+ 
+# 4d) private chat entry points and participant-only schema
+chat_migration = read('supabase/migrations/20261211183000_order_delivery_chat_foundation.sql')
+for marker in ['private.can_access_coligo_conversation', 'get_or_create_coligo_conversation', 'coligo_messages_participant_select', 'coligo_messages_participant_insert', "char_length(btrim(body)) between 1 and 2000"]:
+    if marker not in chat_migration:
+        errors.append(f'chat migration missing security marker: {marker}')
+chat_js = read('assets/chat.js')
+for marker in ['get_or_create_coligo_conversation', 'coligo_messages', 'textContent = item.body', 'sender_user_id: currentUserId']:
+    if marker not in chat_js:
+        errors.append(f'assets/chat.js missing chat marker: {marker}')
+for rel in ['client/index.html','espace-boutique/index.html','espace-restaurant/index.html','livreur/index.html']:
+    s = read(rel)
+    if 'id="coligo-chat"' not in s or 'assets/chat.js' not in s:
+        errors.append(f'{rel}: missing chat panel/module')
+
 # 5) supabase config should not contain service role/private secrets
 cfg = read('assets/config.js')
 cfg_lower = cfg.lower()

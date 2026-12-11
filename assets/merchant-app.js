@@ -214,7 +214,7 @@ async function loadOrders(){
       <td>${money(o.product_total_xof)}</td><td>${money(o.delivery_fee_xof)}</td><td>${money(o.client_total_xof)}</td>
       <td style="font-size:12px">${esc(o.payment_reference||'-')}</td>
       <td style="font-size:12px">${esc(fmt(o.created_at))}</td>
-      <td>${actions.map(([s,l])=>`<button class="btn btn-outline btn-sm" data-order="${o.id}" data-status="${s}" style="margin:2px">${l}</button>`).join('') || '-'}</td>
+      <td><button class="btn btn-outline btn-sm" data-coligo-chat-kind="shop" data-coligo-chat-target="${o.id}">Contacter le client</button> ${actions.map(([s,l])=>`<button class="btn btn-outline btn-sm" data-order="${o.id}" data-status="${s}" style="margin:2px">${l}</button>`).join('') || '-'}</td>
     </tr>`;
   }).join('') + '</tbody></table>';
   box.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>updateOrderStatus(b.dataset.order, b.dataset.status));

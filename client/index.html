@@ -54,6 +54,7 @@
     <p id="market-msg" class="muted" style="margin-top:8px" role="status"></p>
   </div>
 </section>
+<section class="panel" id="coligo-chat" style="margin-top:22px"></section>
 <section class="panel-grid" style="margin-top:22px">
   <div class="panel" id="negociation-livraison">
     <div class="panel-h"><div><h2>Négociation livraison</h2><p>Proposez un montant, contre-proposez, acceptez ou refusez. Le frais est verrouillé uniquement après accord mutuel.</p></div><span class="pill warn" id="nego-status-pill">Non verrouillé</span></div>
@@ -531,7 +532,7 @@ async function loadOrders(){
       <td>${o.delivery_fee_locked ? `<span class="pill ok">Verrouill?</span> ${money(o.delivery_fee_xof||0)}` : `<span class="pill warn">? n?gocier</span> ${money(o.delivery_fee_xof||0)}`}</td>
       <td>${money(totalClient)}</td>
       <td style="font-size:12px">${esc(o.payment_reference||'-')}</td>
-      <td>${canPay ? `<button class="btn btn-outline btn-sm" data-pay="${o.id}">Payer</button>` : payHint}</td>
+      <td><button class="btn btn-outline btn-sm" data-coligo-chat-kind="shop" data-coligo-chat-target="${o.id}">Contacter</button> ${canPay ? `<button class="btn btn-outline btn-sm" data-pay="${o.id}">Payer</button>` : payHint}</td>
     </tr>`;
   }).join('') + '</tbody></table>';
   box.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>payOrder(b.getAttribute('data-pay')));
@@ -555,7 +556,7 @@ async function loadClientMissions(){
         <span class="pill ${m.status==='completed'?'ok':(m.status==='cancelled'?'bad':'warn')}">${esc(m.status)}</span>
         ${m.photo_required?'<span class="pill neutral">Photo requise</span>':''}
       </div>
-      <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)}</p>
+      <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)}</p>\n      <button class="btn btn-outline btn-sm" data-coligo-chat-kind="courier" data-coligo-chat-target="${m.id}">Contacter le livreur</button>
       ${canCode?`<button class="btn btn-primary btn-sm" data-issue-code="${m.id}">Afficher / renouveler le code destinataire</button><div id="recipient-code-${m.id}" style="margin-top:8px"></div>`:''}
       ${m.status==='completed'&&m.photo_required?`<button class="btn btn-outline btn-sm" data-view-proof="${m.id}">Voir la photo de remise</button><div id="delivery-proof-${m.id}" style="margin-top:8px"></div>`:''}
     </div>`;
@@ -630,4 +631,4 @@ await loadClientNotifications();
 const firstNego = (lastOrders||[]).find(o=>['pending_payment','payment_failed'].includes(o.status));
 if(firstNego){ q('nego-order-select').value = firstNego.id; await loadNegotiationForOrder(firstNego.id); }
 </script>
-</body></html>
+<script type="module" src="../assets/chat.js"></script>\n</body></html>
