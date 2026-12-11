@@ -31,7 +31,7 @@ async function loadOverview(){
   set('kpi-verif', m.role_requests_pending ?? '-');
   set('kpi-verif-sub', `${num(m.role_requests_pending)} demande(s) rôle en attente`);
   set('kpi-withdrawals', m.withdrawals_pending ?? '-');
-  set('kpi-withdrawals-sub', `${num(m.withdrawals_approved)} approuvée(s), ${num(m.withdrawals_payout_processing)} en payout`);
+  set('kpi-withdrawals-sub', `Livreurs : ${num(m.driver_withdrawals_pending)} en attente, ${num(m.driver_withdrawals_approved)} à payer · Commerçants : ${Math.max(0,num(m.withdrawals_pending)-num(m.driver_withdrawals_pending))} en attente`);
 }
 
 async function loadRoleRequests(){
