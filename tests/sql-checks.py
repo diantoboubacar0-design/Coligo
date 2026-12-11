@@ -119,8 +119,8 @@ need_file('supabase/migrations/20261211207000_enterprise_paid_delivery_workflow.
 need_file('supabase/functions/saspay-init/index.ts', r"enterprise_request_id[\s\S]*?accepted_fee_xof[\s\S]*?product_amount_xof = 0", 'SasPay init must derive enterprise delivery fee from the locked server-side request')
 need_file('supabase/functions/saspay-verify/index.ts', r"enterprise_request_id[\s\S]*?ownerUserId = enterpriseRequest.client_user_id", 'SasPay verify must authorize enterprise request owner')
 
-need_file('supabase/functions/saspay-init/index.ts', r'metadata:\\s*\\{\\s*\\.\\.\\.\\(existing\\?\\.metadata \\|\\| \\{\\}\\)[\\s\\S]*?enterprise_request_id[\\s\\S]*?saspay_checkout: d', 'SasPay checkout update must preserve enterprise request metadata')
-need_file('supabase/functions/saspay-init/index.ts', r'metadata:\\s*\\{\\s*\\.\\.\\.\\(existing\\?\\.metadata \\|\\| \\{\\}\\)[\\s\\S]*?enterprise_request_id[\\s\\S]*?saspay_error: payload', 'SasPay failure update must preserve enterprise request metadata')
+need_file('supabase/functions/saspay-init/index.ts', r'metadata:\s*\{\s*\.\.\.\(existing\?\.metadata \|\| \{\}\)[\s\S]*?enterprise_request_id[\s\S]*?saspay_checkout: d', 'SasPay checkout update must preserve enterprise request metadata')
+need_file('supabase/functions/saspay-init/index.ts', r'metadata:\s*\{\s*\.\.\.\(existing\?\.metadata \|\| \{\}\)[\s\S]*?enterprise_request_id[\s\S]*?saspay_error: payload', 'SasPay failure update must preserve enterprise request metadata')
 
 # no destructive migration patterns
 for dp,_,fns in os.walk(os.path.join(ROOT,'supabase','migrations')):
