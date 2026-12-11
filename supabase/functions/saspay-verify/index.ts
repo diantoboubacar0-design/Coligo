@@ -138,7 +138,8 @@ Deno.serve(async (req) => {
 
   // Recalcul financier serveur (frais Saspay reels si fournis par Saspay, sinon inconnu/fixe config)
   const reportedFeeXof = extractReportedFeeXof(verified?.raw);
-  const { data: cfgRow } = await supabase.from("coligo_finance_config").select("*").eq("id", "default").maybeSingle();
+  const { data: cfgRow, error: cfgErr } = await supabase.from("coligo_finance_config").select("*").eq("id", "default").maybeSingle();
+  if (cfgErr) throw new Error("finance_config_lookup_failed");
   const financeConfig = normalizeConfig(cfgRow || DEFAULT_CONFIG);
   const breakdown = computeBreakdown({
     product_amount_xof: Number(order.product_amount_xof ?? order.amount_xof ?? 0),
@@ -186,18 +187,24 @@ Deno.serve(async (req) => {
     else patch.status = order.status === "pending" ? "initiated" : order.status;
   }
 
-  await supabase.from("coligo_payment_orders").update(patch).eq("reference", reference);
+  const { data: paymentUpdated, error: paymentUpdateErr } = await supabase.from("coligo_payment_orders").update(patch).eq("reference", reference).select("id").maybeSingle();
+  if (paymentUpdateErr || !paymentUpdated) throw new Error("payment_order_update_failed");
 
   // Sync marketplace order status (server-verified only)
   if (order.order_id || reference) {
-    const { data: linkedOrders } = await supabase.from("orders").select("id,status,paid_at,payment_reference").or(order.order_id ? `id.eq.${order.order_id},payment_reference.eq.${reference}` : `payment_reference.eq.${reference}`).limit(2);
+    const { data: linkedOrders, error: linkedOrdersErr } = await supabase.from("orders").select("id,status,paid_at,payment_reference").or(order.order_id ? `id.eq.${order.order_id},payment_reference.eq.${reference}` : `payment_reference.eq.${reference}`).limit(2);
+    if (linkedOrdersErr) throw new Error("marketplace_order_lookup_failed");
     for (const mo of (linkedOrders || [])) {
       if (decision.status === "paid" && ["pending_payment","payment_failed"].includes(mo.status)) {
-        await supabase.from("orders").update({ status: "paid", paid_at: mo.paid_at || new Date().toISOString(), payment_reference: reference, updated_at: new Date().toISOString() }).eq("id", mo.id);
-        await supabase.from("order_status_history").insert({ order_id: mo.id, from_status: mo.status, to_status: "paid", actor_user_id: null, reason: "Paiement confirmé serveur SasPay (verify)" });
+        const { data: paidOrder, error: paidOrderErr } = await supabase.from("orders").update({ status: "paid", paid_at: mo.paid_at || new Date().toISOString(), payment_reference: reference, updated_at: new Date().toISOString() }).eq("id", mo.id).select("id").maybeSingle();
+        if (paidOrderErr || !paidOrder) throw new Error("marketplace_order_paid_update_failed");
+        const { error: historyErr } = await supabase.from("order_status_history").insert({ order_id: mo.id, from_status: mo.status, to_status: "paid", actor_user_id: null, reason: "Paiement confirmé serveur SasPay (verify)" });
+        if (historyErr) throw new Error("order_history_insert_failed");
       } else if ((decision.status === "failed" || decision.status === "cancelled") && mo.status === "pending_payment") {
-        await supabase.from("orders").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", mo.id);
-        await supabase.from("order_status_history").insert({ order_id: mo.id, from_status: mo.status, to_status: "payment_failed", actor_user_id: null, reason: "Paiement non confirmé/échoué (SasPay verify)" });
+        const { data: failedOrder, error: failedOrderErr } = await supabase.from("orders").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", mo.id).select("id").maybeSingle();
+        if (failedOrderErr || !failedOrder) throw new Error("marketplace_order_failed_update_failed");
+        const { error: historyErr } = await supabase.from("order_status_history").insert({ order_id: mo.id, from_status: mo.status, to_status: "payment_failed", actor_user_id: null, reason: "Paiement non confirmé/échoué (SasPay verify)" });
+        if (historyErr) throw new Error("order_history_insert_failed");
       }
     }
   }

@@ -156,21 +156,25 @@ Deno.serve(async (req) => {
     let order: any = null;
     if (reference) {
       const r = await supabase.from("coligo_payment_orders").select("*").eq("reference", reference).maybeSingle();
+      if (r.error) throw new Error("payment_order_lookup_failed");
       order = r.data;
     }
     if (!order && txId) {
       const r = await supabase.from("coligo_payment_orders").select("*").eq("saspay_transaction_id", txId).maybeSingle();
+      if (r.error) throw new Error("payment_order_lookup_failed");
       order = r.data;
     }
     if (!order) {
-      await supabase.from("coligo_payment_events").update({ processing_status: "ignored", processed_at: new Date().toISOString(), error: "order_not_found" }).eq("event_key", eventKey);
+      const { error: ignoredErr } = await supabase.from("coligo_payment_events").update({ processing_status: "ignored", processed_at: new Date().toISOString(), error: "order_not_found" }).eq("event_key", eventKey);
+      if (ignoredErr) throw new Error("event_ignore_update_failed");
       return json({ ok: true, ignored: true });
     }
 
     // 4) Vérification serveur OBLIGATOIRE auprès de SasPay avant marquer payé
     const verifyId = txId || asString(order.saspay_transaction_id);
     if (!verifyId) {
-      await supabase.from("coligo_payment_events").update({ processing_status: "ignored", processed_at: new Date().toISOString(), error: "missing_transaction_id" }).eq("event_key", eventKey);
+      const { error: ignoredErr } = await supabase.from("coligo_payment_events").update({ processing_status: "ignored", processed_at: new Date().toISOString(), error: "missing_transaction_id" }).eq("event_key", eventKey);
+      if (ignoredErr) throw new Error("event_ignore_update_failed");
       return json({ ok: true, ignored: true, reason: "missing_transaction_id" });
     }
 
@@ -179,7 +183,8 @@ Deno.serve(async (req) => {
 
     // Recalcul financier serveur (frais Saspay réels si fournis, sinon inconnu/fixe config)
     const reportedFeeXof = extractReportedFeeXof(verified.raw);
-    const { data: cfgRow } = await supabase.from("coligo_finance_config").select("*").eq("id", "default").maybeSingle();
+    const { data: cfgRow, error: cfgErr } = await supabase.from("coligo_finance_config").select("*").eq("id", "default").maybeSingle();
+    if (cfgErr) throw new Error("finance_config_lookup_failed");
     const financeConfig = normalizeConfig(cfgRow || DEFAULT_CONFIG);
     const breakdown = computeBreakdown({
       product_amount_xof: Number(order.product_amount_xof ?? order.amount_xof ?? 0),
@@ -230,28 +235,35 @@ Deno.serve(async (req) => {
       patch.status = order.status === "paid" ? "paid" : (order.status === "pending" ? "initiated" : order.status);
     }
 
-    await supabase.from("coligo_payment_orders").update(patch).eq("id", order.id);
+    const { data: paymentUpdated, error: paymentUpdateErr } = await supabase.from("coligo_payment_orders").update(patch).eq("id", order.id).select("id").maybeSingle();
+    if (paymentUpdateErr || !paymentUpdated) throw new Error("payment_order_update_failed");
 
     // Sync marketplace order status (server-verified only)
     if (order.order_id || order.reference) {
-      const { data: linkedOrders } = await supabase.from("orders").select("id,status,paid_at,payment_reference").or(order.order_id ? `id.eq.${order.order_id},payment_reference.eq.${order.reference}` : `payment_reference.eq.${order.reference}`).limit(2);
+      const { data: linkedOrders, error: linkedOrdersErr } = await supabase.from("orders").select("id,status,paid_at,payment_reference").or(order.order_id ? `id.eq.${order.order_id},payment_reference.eq.${order.reference}` : `payment_reference.eq.${order.reference}`).limit(2);
+      if (linkedOrdersErr) throw new Error("marketplace_order_lookup_failed");
       for (const mo of (linkedOrders || [])) {
         if (decision.status === "paid" && ["pending_payment","payment_failed"].includes(mo.status)) {
-          await supabase.from("orders").update({ status: "paid", paid_at: mo.paid_at || new Date().toISOString(), payment_reference: order.reference, updated_at: new Date().toISOString() }).eq("id", mo.id);
-          await supabase.from("order_status_history").insert({ order_id: mo.id, from_status: mo.status, to_status: "paid", actor_user_id: null, reason: "Paiement confirmé serveur SasPay (webhook vérifié)" });
+          const { data: paidOrder, error: paidOrderErr } = await supabase.from("orders").update({ status: "paid", paid_at: mo.paid_at || new Date().toISOString(), payment_reference: order.reference, updated_at: new Date().toISOString() }).eq("id", mo.id).select("id").maybeSingle();
+          if (paidOrderErr || !paidOrder) throw new Error("marketplace_order_paid_update_failed");
+          const { error: historyErr } = await supabase.from("order_status_history").insert({ order_id: mo.id, from_status: mo.status, to_status: "paid", actor_user_id: null, reason: "Paiement confirmé serveur SasPay (webhook vérifié)" });
+          if (historyErr) throw new Error("order_history_insert_failed");
         } else if ((decision.status === "failed" || decision.status === "cancelled") && mo.status === "pending_payment") {
-          await supabase.from("orders").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", mo.id);
-          await supabase.from("order_status_history").insert({ order_id: mo.id, from_status: mo.status, to_status: "payment_failed", actor_user_id: null, reason: "Paiement non confirmé/échoué (webhook SasPay)" });
+          const { data: failedOrder, error: failedOrderErr } = await supabase.from("orders").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", mo.id).select("id").maybeSingle();
+          if (failedOrderErr || !failedOrder) throw new Error("marketplace_order_failed_update_failed");
+          const { error: historyErr } = await supabase.from("order_status_history").insert({ order_id: mo.id, from_status: mo.status, to_status: "payment_failed", actor_user_id: null, reason: "Paiement non confirmé/échoué (webhook SasPay)" });
+          if (historyErr) throw new Error("order_history_insert_failed");
         }
       }
     }
-    await supabase.from("coligo_payment_events").update({
+    const { error: processedErr } = await supabase.from("coligo_payment_events").update({
       processing_status: "processed",
       processed_at: new Date().toISOString(),
       order_reference: order.reference,
       saspay_transaction_id: verifyId,
       error: decision.status === "mismatch" || decision.status === "unverified" ? decision.reason : null,
     }).eq("event_key", eventKey);
+    if (processedErr) throw new Error("event_processed_update_failed");
 
     return json({ ok: true, processed: true, reference: order.reference, status: patch.status || order.status, decision: decision.reason });
   } catch (e) {
