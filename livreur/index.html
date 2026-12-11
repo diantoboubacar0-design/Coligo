@@ -289,12 +289,15 @@ await loadDriverWallet();
 }
 async function loadDriverWallet(){
  const msg=q('driver-wallet-msg');const {data:{user}}=await supabase.auth.getUser();if(!user){msg.textContent='Session expirée.';return;}
- const [{data:wallet,error:we},{data:tx,error:te},{data:withdrawals,error:xe}]=await Promise.all([
+ const [{data:wallet,error:we},{data:tx,error:te},{data:withdrawals,error:xe},{data:paidWithdrawals,error:pe}]=await Promise.all([
   supabase.from('driver_wallets').select('id,available_xof,reserved_xof').eq('owner_user_id',user.id).maybeSingle(),
   supabase.from('driver_wallet_transactions').select('id,transaction_type,amount_xof,gross_delivery_fee_xof,commission_xof,created_at,mission_id').eq('driver_user_id',user.id).order('created_at',{ascending:false}).limit(30),
-  supabase.from('driver_withdrawal_requests').select('id,amount_xof,status,requested_at,review_reason,payout_reference,paid_at').eq('driver_user_id',user.id).order('requested_at',{ascending:false}).limit(30)]);
- if(we||te||xe){msg.textContent='Erreur de chargement : '+(we||te||xe).message;return;}
- const available=Number(wallet?.available_xof||0),reserved=Number(wallet?.reserved_xof||0),earned=(tx||[]).filter(t=>t.transaction_type==='earning').reduce((s,t)=>s+Number(t.amount_xof||0),0);
+  supabase.from('driver_withdrawal_requests').select('id,amount_xof,status,requested_at,review_reason,payout_reference,paid_at').eq('driver_user_id',user.id).order('requested_at',{ascending:false}).limit(30),
+  supabase.from('driver_withdrawal_requests').select('amount_xof').eq('driver_user_id',user.id).eq('status','paid')]);
+ if(we||te||xe||pe){msg.textContent='Erreur de chargement : '+(we||te||xe||pe).message;return;}
+ const available=Number(wallet?.available_xof||0),reserved=Number(wallet?.reserved_xof||0);
+ // Solde courant + réserves + retraits déjà payés = cumul net crédité depuis l'ouverture du portefeuille.
+ const earned=available+reserved+(paidWithdrawals||[]).reduce((sum,w)=>sum+Number(w.amount_xof||0),0);
  q('driver-wallet-available').textContent=money(available);q('driver-wallet-reserved').textContent=money(reserved);q('driver-wallet-earned').textContent=money(earned);
  q('driver-withdrawals-list').innerHTML=withdrawals?.length?withdrawals.map(w=>`<div style="border-bottom:1px solid #e5e7eb;padding:10px 0;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap"><div><strong>${money(w.amount_xof)}</strong><div class="cell-sub">${fmtDate(w.requested_at)}</div>${w.review_reason?`<div class="cell-sub">Motif : ${esc(w.review_reason)}</div>`:''}${w.payout_reference?`<div class="cell-sub">Référence : ${esc(w.payout_reference)}</div>`:''}</div><span class="pill ${w.status==='paid'?'ok':(w.status==='rejected'?'bad':'warn')}">${esc(w.status)}</span></div>`).join(''):'Aucune demande de retrait.';
  q('driver-wallet-history').innerHTML=tx?.length?tx.map(t=>`<div style="border-bottom:1px solid #e5e7eb;padding:8px 0;display:flex;justify-content:space-between;gap:10px"><div><strong>${t.transaction_type==='earning'?'Gain livraison':(t.transaction_type==='withdrawal_requested'?'Demande de retrait':(t.transaction_type==='withdrawal_rejected'?'Retrait refusé':'Retrait payé'))}</strong><div class="cell-sub">${fmtDate(t.created_at)}${t.gross_delivery_fee_xof!=null?` · Frais livraison : ${money(t.gross_delivery_fee_xof)} · Commission : ${money(t.commission_xof)}`:''}</div></div><strong>${Number(t.amount_xof)>0?'+':''}${money(t.amount_xof)}</strong></div>`).join(''):'Aucun gain enregistré pour le moment.';msg.textContent='';
