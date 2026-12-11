@@ -337,6 +337,7 @@ async function main(){
   await refreshAll();
   await loadFinanceConfig().catch(()=>{});
   const refresh = q('admin-refresh'); if(refresh) refresh.addEventListener('click', ()=>refreshAll().catch(console.error));
+  const ordersRefresh=q('orders-refresh'); if(ordersRefresh) ordersRefresh.addEventListener('click', ()=>loadOrders().catch(console.error));
 }
 
 main().catch(err=>{ console.error(err); setMsg('admin-msg', err.message || String(err), false); });
