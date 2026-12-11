@@ -54,6 +54,7 @@ for rel in [
         errors.append(f'missing migration: {rel}')
 
 # key SQL guarantees
+need_file('supabase/migrations/20261211212000_block_suspended_account_updates.sql', r"before insert or update on public\.orders[\s\S]*?before insert or update on public\.delivery_requests", 'suspended accounts must not update their existing orders or delivery requests')
 need_file('supabase/migrations/20261211211000_block_suspended_client_actions.sql', r"guard_active_account_mutations[\s\S]*?guard_active_account_carts[\s\S]*?guard_active_account_cart_items[\s\S]*?guard_active_account_orders[\s\S]*?guard_active_account_delivery_requests", 'suspended accounts must be blocked from creating carts, orders and delivery requests')
 need_file('supabase/functions/saspay-init/index.ts', r"callerProfile[\s\S]*?callerProfile\.suspended_at", 'suspended accounts must not start SasPay checkout')
 need_file('supabase/migrations/20261211210000_block_suspended_merchant_withdrawals.sql', r"request_withdrawal[\s\S]*?private\.has_role\(v_uid, 'commerce'[\s\S]*?approved_establishment_required", 'merchant withdrawals must reject suspended or unapproved merchant accounts')
