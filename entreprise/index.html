@@ -67,31 +67,27 @@ async function loadShipments(){
   let missions=[];
   if(ids.length){const r=await supabase.from('delivery_missions').select('id,request_id,status,photo_required,completed_at').in('request_id',ids);if(r.error){$('shipments-box').textContent='Impossible de charger les missions : '+r.error.message;return;}missions=r.data||[];}
   const byRequest=new Map(missions.map(m=>[m.request_id,m]));
-  const paidRefs=(requests||[]).map(x=>x.payment_reference).filter(Boolean);
-  let payments=[];
-  if(paidRefs.length){const p=await supabase.from('coligo_payment_orders').select('reference,status,paid_at').in('reference',paidRefs);if(!p.error)payments=p.data||[];}
-  const byRef=new Map(payments.map(p=>[p.reference,p]));
+  const byRef=new Map();
   const list=requests||[];
   $('kpi-total').textContent=list.length;
-  $('kpi-pay').textContent=list.filter(r=>r.fee_locked&&!byRequest.has(r.id)&&byRef.get(r.payment_reference)?.status!=='paid').length;
+  $('kpi-pay').textContent=list.filter(r=>r.fee_locked&&!byRequest.has(r.id)).length;
   $('kpi-active').textContent=list.filter(r=>['assigned','pickup_started','picked_up','in_transit'].includes(byRequest.get(r.id)?.status)).length;
   $('kpi-done').textContent=list.filter(r=>byRequest.get(r.id)?.status==='completed').length;
   if(!list.length){$('shipments-box').innerHTML='<p class="enterprise-empty">Aucune expédition pour le moment. Créez votre première demande ci-dessus.</p>';return;}
   $('shipments-box').innerHTML='<div style="overflow-x:auto"><table class="enterprise-table"><thead><tr><th>Trajet</th><th>Offre / prix</th><th>État</th><th>Livreur / mission</th><th>Action</th></tr></thead><tbody>'+list.map(r=>{
-    const m=byRequest.get(r.id), pay=byRef.get(r.payment_reference);
+    const m=byRequest.get(r.id);
     const state=m?.status==='completed'?'Livraison terminée':m?'Mission en cours':r.fee_locked?'Accord conclu — paiement requis':(labels[r.status]||r.status);
     const badge=m?.status==='completed'?'ok':r.fee_locked?'warn':'';
     let action='';
     if(r.status==='countered'&&r.current_offer_by==='driver'&&!r.fee_locked) action='<button class="btn btn-primary btn-sm" data-accept="'+r.id+'">Accepter '+money(r.current_offer_xof)+'</button>';
-    else if(r.fee_locked&&!m&&pay?.status!=='paid') action='<button class="btn btn-primary btn-sm" data-pay="'+r.id+'">Payer via SasPay</button>';
-    else if(pay?.status==='initiated'||pay?.status==='pending') action='<button class="btn btn-outline btn-sm" data-verify="'+esc(r.payment_reference||'')+'">Vérifier le paiement</button>';
+    else if(r.fee_locked&&!m) action='<button class="btn btn-primary btn-sm" data-pay="'+r.id+'">Payer / reprendre le paiement</button>';
     else if(m) action='<span class="enterprise-note">Suivi dans l’espace livreur</span>';
     const amount=r.fee_locked?r.accepted_fee_xof:r.current_offer_xof;
-    return '<tr><td><strong>'+esc(r.pickup_address||'Départ non indiqué')+'</strong><br>↓<br>'+esc(r.dropoff_address||'Arrivée non indiquée')+'<br><small>'+new Date(r.created_at).toLocaleString('fr-FR')+'</small></td><td>'+money(amount)+'<br><small>'+ (r.current_offer_by==='driver'&&!r.fee_locked?'Proposition du livreur':'Proposition entreprise')+'</small></td><td><span class="enterprise-status '+badge+'">'+esc(state)+'</span>'+(pay?.status==='paid'?'<br><small>Paiement confirmé</small>':'')+'</td><td>'+(r.assigned_driver_user_id?'Livreur rattaché':'En attente')+(m?'<br><small>'+esc(m.status)+'</small>':'')+(r.photo_requested?'<br><small>Photo demandée</small>':'')+'</td><td>'+action+'</td></tr>';
+    return '<tr><td><strong>'+esc(r.pickup_address||'Départ non indiqué')+'</strong><br>↓<br>'+esc(r.dropoff_address||'Arrivée non indiquée')+'<br><small>'+new Date(r.created_at).toLocaleString('fr-FR')+'</small></td><td>'+money(amount)+'<br><small>'+ (r.current_offer_by==='driver'&&!r.fee_locked?'Proposition du livreur':'Proposition entreprise')+'</small></td><td><span class="enterprise-status '+badge+'">'+esc(state)+'</span>'+(m?'<br><small>Paiement confirmé — mission créée</small>':'')+'</td><td>'+(r.assigned_driver_user_id?'Livreur rattaché':'En attente')+(m?'<br><small>'+esc(m.status)+'</small>':'')+(r.photo_requested?'<br><small>Photo demandée</small>':'')+'</td><td>'+action+'</td></tr>';
   }).join('')+'</tbody></table></div>';
   $('shipments-box').querySelectorAll('[data-accept]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await supabase.rpc('delivery_accept_offer',{p_request_id:b.dataset.accept});if(error)alert('Accord impossible : '+error.message);await loadShipments();});
   $('shipments-box').querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>startPayment(b.dataset.pay,b));
-  $('shipments-box').querySelectorAll('[data-verify]').forEach(b=>b.onclick=()=>verifyPayment(b.dataset.verify,b));
+
 }
 async function startPayment(requestId,button){
   button.disabled=true;
