@@ -233,7 +233,7 @@ async function refresh(){
     if(q('mfa-status').textContent.includes('Chargement')) q('mfa-status').innerHTML = `<span class="pill warn">MFA: non chargé</span> <span class="muted" style="font-size:12px">${esc(errText)}</span>`;
     setMsg(msg, `Chargement du compte impossible: ${errText}`, 'err');
   } finally {
-    if(askBtn) askBtn.disabled = false;
+    if(askBtn) updateIdentitySubmissionGate();
   }
 }
 
@@ -453,7 +453,7 @@ q('askRole').onclick = async ()=>{
   } catch(e) {
     setMsg(msg, (e && e.message) ? e.message : 'Erreur lors de la demande.', 'err');
   } finally {
-    btn.disabled = false;
+    updateIdentitySubmissionGate();
     btn.textContent = old;
   }
 };
