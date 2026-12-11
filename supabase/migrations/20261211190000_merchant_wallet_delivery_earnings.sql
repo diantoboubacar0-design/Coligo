@@ -27,6 +27,9 @@ create table public.merchant_wallet_transactions (
 alter table public.merchant_wallet_transactions enable row level security;
 revoke all on public.merchant_wallet_transactions from public, anon;
 grant select on public.merchant_wallet_transactions to authenticated;
+create index merchant_wallet_transactions_owner_space_created_idx
+  on public.merchant_wallet_transactions(owner_user_id, merchant_space, created_at desc);
+
 create policy merchant_wallet_transactions_select_owner_or_admin
   on public.merchant_wallet_transactions
   for select to authenticated
