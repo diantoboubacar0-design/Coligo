@@ -1,0 +1,46 @@
+﻿import { supabase, q, setMsg, getProfile } from './supabase-client.js';
+import { guardPage, bindLogout } from './guard.js';
+
+function money(n){ return Number(n||0).toLocaleString('fr-FR')+' FCFA'; }
+function esc(s){ return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function pill(status){ const m={pending_authorization:'warn',approved:'ok',rejected:'no',payout_processing:'warn',paid:'ok',payout_failed:'no'}; return `<span class="pill ${m[status]||'neutral'}">${esc(status)}</span>`; }
+
+async function main(){
+  const space = document.body.dataset.merchantSpace;
+  if(!space) return;
+  const g = await guardPage({ loginPath: '../connexion/' });
+  if(!g) return;
+  bindLogout('#logout-btn');
+  const who=q('merchant-who'); if(who) who.textContent = g.profile?.display_name || g.user.email || g.user.id;
+  const msg=q('wd-msg');
+  // ensure wallet exists (0 balance by default; no fake funds)
+  const { error: wErr } = await supabase.rpc('ensure_merchant_wallet', { p_merchant_space: space });
+  if(wErr){ setMsg(msg, 'Portefeuille: '+wErr.message, 'err'); }
+
+  async function load(){
+    const { data: wallet } = await supabase.from('merchant_wallets').select('id,available_xof,reserved_xof,currency').eq('owner_user_id', g.user.id).eq('merchant_space', space).maybeSingle();
+    if(q('wd-available')) q('wd-available').textContent = wallet ? money(wallet.available_xof) : '-';
+    if(q('wd-reserved')) q('wd-reserved').textContent = wallet ? money(wallet.reserved_xof) : '-';
+    const { data: reqs, error } = await supabase.from('withdrawal_requests').select('id,amount_xof,status,requested_at,review_reason').eq('owner_user_id', g.user.id).eq('merchant_space', space).order('requested_at',{ascending:false}).limit(20);
+    const box=q('wd-body');
+    if(error){ box.innerHTML = `<tr><td colspan="4">Erreur: ${esc(error.message)}</td></tr>`; return; }
+    if(!reqs || !reqs.length){ box.innerHTML = '<tr class="empty-row"><td colspan="4">Aucune demande de retrait.</td></tr>'; return; }
+    box.innerHTML = reqs.map(r=>`<tr><td>${money(r.amount_xof)}</td><td>${pill(r.status)}</td><td>${new Date(r.requested_at).toLocaleString('fr-FR')}</td><td>${esc(r.review_reason||'-')}</td></tr>`).join('');
+  }
+
+  const form=q('wd-form');
+  if(form) form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const amount = Math.round(Number(q('wd-amount').value||0));
+    if(!amount || amount<=0){ setMsg(msg,'Montant invalide.','err'); return; }
+    setMsg(msg,'Envoi de la demande...','info');
+    const { error } = await supabase.rpc('request_withdrawal', { p_merchant_space: space, p_amount_xof: amount });
+    if(error){ setMsg(msg, error.message || 'Demande refusée.', 'err'); return; }
+    setMsg(msg,'Demande envoyée. Statut: en attente d’autorisation administrateur. Aucun virement exécuté.','ok');
+    form.reset();
+    await load();
+  });
+
+  await load();
+}
+main().catch(e=>{ console.error(e); const m=document.getElementById('wd-msg'); if(m){ m.textContent=e.message; m.className='pay-msg err'; } });

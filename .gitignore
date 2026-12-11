@@ -3,3 +3,5 @@ supabase/.temp/
 .env.*
 assets/config.local.js
 *.log
+_tmp_compte.mjs
+docs/ETAT_AVANCEMENT.md

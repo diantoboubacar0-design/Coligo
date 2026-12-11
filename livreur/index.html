@@ -1,57 +1,307 @@
 <!doctype html><html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Missions disponibles - ColiGo</title>
+<title>Missions livraison - ColiGo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/styles.css">
 <link rel="stylesheet" href="../assets/admin.css">
-
 </head>
 <body class="admin-body">
 <div class="admin-app">
   <aside class="sidebar">
     <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
     <div class="side-group"><p class="side-label">Espace</p><a class="side-link active" href="#">Missions</a>
-<a class="side-link" href="#">Mes livraisons</a>
-<a class="side-link" href="#">Navigation</a>
-<a class="side-link" href="#">Preuves</a>
-<a class="side-link" href="#">Revenus</a>
-<a class="side-link" href="#">Profil & documents</a>
-</div>
+<a class="side-link" href="../compte/">Mon compte</a></div>
     <div class="side-foot">
-      <div class="admin-id"><span class="admin-avatar">C</span><div><strong>ColiGo</strong><span>Statut r?el selon compte</span></div></div>
-      <a class="side-back" href="../index.html">? Retour au site</a>
+      <div class="admin-id"><span class="admin-avatar">C</span><div><strong>ColiGo</strong><span>Compte livreur</span></div></div>
+      <a class="side-back" href="../compte/">Mon compte</a><a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">D?connexion</a>
     </div>
   </aside>
   <div class="admin-main">
-    <header class="admin-top"><div><p class="eyebrow">Espace livreur</p><h1>Missions disponibles</h1><p class="muted" style="margin-top:6px">Missions, n?gociation, suivi, preuve et revenus (donn?es r?elles ? connecter).</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
-    
+    <header class="admin-top"><div><p class="eyebrow">Espace livreur</p><h1>Missions de livraison</h1><p class="muted" style="margin-top:6px">Accepter, contre-proposer ou refuser. Le montant est verrouill? uniquement apr?s accord mutuel.</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>Session</span></div></header>
+
 <section class="kpi-grid">
-  <div class="kpi-card"><div class="kpi-label">Missions disponibles</div><div class="kpi-value">-</div><div class="kpi-sub">Selon zone/statut r?el</div></div>
-  <div class="kpi-card"><div class="kpi-label">Livraisons en cours</div><div class="kpi-value">-</div><div class="kpi-sub">Statut r?el</div></div>
-  <div class="kpi-card"><div class="kpi-label">Revenus (p?riode)</div><div class="kpi-value">-</div><div class="kpi-sub">Calcul? sur donn?es r?elles</div></div>
-  <div class="kpi-card"><div class="kpi-label">Preuves</div><div class="kpi-value">-</div><div class="kpi-sub">Horodat?es</div></div>
-</section>
-<section class="panel-grid">
-  <div class="panel"><div class="panel-h"><div><h2>Missions disponibles</h2><p>Accepter / contre-proposer / refuser. Proposition ? n?gociable.</p></div><span class="pill warn">N?gociable</span></div>
-    <div class="empty-state" style="text-align:left"><h3 style="margin-top:0">Aucune mission disponible</h3><p>Les offres r?elles appara?tront ici (d?part, destination, distance, montant propos?). Aucun tarif fixe impos?.</p></div>
-  </div>
-  <div class="panel"><div class="panel-h"><div><h2>Contre-proposition</h2><p>Montant propos? par le livreur, soumis ? accord client.</p></div></div>
-    <label class="field"><span>Nouveau montant (FCFA)</span><input placeholder="[Montant] ? n?gociable" disabled></label>
-    <button class="btn btn-primary" style="margin-top:12px" disabled>Envoyer la contre-proposition</button>
-    <p class="muted" style="font-size:13px;margin-top:10px">La mission reste non confirm?e tant que les deux validations ne sont pas pr?sentes.</p>
-  </div>
-</section>
-<section class="panel" style="margin-top:22px"><div class="panel-h"><div><h2>Suivi & preuve</h2><p>?tapes r?elles + code destinataire/photo si requis. Horodatage ? la validation.</p></div></div>
-  <table class="table"><thead><tr><th>?tape</th><th>Statut</th></tr></thead><tbody>
-    <tr><td>Accept?e / accord confirm?</td><td><span class="pill neutral">-</span></td></tr>
-    <tr><td>En collecte</td><td><span class="pill neutral">-</span></td></tr>
-    <tr><td>En livraison</td><td><span class="pill neutral">-</span></td></tr>
-    <tr><td>Livr?e (preuve)</td><td><span class="pill neutral">-</span></td></tr>
-  </tbody></table>
+  <div class="kpi-card"><div class="kpi-label">Missions ouvertes</div><div class="kpi-value" id="kpi-open">-</div><div class="kpi-sub">Non assign?es / n?gociables</div></div>
+  <div class="kpi-card"><div class="kpi-label">Mes missions</div><div class="kpi-value" id="kpi-mine">-</div><div class="kpi-sub">Assign?es ? moi</div></div>
+  <div class="kpi-card"><div class="kpi-label">Verrouill?es</div><div class="kpi-value" id="kpi-locked">-</div><div class="kpi-sub">Accord mutuel confirm?</div></div>
+  <div class="kpi-card"><div class="kpi-label">Statut</div><div class="kpi-value" style="font-size:16px">R?el</div><div class="kpi-sub">Donn?es Supabase</div></div>
 </section>
 
-    <footer class="admin-footer"><span>ColiGo ? d?monstration visuelle. Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement ? Saspay sandbox pr?par?</span></footer>
+<section class="panel" style="margin-top:0">
+  <div class="panel-h"><div><h2>Missions disponibles / assign?es</h2><p>Accepter l'offre client, ou envoyer une contre-proposition. Aucun tarif fixe.</p></div><button class="btn btn-outline btn-sm" id="btn-refresh" type="button">Rafra?chir</button></div>
+  <p id="driver-msg" class="muted" role="status"></p>
+  <div id="missions-box" class="muted">Chargement...</div>
+</section>
+
+<section class="panel" style="margin-top:22px" id="mission-progress-panel">
+  <div class="panel-h"><div><h2>Suivi et preuve de livraison</h2><p>Les étapes sont validées côté serveur. GPS récent obligatoire pour les livreurs privés.</p></div><button class="btn btn-outline btn-sm" id="progress-refresh" type="button">Rafraîchir</button></div>
+  <p id="progress-msg" class="muted" role="status"></p>
+  <div id="active-missions-box" class="muted">Chargement des missions actives...</div>
+</section>
+<section class="panel" style="margin-top:22px" id="notifications-driver">
+  <div class="panel-h"><div><h2>Notifications</h2><p>Alertes liées à vos missions.</p></div><button class="btn btn-outline btn-sm" id="driver-notifications-refresh" type="button">Rafraîchir</button></div>
+  <div id="driver-notifications-box" class="muted">Chargement...</div>
+</section>
+
+<section class="panel" style="margin-top:22px">
+  <div class="panel-h"><div><h2>D?tail n?gociation</h2><p>Historique des offres pour la mission s?lectionn?e.</p></div><span class="pill warn" id="detail-pill">Aucune s?lection</span></div>
+  <div id="mission-detail" class="muted">S?lectionnez une mission.</div>
+</section>
+
+    <footer class="admin-footer"><span>ColiGo ? donn?es r?elles uniquement.</span><span>Commission sur livraison uniquement ? SasPay sandbox.</span></footer>
   </div>
 </div>
+
+<script src="../assets/config.js"></script>
+<script type="module">
+import { supabase } from '../assets/supabase-client.js';
+import { guardPage, bindLogout } from '../assets/guard.js';
+const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['livreur','admin'], requireApprovedRole: true });
+if(g) bindLogout('#logout-btn');
+
+const q=(id)=>document.getElementById(id);
+function esc(s){ return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function money(n){ return new Intl.NumberFormat('fr-FR').format(Number(n||0)) + ' FCFA'; }
+function fmtDate(s){ if(!s) return '-'; try{return new Date(s).toLocaleString('fr-FR');}catch{return String(s);} }
+function setMsg(t,type='info'){ const el=q('driver-msg'); if(!el) return; el.style.color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); el.textContent=t; }
+
+let currentUserId = g?.user?.id || null;
+let missions = [];
+let selectedId = null;
+
+async function loadMissions(){
+  setMsg('Chargement des missions...');
+  // Visible rows are controlled by RLS (assigned to me, or open unassigned for approved driver, or admin)
+  const { data, error } = await supabase.from('delivery_requests')
+    .select('id,order_id,client_user_id,assigned_driver_user_id,pickup_address,dropoff_address,status,proposed_fee_xof,current_offer_xof,current_offer_by,accepted_fee_xof,fee_locked,locked_at,created_at,updated_at,cancel_reason')
+    .in('status',['proposed','countered','accepted','locked','cancelled'])
+    .order('created_at',{ascending:false}).limit(100);
+  if(error){ q('missions-box').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); setMsg('Erreur de chargement.','err'); return; }
+  missions = data || [];
+  const open = missions.filter(m=>!m.assigned_driver_user_id && ['proposed','countered'].includes(m.status) && !m.fee_locked).length;
+  const mine = missions.filter(m=>m.assigned_driver_user_id===currentUserId && !m.fee_locked && ['proposed','countered','accepted'].includes(m.status)).length;
+  const locked = missions.filter(m=>m.assigned_driver_user_id===currentUserId && (m.fee_locked || m.status==='locked')).length;
+  q('kpi-open').textContent = String(open);
+  q('kpi-mine').textContent = String(mine);
+  q('kpi-locked').textContent = String(locked);
+  renderMissions();
+  setMsg('');
+  if(selectedId) await loadDetail(selectedId);
+}
+
+function renderMissions(){
+  const box=q('missions-box');
+  const visible = missions.filter(m => {
+    if(m.status==='cancelled') return m.assigned_driver_user_id===currentUserId; // hide cancelled unless mine
+    return true;
+  });
+  if(!visible.length){ box.innerHTML = '<div class="empty-state" style="text-align:left"><h3 style="margin-top:0">Aucune mission disponible</h3><p>Les demandes r?elles appara?tront ici. Aucun tarif fixe impos?.</p></div>'; return; }
+  box.innerHTML = '<table class="table"><thead><tr><th>Mission</th><th>Statut</th><th>Offre actuelle</th><th>Par</th><th>Action</th></tr></thead><tbody>' + visible.map(m=>{
+    const mine = m.assigned_driver_user_id===currentUserId;
+    const locked = !!m.fee_locked || m.status==='locked';
+    const canAct = !locked && ['proposed','countered','accepted'].includes(m.status);
+    const canAccept = canAct && m.current_offer_by === 'client' && (mine || !m.assigned_driver_user_id);
+    const canCounter = canAct && (mine || !m.assigned_driver_user_id);
+    const canRefuse = canAct && mine; // only assigned driver can cancel via RPC; unassigned can ignore
+    const statusPill = locked ? '<span class="pill ok">Verrouill?</span>' : (m.status==='cancelled'?'<span class="pill bad">Annul?e</span>':`<span class="pill warn">${esc(m.status)}</span>`);
+    return `<tr>
+      <td><div class="cell-main">#${esc(m.id.slice(0,8))}</div><div class="cell-sub">${esc(m.pickup_address||'D?part non pr?cis?')} ? ${esc(m.dropoff_address||'Destination non pr?cis?e')}</div><div class="cell-sub">Commande: ${esc((m.order_id||'-').slice(0,8))}${mine?' ? <strong>Assign?e ? vous</strong>':''}</div></td>
+      <td>${statusPill}${m.fee_locked?`<div class="cell-sub">${money(m.accepted_fee_xof||m.current_offer_xof)}</div>`:''}</td>
+      <td><strong>${money(m.current_offer_xof||0)}</strong></td>
+      <td>${esc(m.current_offer_by||'-')}</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-outline btn-sm" data-view="${m.id}">Voir</button>
+          ${canAccept?`<button class="btn btn-primary btn-sm" data-accept="${m.id}">Accepter</button>`:''}
+          ${canCounter?`<input type="number" min="0" step="1" value="${Number(m.current_offer_xof||0)}" id="ctr-${m.id}" style="width:96px;padding:6px" aria-label="Contre-proposition"><button class="btn btn-outline btn-sm" data-counter="${m.id}">Contre-proposer</button>`:''}
+          ${canRefuse?`<button class="btn btn-danger btn-sm" data-refuse="${m.id}">Refuser</button>`:''}
+          ${(!canAct && !locked && m.status!=='cancelled')?'<span class="muted" style="font-size:12px">-</span>':''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('') + '</tbody></table>';
+
+  box.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>loadDetail(b.getAttribute('data-view')));
+  box.querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>acceptOffer(b.getAttribute('data-accept')));
+  box.querySelectorAll('[data-counter]').forEach(b=>b.onclick=()=>counterOffer(b.getAttribute('data-counter')));
+  box.querySelectorAll('[data-refuse]').forEach(b=>b.onclick=()=>refuseMission(b.getAttribute('data-refuse')));
+}
+
+async function loadDetail(id){
+  selectedId = id;
+  const m = missions.find(x=>x.id===id);
+  const pill=q('detail-pill');
+  if(!m){ q('mission-detail').textContent='Mission introuvable.'; return; }
+  const locked = !!m.fee_locked || m.status==='locked';
+  pill.className = locked ? 'pill ok' : 'pill warn';
+  pill.textContent = locked ? 'Montant verrouill?' : `Statut: ${m.status}`;
+  const { data: offers, error } = await supabase.from('delivery_request_offers').select('actor_role,kind,amount_xof,note,created_at').eq('request_id', id).order('created_at',{ascending:false}).limit(20);
+  if(error){ q('mission-detail').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  q('mission-detail').innerHTML = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <span class="pill neutral">Mission #${esc(m.id.slice(0,8))}</span>
+      <span class="pill ${locked?'ok':'warn'}">${locked?'Accord mutuel verrouill?':'N?gociation en cours'}</span>
+      <span class="pill neutral">Offre actuelle: ${money(m.current_offer_xof||0)} (${esc(m.current_offer_by||'-')})</span>
+    </div>
+    <p class="muted" style="font-size:12px;margin:0 0 8px">Cr??e: ${fmtDate(m.created_at)} ? Maj: ${fmtDate(m.updated_at)} ${m.locked_at?`? Verrouill?e: ${fmtDate(m.locked_at)}`:''}</p>
+    <div style="font-size:13px"><strong>Historique</strong></div>
+    ${(offers&&offers.length)?`<ul style="margin:6px 0 0 18px;padding:0">${offers.map(o=>`<li style="margin:4px 0"><span class="muted">${fmtDate(o.created_at)}</span> ? <strong>${esc(o.actor_role)}</strong> ${esc(o.kind)} ${o.amount_xof!=null?`<strong>${money(o.amount_xof)}</strong>`:''} ${o.note?`<span class="muted">(${esc(o.note)})</span>`:''}</li>`).join('')}</ul>`:'<p class="muted" style="margin:6px 0 0">Aucune offre.</p>'}
+  `;
+}
+
+async function acceptOffer(id){
+  const m = missions.find(x=>x.id===id);
+  if(!m) return;
+  if(m.current_offer_by !== 'client'){ setMsg("Vous ne pouvez accepter que l'offre actuelle du client.", 'err'); return; }
+  if(!confirm(`Accepter l'offre client de ${money(m.current_offer_xof||0)} ? Le montant sera verrouill?.`)) return;
+  try{
+    setMsg('Validation de l\'accord...');
+    const { error } = await supabase.rpc('delivery_accept_offer', { p_request_id: id });
+    if(error) throw error;
+    setMsg('Accord confirm?. Montant verrouill?.', 'ok');
+    await loadMissions();
+    await loadDetail(id);
+  }catch(e){ setMsg(e.message||String(e), 'err'); }
+}
+
+async function counterOffer(id){
+  const input = document.getElementById('ctr-'+id);
+  const amount = Math.max(0, parseInt((input?.value||'0'),10));
+  try{
+    setMsg('Envoi de la contre-proposition...');
+    const { error } = await supabase.rpc('delivery_driver_counter_offer', { p_request_id: id, p_amount_xof: amount, p_note: null });
+    if(error) throw error;
+    setMsg(`Contre-proposition envoy?e (${money(amount)}). En attente du client.`, 'ok');
+    await loadMissions();
+    await loadDetail(id);
+  }catch(e){ setMsg(e.message||String(e), 'err'); }
+}
+
+async function refuseMission(id){
+  if(!confirm('Refuser cette mission/n?gociation ?')) return;
+  try{
+    setMsg('Refus en cours...');
+    const { error } = await supabase.rpc('delivery_cancel_request', { p_request_id: id, p_reason: 'Refus?e par le livreur' });
+    if(error) throw error;
+    setMsg('Mission refus?e.', 'ok');
+    await loadMissions();
+    await loadDetail(id);
+  }catch(e){ setMsg(e.message||String(e), 'err'); }
+}
+
+async function getFreshDriverPosition(){
+  if(!navigator.geolocation) throw new Error('Géolocalisation indisponible sur cet appareil.');
+  const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{
+    enableHighAccuracy:true,maximumAge:0,timeout:15000
+  }));
+  return {
+    p_latitude:position.coords.latitude,
+    p_longitude:position.coords.longitude,
+    p_accuracy_m:position.coords.accuracy
+  };
+}
+async function loadMissionProgress(){
+  const box=q('active-missions-box');
+  const {data,error}=await supabase.from('delivery_missions')
+    .select('id,order_id,driver_type,photo_required,status,created_at,updated_at')
+    .eq('driver_user_id',currentUserId)
+    .in('status',['assigned','pickup_started','picked_up','in_transit'])
+    .order('created_at',{ascending:false}).limit(20);
+  if(error){box.textContent='Missions actives indisponibles : '+error.message;return;}
+  if(!data?.length){box.textContent='Aucune mission active confirmée.';return;}
+  box.innerHTML=data.map(m=>{
+    let action='';
+    if(m.status==='assigned') action=`<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="pickup_started">Démarrer la collecte</button>`;
+    if(m.status==='pickup_started') action=`<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="picked_up">Confirmer le colis récupéré</button>`;
+    if(m.status==='picked_up') action=`<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="in_transit">Démarrer le trajet</button>`;
+    if(m.status==='in_transit') action=`
+      <label class="field" style="margin-top:8px"><span>Code communiqué par le destinataire</span><input id="proof-code-${m.id}" type="text" maxlength="32" autocomplete="off" placeholder="Saisir le code"></label>
+      ${m.photo_required?`<label class="field" style="margin-top:8px"><span>Photo de remise (obligatoire)</span><input id="proof-photo-${m.id}" type="file" accept="image/jpeg,image/png,image/webp"></label>`:''}
+      <button class="btn btn-primary btn-sm" style="margin-top:8px" data-verify-proof="${m.id}" data-photo="${m.photo_required?'yes':'no'}">Vérifier le code et terminer</button>`;
+    return `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><strong>Mission #${esc(m.id.slice(0,8))}</strong><span class="pill warn">${esc(m.status)}</span><span class="pill neutral">${m.driver_type==='private'?'Livreur privé':'Livreur public'}</span>${m.photo_required?'<span class="pill neutral">Photo requise</span>':''}</div>
+      <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)} · Commande : ${esc((m.order_id||'-').slice(0,8))}</p>
+      ${action}
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-advance]').forEach(b=>b.onclick=()=>advanceMission(b.dataset.advance,b.dataset.next));
+  box.querySelectorAll('[data-verify-proof]').forEach(b=>b.onclick=()=>verifyMissionProof(b.dataset.verifyProof,b.dataset.photo==='yes'));
+}
+async function advanceMission(missionId,nextStatus){
+  const btn=document.querySelector('[data-advance="'+missionId+'"]');
+  if(btn)btn.disabled=true;
+  try{
+    setMsg('Validation de l’étape...');
+    const mission=await supabase.from('delivery_missions').select('driver_type').eq('id',missionId).single();
+    if(mission.error)throw mission.error;
+    if(mission.data.driver_type==='private'){
+      setMsg('Lecture de la position GPS...');
+      const gps=await getFreshDriverPosition();
+      const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
+      if(saved.error)throw saved.error;
+    }
+    const {error}=await supabase.rpc('delivery_advance_mission',{p_mission_id:missionId,p_next_status:nextStatus});
+    if(error)throw error;
+    setMsg('Étape enregistrée.', 'ok');
+    await loadMissionProgress();
+    await loadMissions();
+  }catch(e){setMsg(e.message||String(e),'err');if(btn)btn.disabled=false;}
+}
+async function verifyMissionProof(missionId,photoRequired){
+  const code=q('proof-code-'+missionId)?.value?.trim()||'';
+  if(!code){setMsg('Saisissez le code du destinataire.','err');return;}
+  let photoPath=null;
+  const btn=document.querySelector('[data-verify-proof="'+missionId+'"]');
+  if(btn)btn.disabled=true;
+  try{
+    if(photoRequired){
+      const file=q('proof-photo-'+missionId)?.files?.[0];
+      if(!file)throw new Error('La photo de remise est obligatoire.');
+      const mimeToExt={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+      const ext=mimeToExt[file.type];
+      if(!ext)throw new Error('Format photo non accepté. Utilisez JPG, PNG ou WebP.');
+      if(file.size>10*1024*1024)throw new Error('La photo dépasse 10 Mo.');
+      photoPath=missionId+'/'+currentUserId+'/'+crypto.randomUUID()+'.'+ext;
+      setMsg('Envoi sécurisé de la photo...');
+      const upload=await supabase.storage.from('delivery-proofs').upload(photoPath,file,{contentType:file.type,upsert:false});
+      if(upload.error)throw upload.error;
+    }
+    setMsg('Vérification serveur du code et de la preuve...');
+    const {data,error}=await supabase.rpc('delivery_verify_recipient_proof',{
+      p_mission_id:missionId,p_recipient_code:code,p_photo_path:photoPath
+    });
+    if(error)throw error;
+    if(!data?.ok)throw new Error(data?.error==='recipient_code_invalid'?'Code incorrect. Vérifiez auprès du destinataire.':'Preuve non validée.');
+    setMsg('Livraison terminée et preuve vérifiée.', 'ok');
+    await loadMissionProgress();
+    await loadMissions();
+    await loadDriverNotifications();
+  }catch(e){
+    if(photoPath) await supabase.storage.from('delivery-proofs').remove([photoPath]);
+    setMsg(e.message||String(e),'err');
+    if(btn)btn.disabled=false;
+  }
+}
+async function loadDriverNotifications(){
+  const box=q('driver-notifications-box');
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user){box.textContent='Session expirée.';return;}
+  const {data,error}=await supabase.from('user_notifications')
+    .select('id,title,body,deep_link,read_at,created_at')
+    .eq('user_id',user.id).order('created_at',{ascending:false}).limit(20);
+  if(error){box.textContent='Notifications indisponibles : '+error.message;return;}
+  if(!data?.length){box.textContent='Aucune notification.';return;}
+  box.innerHTML=data.map(n=>{
+    const href=n.deep_link==='/livreur/'?'./':(n.deep_link==='/client/'?'../client/':'./');
+    return `<div style="border-bottom:1px solid #e5e7eb;padding:10px 0"><div style="display:flex;gap:8px;align-items:center"><strong>${esc(n.title)}</strong>${n.read_at?'':'<span class="pill warn">Nouveau</span>'}</div><p class="muted" style="margin:4px 0;font-size:13px">${esc(n.body)}</p><div class="cell-sub">${fmtDate(n.created_at)} · <a href="${href}">Ouvrir</a></div></div>`;
+  }).join('');
+}
+
+q('btn-refresh').onclick = ()=>loadMissions();
+q('progress-refresh').onclick = ()=>loadMissionProgress();
+q('driver-notifications-refresh').onclick = ()=>loadDriverNotifications();
+await loadMissions();
+await loadMissionProgress();
+await loadDriverNotifications();
+</script>
 </body></html>

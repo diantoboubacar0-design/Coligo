@@ -1,4 +1,4 @@
-﻿# ColiGo
+# ColiGo
 
 Prototype web statique ColiGo (marketplace + espaces dédiés + parcours paiement Saspay sandbox) basé sur les aperçus Phase 1D.
 
@@ -22,7 +22,7 @@ Prototype web statique ColiGo (marketplace + espaces dédiés + parcours paiemen
 - Répartition des frais Saspay client/commerçant configurable (client + commerçant = 100 %)
 - Aucune surcharge client inventée : les frais Saspay sont lus côté serveur, sinon `unknown_pending_saspay`
 - Statut payé uniquement après vérification serveur (`SUCCESS`) ou webhook signé
-- Orange Money **prévu, non actif**
+- SasPay = seul prestataire de paiement (sandbox). Orange Money hors périmètre.
 - Aucune donnée inventée présentée comme réelle (placeholders `—` / `[ ]`)
 - Aucun secret Saspay dans le front
 

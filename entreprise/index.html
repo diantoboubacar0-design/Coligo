@@ -20,12 +20,12 @@
 </div>
     <div class="side-foot">
       <div class="admin-id"><span class="admin-avatar">C</span><div><strong>ColiGo</strong><span>Statut r?el selon compte</span></div></div>
-      <a class="side-back" href="../index.html">? Retour au site</a>
+      <a class="side-back" href="../compte/">Mon compte</a><a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a>
     </div>
   </aside>
   <div class="admin-main">
     <header class="admin-top"><div><p class="eyebrow">Espace entreprise</p><h1>Exp?ditions centralis?es</h1><p class="muted" style="margin-top:6px">Gestion des exp?ditions, destinataires, offres/accords et preuves. Aucun compte employ?.</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
-    
+
 <section class="kpi-grid">
   <div class="kpi-card"><div class="kpi-label">Exp?ditions</div><div class="kpi-value">-</div><div class="kpi-sub">Centralis?es</div></div>
   <div class="kpi-card"><div class="kpi-label">En cours</div><div class="kpi-value">-</div><div class="kpi-sub">Statut r?el</div></div>
@@ -47,4 +47,11 @@
     <footer class="admin-footer"><span>ColiGo ? d?monstration visuelle. Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement ? Saspay sandbox pr?par?</span></footer>
   </div>
 </div>
+
+<script src="../assets/config.js"></script>
+<script type="module">
+import { guardPage, bindLogout } from '../assets/guard.js';
+const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['entreprise','admin'], requireApprovedRole: true });
+if(g) bindLogout('#logout-btn');
+</script>
 </body></html>

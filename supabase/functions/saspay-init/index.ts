@@ -3,8 +3,8 @@
  * Source officielle (SasPay docs):
  * - POST /checkout-sessions/  https://docs.saspay.me (OpenAPI: /checkout-sessions/)
  * - Auth: Authorization: Bearer sk_... (secret, serveur uniquement)
- * - Idempotency-Key recommandé
- * 
+ * - Idempotency-Key recommand�
+ *
  * Secrets requis (Supabase Edge secrets, JAMAIS dans le front):
  *   SASPAY_SECRET_KEY=sk_...
  *   SASPAY_API_BASE=https://api.saspay.me/api/v1
@@ -12,7 +12,9 @@
  *   SUPABASE_SERVICE_ROLE_KEY=...
  *   PUBLIC_SITE_URL=https://<site-coligo>
  */
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient as _createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const createClient: any = (globalThis as any).__COLIGO_CREATE_CLIENT__ ?? _createClient;
+const fetchFn: any = (globalThis as any).__COLIGO_FETCH__ ?? fetch;
 import { computeBreakdown, normalizeConfig, DEFAULT_CONFIG } from "../_shared/finance.ts";
 
 const cors = {
@@ -31,62 +33,156 @@ function ref() {
   return `CG-${ymd}-${rnd}`;
 }
 
+function assertSandboxSaspayApiBase(raw: string) {
+  const value = String(raw || "").trim();
+  let url: URL;
+  try { url = new URL(value); } catch { return { ok: false as const, reason: "invalid_url", value: "" }; }
+  if (url.protocol !== "https:") return { ok: false as const, reason: "https_required", value: "" };
+  if (url.username || url.password) return { ok: false as const, reason: "credentials_not_allowed", value: "" };
+  if (url.hostname !== "sandbox-api.saspay.me") return { ok: false as const, reason: "host_not_allowed", value: "" };
+  if (url.port && url.port !== "443") return { ok: false as const, reason: "port_not_allowed", value: "" };
+  const path = url.pathname.replace(/\/+$/, "");
+  if (path !== "/api/v1") return { ok: false as const, reason: "path_not_allowed", value: "" };
+  return { ok: true as const, reason: "ok", value: url.origin + path };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
 
   const SASPAY_SECRET_KEY = Deno.env.get("SASPAY_SECRET_KEY");
-  const SASPAY_API_BASE = (Deno.env.get("SASPAY_API_BASE") || "https://sandbox-api.saspay.me/api/v1").replace(/\/$/, "");
-  // GARDE-FOU: sandbox uniquement + clé test uniquement (aucun paiement réel)
-  if (!SASPAY_API_BASE.includes("sandbox-api.saspay.me")) {
-    return json({ success: false, ok: false, error: "Refusé: SASPAY_API_BASE doit être sandbox-api.saspay.me (aucun prod)." }, 500);
+  const baseCheck = assertSandboxSaspayApiBase(Deno.env.get("SASPAY_API_BASE") || "https://sandbox-api.saspay.me/api/v1");
+  if (!baseCheck.ok) {
+    return json({ success: false, ok: false, error: "Refus�: SASPAY_API_BASE sandbox invalide (HTTPS + sandbox-api.saspay.me/api/v1 requis, aucun prod)." }, 500);
   }
+  const SASPAY_API_BASE = baseCheck.value;
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
   const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const PUBLIC_SITE_URL = (Deno.env.get("PUBLIC_SITE_URL") || "").replace(/\/$/, "");
 
   if (SASPAY_SECRET_KEY && !SASPAY_SECRET_KEY.startsWith("sk_test_")) {
-    return json({ success: false, ok: false, error: "Refusé: SASPAY_SECRET_KEY doit être une clé test sk_test_ (aucun paiement réel)." }, 500);
+    return json({ success: false, ok: false, error: "Refus�: SASPAY_SECRET_KEY doit �tre une cl� test sk_test_ (aucun paiement r�el)." }, 500);
   }
   if (!SASPAY_SECRET_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !PUBLIC_SITE_URL) {
     return json({ success: false, error: "Configuration serveur manquante." }, 500);
   }
 
+  // Authentification obligatoire (JWT). Ne jamais faire confiance � un order_id client sans contr�le propri�taire.
+  const authHeader = req.headers.get("Authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) return json({ success: false, error: "Authentification requise." }, 401);
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const { data: userData, error: userErr } = await supabase.auth.getUser(token);
+  const caller = userData?.user;
+  if (userErr || !caller) return json({ success: false, error: "Session invalide." }, 401);
+
+  const { data: adminRole } = await supabase
+    .from("user_roles")
+    .select("role,status")
+    .eq("user_id", caller.id)
+    .eq("role", "admin")
+    .eq("status", "approved")
+    .maybeSingle();
+  const isAdmin = !!adminRole;
+
   let body: any;
   try { body = await req.json(); } catch { return json({ success: false, error: "JSON invalide." }, 400); }
 
-  const customer_name = String(body?.customer_name || "").trim();
-  const customer_email = String(body?.customer_email || "").trim();
-  const customer_phone = String(body?.customer_phone || "").trim();
+  let product_amount_xof = Math.max(0, Math.round(Number(body?.product_amount_xof ?? body?.amount_xof ?? body?.amount ?? 0)));
+  let delivery_fee_xof = Math.max(0, Math.round(Number(body?.delivery_fee_xof ?? 0)));
+  const customer_name = String(body?.customer_name || body?.customer?.name || "").trim();
+  const referenceInput = String(body?.reference || "").trim();
+  const reference = referenceInput || ref();
+  const order_id_in = String(body?.order_id || "").trim() || null;
+
   const description = String(body?.description || "Paiement ColiGo").trim().slice(0, 140);
-  const order_type = String(body?.order_type || "commande").trim().slice(0, 40);
-  const merchant_space = ["boutique","restaurant","none"].includes(String(body?.merchant_space||"")) ? String(body?.merchant_space) : "boutique";
-  const product_amount_xof = Math.max(0, Math.round(Number(body?.product_amount_xof ?? body?.amount_xof ?? body?.amount ?? 0)));
-  const delivery_fee_xof = Math.max(0, Math.round(Number(body?.delivery_fee_xof ?? 0)));
+
+  // S�curit�: tout paiement li� � une commande doit �tre autoris� c�t� serveur.
+  let linkedOrder: any = null;
+  if (order_id_in) {
+    const { data: ord, error: ordErr } = await supabase
+      .from("orders")
+      .select("id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)")
+      .eq("id", order_id_in)
+      .maybeSingle();
+    if (ordErr) return json({ success: false, error: "Lecture commande impossible." }, 500);
+    if (!ord) return json({ success: false, error: "Commande introuvable." }, 404);
+    if (ord.user_id !== caller.id && !isAdmin) return json({ success: false, error: "Accès refusé." }, 403);
+    if (!['pending_payment','payment_failed'].includes(String(ord.status))) return json({ success: false, error: "Commande non payable." }, 409);
+    if (referenceInput && ord.payment_reference && ord.payment_reference !== referenceInput) return json({ success: false, error: "R�f�rence paiement incoh�rente pour cette commande." }, 409);
+    linkedOrder = ord;
+  } else {
+    const { data: ordByRef, error: refErr } = await supabase
+      .from("orders")
+      .select("id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)")
+      .eq("payment_reference", reference)
+      .maybeSingle();
+    if (refErr) return json({ success: false, error: "Lecture commande impossible." }, 500);
+    if (ordByRef) {
+      if (ordByRef.user_id !== caller.id && !isAdmin) return json({ success: false, error: "Accès refusé." }, 403);
+      if (!['pending_payment','payment_failed'].includes(String(ordByRef.status))) return json({ success: false, error: "Commande non payable." }, 409);
+      linkedOrder = ordByRef;
+    } else {
+      // Paiement hors commande marketplace: r�serv� aux admins (pas d'owner commande � v�rifier).
+      if (!isAdmin) return json({ success: false, error: "Commande requise pour initialiser un paiement." }, 400);
+      linkedOrder = null;
+    }
+  }
+
+  // Forcer montants/r�f�rence depuis la DB quand une commande est li�e (jamais depuis le client)
+  let effectiveReference = reference;
+  if (linkedOrder) {
+    product_amount_xof = Math.max(0, Math.round(Number(linkedOrder.product_total_xof || 0)));
+    delivery_fee_xof = Math.max(0, Math.round(Number(linkedOrder.delivery_fee_xof || 0)));
+    body.order_id = linkedOrder.id;
+    body.order_type = 'marketplace';
+    body.merchant_space = linkedOrder.establishments?.name || body.merchant_space || 'general';
+    effectiveReference = linkedOrder.payment_reference || referenceInput || reference;
+    if (referenceInput && linkedOrder.payment_reference && referenceInput !== linkedOrder.payment_reference) {
+      return json({ success: false, error: "R�f�rence paiement incoh�rente pour cette commande." }, 409);
+    }
+  } else {
+    body.order_id = null;
+    body.order_type = String(body?.order_type || 'manual_admin').trim().slice(0, 40);
+    body.merchant_space = String(body?.merchant_space || 'general').trim().slice(0, 80);
+  }
+
   const order_gross_xof = product_amount_xof + delivery_fee_xof;
+  const customer_email = String(body?.customer_email || body?.customer?.email || caller.email || "").trim().toLowerCase();
+  const customer_phone = String(body?.customer_phone || body?.customer?.phone || "").trim();
+  const order_type = String(body?.order_type || "marketplace").trim();
+  const merchant_space = String(body?.merchant_space || "general").trim();
 
   if (!Number.isInteger(product_amount_xof) || product_amount_xof <= 0) return json({ success: false, error: "Montant produits XOF invalide." }, 400);
   if (!Number.isInteger(delivery_fee_xof) || delivery_fee_xof < 0) return json({ success: false, error: "Frais de livraison XOF invalides." }, 400);
-  if (!Number.isInteger(order_gross_xof) || order_gross_xof <= 0) return json({ success: false, error: "Montant commande invalide." }, 400);
-  if (!customer_name) return json({ success: false, error: "Nom client requis." }, 400);
-  if (!customer_email || !customer_email.includes("@")) return json({ success: false, error: "Email client requis." }, 400);
+  if (order_gross_xof <= 0) return json({ success: false, error: "Montant total commande invalide." }, 400);
+  if (!customer_name || !customer_email) return json({ success: false, error: "Nom et email client requis." }, 400);
+  if (String(body?.currency || 'XOF').toUpperCase() !== 'XOF') return json({ success: false, error: "Devise invalide (XOF requis)." }, 400);
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-  const reference = String(body?.reference || ref());
-
-  // Config finance (admin) - source de verite serveur
-  const { data: cfgRow } = await supabase.from("coligo_finance_config").select("*").eq("id", "default").maybeSingle();
-  const financeConfig = normalizeConfig(cfgRow || DEFAULT_CONFIG);
+  const { data: cfgRow } = await supabase.from('coligo_finance_config').select('*').eq('id', 'default').maybeSingle();
+  const financeConfig = cfgRow ? normalizeConfig(cfgRow) : DEFAULT_CONFIG;
   const breakdown = computeBreakdown({ product_amount_xof, delivery_fee_xof, reported_fee_xof: null, config: financeConfig });
   const amount = breakdown.amount_paid_xof; // montant total facture au client (produits + livraison + part client frais Saspay connue)
 
-  // Idempotence locale: si la reference existe deja avec une session, renvoyer la session.
+  // Idempotence locale: si la reference existe deja avec une session, renvoyer la session (m�me propri�taire uniquement).
   const { data: existing } = await supabase
     .from("coligo_payment_orders")
-    .select("reference,status,saspay_checkout_url,saspay_checkout_id,amount_xof,client_total_xof,product_amount_xof,delivery_fee_xof,saspay_fee_total_xof,saspay_fee_client_xof,saspay_fee_merchant_xof,coligo_commission_amount_xof,merchant_net_xof,fee_split_applied,saspay_fee_source")
-    .eq("reference", reference)
+    .select("reference,status,saspay_checkout_url,saspay_checkout_id,amount_xof,client_total_xof,product_amount_xof,delivery_fee_xof,saspay_fee_total_xof,saspay_fee_client_xof,saspay_fee_merchant_xof,coligo_commission_amount_xof,merchant_net_xof,fee_split_applied,saspay_fee_source,order_id,metadata")
+    .eq("reference", effectiveReference)
     .maybeSingle();
 
+  const linkedOrderId = linkedOrder?.id || null;
+  if (existing?.order_id && linkedOrderId && existing.order_id !== linkedOrderId) {
+    return json({ success: false, error: "R�f�rence paiement d�j� li�e � une autre commande." }, 409);
+  }
+  if (existing?.order_id && !linkedOrderId && !isAdmin) {
+    return json({ success: false, error: "R�f�rence paiement d�j� li�e � une commande." }, 409);
+  }
+  if (existing && !existing.order_id && !isAdmin) {
+    // R�f�rence existante sans lien commande: refuser pour �viter d�tournement
+    return json({ success: false, error: "R�f�rence paiement invalide pour cette commande." }, 409);
+  }
   if (existing?.saspay_checkout_url && ["initiated", "pending"].includes(existing.status)) {
     return json({
       success: true,
@@ -116,7 +212,7 @@ Deno.serve(async (req) => {
 
   // Creer l'ordre local (pending) avant l'appel Saspay.
   const { error: upsertErr } = await supabase.from("coligo_payment_orders").upsert({
-    reference,
+    reference: effectiveReference,
     description,
     amount_xof: amount,
     currency: "XOF",
@@ -142,19 +238,20 @@ Deno.serve(async (req) => {
     amount_paid_xof: breakdown.amount_paid_xof,
     client_total_xof: breakdown.client_total_xof,
     merchant_space,
-    metadata: { order_type, source: "coligo-web", merchant_space, finance_breakdown: breakdown },
+    order_id: existing?.order_id || linkedOrder?.id || null,
+    metadata: { ...(existing?.metadata || {}), order_type, source: existing?.metadata?.source || "coligo-web", merchant_space, finance_breakdown: breakdown, market_order_id: existing?.metadata?.market_order_id || body?.order_id || null },
   }, { onConflict: "reference" });
   if (upsertErr) return json({ success: false, error: "Impossible de creer la commande.", detail: upsertErr.message }, 500);
 
-  const return_url = `${PUBLIC_SITE_URL}/paiement/retour.html?reference=${encodeURIComponent(reference)}`;
+  const return_url = `${PUBLIC_SITE_URL}/paiement/retour.html?reference=${encodeURIComponent(effectiveReference)}`;
 
   // Appel officiel Saspay checkout-session (doc: POST /checkout-sessions/)
-    const saspayRes = await fetch(`${SASPAY_API_BASE}/checkout-sessions/`, {
+    const saspayRes = await fetchFn(`${SASPAY_API_BASE}/checkout-sessions/`, {
     method: "POST",
     headers: {
       "Authorization": `Bearer ${SASPAY_SECRET_KEY}`,
       "Content-Type": "application/json",
-      "Idempotency-Key": reference, // meme intention => meme cle (doc SasPay idempotence)
+      "Idempotency-Key": effectiveReference, // meme intention => meme cle stable (doc SasPay idempotence)
     },
     body: JSON.stringify({
       amount: amount.toFixed(2),        // total client a payer (produits + livraison + part client frais Saspay connue)
@@ -166,7 +263,7 @@ Deno.serve(async (req) => {
       customer_phone,
       return_url,
       metadata: {
-        reference, order_type, app: "coligo", merchant_space,
+        reference: effectiveReference, order_type, app: "coligo", merchant_space,
         product_amount_xof: breakdown.product_amount_xof,
         delivery_fee_xof: breakdown.delivery_fee_xof,
         coligo_commission_amount_xof: breakdown.coligo_commission_amount_xof,
@@ -183,8 +280,8 @@ Deno.serve(async (req) => {
       status: "failed",
       failed_at: new Date().toISOString(),
       metadata: { order_type, source: "coligo-web", saspay_error: payload },
-    }).eq("reference", reference);
-    return json({ success: false, error: payload?.error?.message || "SasPay: initialisation échouée.", detail: payload }, 502);
+    }).eq("reference", effectiveReference);
+    return json({ success: false, error: payload?.error?.message || "SasPay: initialisation �chou�e.", detail: payload }, 502);
   }
 
   const d = payload.data || {};
@@ -195,13 +292,13 @@ Deno.serve(async (req) => {
     saspay_checkout_url: d.checkout_url || null,
     saspay_status: d.status || "PENDING",
     metadata: { order_type, source: "coligo-web", saspay_checkout: d },
-  }).eq("reference", reference);
+  }).eq("reference", effectiveReference);
 
   // IMPORTANT: ne jamais marquer "paye" ici. Le client doit etre redirige puis verifie cote serveur.
   return json({
     success: true,
     data: {
-      reference,
+      reference: effectiveReference,
       status: "initiated",
       checkout_url: d.checkout_url,
       checkout_id: d.id,

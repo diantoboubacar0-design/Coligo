@@ -1,0 +1,69 @@
+﻿<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inscription - ColiGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/styles.css">
+</head><body class="admin-body"><div class="admin-main" style="max-width:860px;margin:40px auto;padding:0 16px">
+  <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Créer un compte</h1><p>Inscription réelle via Supabase Auth. Les rôles professionnels nécessitent vérification et approbation admin.</p></div></div>
+    <form id="signup-form" class="commission-box" novalidate>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <label class="field"><span>Nom complet</span><div class="input-affix"><input id="full_name" required></div></label>
+        <label class="field"><span>Téléphone</span><div class="input-affix"><input id="phone" placeholder="+226..." ></div></label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+        <label class="field"><span>E-mail</span><div class="input-affix"><input id="email" type="email" autocomplete="email" required></div></label>
+        <label class="field"><span>Mot de passe</span><div class="input-affix"><input id="password" type="password" autocomplete="new-password" minlength="8" required></div></label>
+      </div>
+      <label class="field" style="margin-top:12px"><span>Type de compte demandé</span><div class="input-affix"><select id="role">
+        <option value="client">Client</option>
+        <option value="livreur">Livreur (validation admin requise)</option>
+        <option value="commerce:boutique">Boutique (validation admin requise)</option>
+        <option value="commerce:restaurant">Restaurant (validation admin requise)</option>
+        <option value="entreprise">Entreprise (validation admin requise)</option>
+      </select></div></label>
+      <p class="muted" style="margin-top:10px;font-size:12px">Après inscription, vérifiez votre e-mail. Les rôles livreur/commerce/entreprise seront demandés et restent en attente d’approbation administrateur.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button class="btn btn-primary btn-sm" id="signup-btn" type="submit">Créer mon compte</button>
+        <a class="btn btn-outline btn-sm" href="../connexion/">J’ai déjà un compte</a>
+      </div>
+      <p id="msg" class="muted" style="margin-top:12px" role="status"></p>
+    </form>
+  </div>
+</div>
+<script src="../assets/config.js"></script>
+<script type="module">
+import { supabase, q, setMsg } from '../assets/supabase-client.js';
+const form=q('signup-form'), msg=q('msg'), btn=q('signup-btn');
+function parseRoleSelection(raw){
+  const v = String(raw||'');
+  if(v.startsWith('commerce:')){
+    const kind = v.split(':')[1];
+    return { role: 'commerce', establishment_kind: (kind === 'restaurant' ? 'restaurant' : 'boutique') };
+  }
+  if(v === 'commerce') return { role: 'commerce', establishment_kind: null };
+  return { role: v, establishment_kind: null };
+}
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault(); btn.disabled=true; setMsg(msg,'Création du compte...','info');
+  const email=q('email').value.trim(); const password=q('password').value;
+  const full_name=q('full_name').value.trim(); const phone=q('phone').value.trim();
+  const sel = parseRoleSelection(q('role').value);
+  const role = sel.role;
+  const establishment_kind = sel.establishment_kind;
+  const redirectTo = new URL('../connexion/?verified=1', location.href).toString();
+  const { data, error } = await supabase.auth.signUp({ email, password, options:{ emailRedirectTo: redirectTo, data:{ full_name, phone_contact: phone || null, requested_role: role, requested_establishment_kind: establishment_kind } } });
+  if(error){ setMsg(msg,error.message||'Inscription impossible.','err'); btn.disabled=false; return; }
+  const user = data?.user;
+  if(user){
+    await supabase.from('profiles').update({ display_name: full_name }).eq('id', user.id);
+    if(role !== 'client'){
+      // Demande de rôle: acceptée côté serveur uniquement après confirmation e-mail + règles (pas de SMS).
+      const { error: reqErr } = await supabase.rpc('request_role', { p_role: role });
+      if(reqErr){ /* non bloquant: la demande sera retentée après vérification */ }
+    }
+  }
+  setMsg(msg,'Compte créé. Vérifiez votre e-mail pour activer la connexion. Les rôles professionnels restent soumis à validation admin.','ok');
+  form.reset(); btn.disabled=false;
+});
+</script></body></html>
