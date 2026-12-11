@@ -145,14 +145,15 @@ Deno.serve(async (req) => {
     if (reqErr) return json({ success: false, error: "Lecture de l’expédition impossible." }, 500);
     if (!req || req.request_type !== "enterprise" || req.client_user_id !== caller.id) return json({ success: false, error: "Expédition introuvable." }, 404);
     if (req.status !== "locked" || req.fee_locked !== true || !req.assigned_driver_user_id || Number(req.accepted_fee_xof || 0) <= 0) return json({ success: false, error: "Accord livreur non verrouillé ou montant invalide." }, 409);
-    const [{ data: companyRole, error: companyRoleErr }, { data: driverProfile, error: driverProfileErr }, { data: companyProfile, error: companyProfileErr }] = await Promise.all([
+    const [{ data: companyRole, error: companyRoleErr }, { data: driverRole, error: driverRoleErr }, { data: driverProfile, error: driverProfileErr }, { data: companyProfile, error: companyProfileErr }] = await Promise.all([
       supabase.from("user_roles").select("user_id").eq("user_id", caller.id).eq("role", "entreprise").eq("status", "approved").maybeSingle(),
+      supabase.from("user_roles").select("user_id").eq("user_id", req.assigned_driver_user_id).eq("role", "livreur").eq("status", "approved").maybeSingle(),
       supabase.from("driver_profiles").select("user_id,driver_type,company_user_id,status").eq("user_id", req.assigned_driver_user_id).maybeSingle(),
       supabase.from("profiles").select("suspended_at").eq("id", caller.id).maybeSingle(),
     ]);
-    if (companyRoleErr || driverProfileErr || companyProfileErr) return json({ success: false, error: "Vérification des autorisations d’expédition impossible." }, 500);
+    if (companyRoleErr || driverRoleErr || driverProfileErr || companyProfileErr) return json({ success: false, error: "Vérification des autorisations d’expédition impossible." }, 500);
     if (!companyRole || companyProfile?.suspended_at) return json({ success: false, error: "Compte Entreprise non autorisé." }, 403);
-    if (!driverProfile || driverProfile.status !== "approved" || driverProfile.driver_type !== "enterprise" || driverProfile.company_user_id !== caller.id) return json({ success: false, error: "Le livreur rattaché n’est plus approuvé pour cette entreprise." }, 409);
+    if (!driverRole || !driverProfile || driverProfile.status !== "approved" || driverProfile.driver_type !== "enterprise" || driverProfile.company_user_id !== caller.id) return json({ success: false, error: "Le livreur rattaché n’est plus approuvé pour cette entreprise." }, 409);
     const { data: driverProfileState, error: driverProfileStateErr } = await supabase.from("profiles").select("suspended_at").eq("id", req.assigned_driver_user_id).maybeSingle();
     if (driverProfileStateErr) return json({ success: false, error: "Vérification du livreur impossible." }, 500);
     if (!driverProfileState || driverProfileState.suspended_at) return json({ success: false, error: "Le livreur rattaché est suspendu ou indisponible." }, 409);
