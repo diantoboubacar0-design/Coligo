@@ -10,7 +10,7 @@
 <div class="admin-app">
   <aside class="sidebar">
     <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
-    <div class="side-group"><p class="side-label">Espace</p><a class="side-link active" href="#">Missions</a>
+    <div class="side-group"><p class="side-label">Espace</p><a class="side-link active" href="#">Missions</a><a class="side-link" href="#retraits">Retraits</a>
 <a class="side-link" href="../compte/">Mon compte</a></div>
     <div class="side-foot">
       <div class="admin-id"><span class="admin-avatar">C</span><div><strong>ColiGo</strong><span>Compte livreur</span></div></div>
@@ -38,7 +38,11 @@
   <p id="progress-msg" class="muted" role="status"></p>
   <div id="active-missions-box" class="muted">Chargement des missions actives...</div>
 </section>
-<section class="panel" style="margin-top:22px" id="notifications-driver">
+<section class="panel" style="margin-top:22px" id="retraits">
+<div class="panel-h"><div><h2>Mes gains et retraits</h2><p>Les gains sont crédités après livraison terminée et paiement client vérifié. Commission ColiGo déduite selon la configuration en vigueur.</p></div><button class="btn btn-outline btn-sm" id="driver-wallet-refresh" type="button">Rafraîchir</button></div>
+<div class="kpi-grid" style="margin-top:12px"><div class="kpi-card"><div class="kpi-label">Solde disponible</div><div class="kpi-value" id="driver-wallet-available">0 FCFA</div></div><div class="kpi-card"><div class="kpi-label">En attente de retrait</div><div class="kpi-value" id="driver-wallet-reserved">0 FCFA</div></div><div class="kpi-card"><div class="kpi-label">Total gagné net</div><div class="kpi-value" id="driver-wallet-earned">0 FCFA</div></div></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:18px 0"><label class="field" style="min-width:220px;max-width:320px;flex:1"><span>Montant à retirer (FCFA)</span><input id="driver-withdrawal-amount" type="number" min="1" step="1" placeholder="Ex. 5000"></label><button class="btn btn-primary" id="driver-withdrawal-submit" type="button">Demander un retrait</button></div>
+<p id="driver-wallet-msg" class="muted" role="status"></p><h3 style="margin-top:18px">Mes demandes de retrait</h3><div id="driver-withdrawals-list" class="muted">Chargement...</div><h3 style="margin-top:18px">Historique des gains</h3><div id="driver-wallet-history" class="muted">Chargement...</div></section><section class="panel" style="margin-top:22px" id="notifications-driver">
   <div class="panel-h"><div><h2>Notifications</h2><p>Alertes liées à vos missions.</p></div><button class="btn btn-outline btn-sm" id="driver-notifications-refresh" type="button">Rafraîchir</button></div>
   <div id="driver-notifications-box" class="muted">Chargement...</div>
 </section>
@@ -276,11 +280,31 @@ async function verifyMissionProof(missionId,photoRequired){
     await loadMissionProgress();
     await loadMissions();
     await loadDriverNotifications();
+await loadDriverWallet();
   }catch(e){
     if(photoPath) await supabase.storage.from('delivery-proofs').remove([photoPath]);
     setMsg(e.message||String(e),'err');
     if(btn)btn.disabled=false;
   }
+}
+async function loadDriverWallet(){
+ const msg=q('driver-wallet-msg');const {data:{user}}=await supabase.auth.getUser();if(!user){msg.textContent='Session expirée.';return;}
+ const [{data:wallet,error:we},{data:tx,error:te},{data:withdrawals,error:xe}]=await Promise.all([
+  supabase.from('driver_wallets').select('id,available_xof,reserved_xof').eq('owner_user_id',user.id).maybeSingle(),
+  supabase.from('driver_wallet_transactions').select('id,transaction_type,amount_xof,gross_delivery_fee_xof,commission_xof,created_at,mission_id').eq('driver_user_id',user.id).order('created_at',{ascending:false}).limit(30),
+  supabase.from('driver_withdrawal_requests').select('id,amount_xof,status,requested_at,review_reason,payout_reference,paid_at').eq('driver_user_id',user.id).order('requested_at',{ascending:false}).limit(30)]);
+ if(we||te||xe){msg.textContent='Erreur de chargement : '+(we||te||xe).message;return;}
+ const available=Number(wallet?.available_xof||0),reserved=Number(wallet?.reserved_xof||0),earned=(tx||[]).filter(t=>t.transaction_type==='earning').reduce((s,t)=>s+Number(t.amount_xof||0),0);
+ q('driver-wallet-available').textContent=money(available);q('driver-wallet-reserved').textContent=money(reserved);q('driver-wallet-earned').textContent=money(earned);
+ q('driver-withdrawals-list').innerHTML=withdrawals?.length?withdrawals.map(w=>`<div style="border-bottom:1px solid #e5e7eb;padding:10px 0;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap"><div><strong>${money(w.amount_xof)}</strong><div class="cell-sub">${fmtDate(w.requested_at)}</div>${w.review_reason?`<div class="cell-sub">Motif : ${esc(w.review_reason)}</div>`:''}${w.payout_reference?`<div class="cell-sub">Référence : ${esc(w.payout_reference)}</div>`:''}</div><span class="pill ${w.status==='paid'?'ok':(w.status==='rejected'?'bad':'warn')}">${esc(w.status)}</span></div>`).join(''):'Aucune demande de retrait.';
+ q('driver-wallet-history').innerHTML=tx?.length?tx.map(t=>`<div style="border-bottom:1px solid #e5e7eb;padding:8px 0;display:flex;justify-content:space-between;gap:10px"><div><strong>${t.transaction_type==='earning'?'Gain livraison':(t.transaction_type==='withdrawal_requested'?'Demande de retrait':(t.transaction_type==='withdrawal_rejected'?'Retrait refusé':'Retrait payé'))}</strong><div class="cell-sub">${fmtDate(t.created_at)}${t.gross_delivery_fee_xof!=null?` · Frais livraison : ${money(t.gross_delivery_fee_xof)} · Commission : ${money(t.commission_xof)}`:''}</div></div><strong>${Number(t.amount_xof)>0?'+':''}${money(t.amount_xof)}</strong></div>`).join(''):'Aucun gain enregistré pour le moment.';msg.textContent='';
+}
+async function requestDriverWithdrawal(){
+ const amount=Number(q('driver-withdrawal-amount').value),msg=q('driver-wallet-msg');if(!Number.isSafeInteger(amount)||amount<=0){msg.textContent='Saisissez un montant entier supérieur à zéro.';return;}
+ if(!confirm('Confirmer la demande de retrait de '+money(amount)+' ? Elle sera envoyée à l’administrateur pour approbation.'))return;
+ const btn=q('driver-withdrawal-submit');btn.disabled=true;msg.textContent='Envoi de la demande...';
+ try{const {error}=await supabase.rpc('request_driver_withdrawal',{p_amount_xof:amount});if(error)throw error;q('driver-withdrawal-amount').value='';msg.textContent='Demande envoyée. Le montant est réservé en attendant la décision de l’administrateur.';await loadDriverWallet();}
+ catch(e){msg.textContent=e.message||String(e);}finally{btn.disabled=false;}
 }
 async function loadDriverNotifications(){
   const box=q('driver-notifications-box');
@@ -300,6 +324,8 @@ async function loadDriverNotifications(){
 q('btn-refresh').onclick = ()=>loadMissions();
 q('progress-refresh').onclick = ()=>loadMissionProgress();
 q('driver-notifications-refresh').onclick = ()=>loadDriverNotifications();
+q('driver-wallet-refresh').onclick = ()=>loadDriverWallet();
+q('driver-withdrawal-submit').onclick = ()=>requestDriverWithdrawal();
 await loadMissions();
 await loadMissionProgress();
 await loadDriverNotifications();

@@ -236,6 +236,20 @@ async function markWithdrawalPayout(id, status){
   await Promise.all([loadWithdrawals(), loadAudit(), loadOverview()]);
 }
 
+async function loadDriverWithdrawals(){
+ const box=q('driver-withdrawals-body');if(!box)return;const {data,error}=await supabase.from('driver_withdrawal_requests').select('id,driver_user_id,amount_xof,status,requested_at,review_reason,payout_reference').order('requested_at',{ascending:false}).limit(100);
+ if(error){box.innerHTML=`<tr><td colspan="5">Erreur : ${esc(error.message)}</td></tr>`;return;}if(!data?.length){box.innerHTML='<tr class="empty-row"><td colspan="5">Aucune demande de retrait livreur.</td></tr>';return;}
+ box.innerHTML=data.map(w=>{let actions=`<span class="muted">${esc(w.review_reason||'-')}</span>`;if(w.status==='pending_authorization')actions=`<button class="btn-xs ok" data-dw-approve="${esc(w.id)}">Approuver</button><button class="btn-xs ghost" data-dw-reject="${esc(w.id)}">Refuser</button>`;else if(w.status==='approved')actions=`<button class="btn-xs ok" data-dw-paid="${esc(w.id)}">Confirmer le paiement effectué</button>`;return `<tr><td><div class="cell-main">${esc(w.id.slice(0,8))}</div><div class="cell-sub">${esc(w.driver_user_id)}</div></td><td><strong>${Number(w.amount_xof).toLocaleString('fr-FR')} XOF</strong></td><td>${pill(w.status)}${w.payout_reference?`<div class="cell-sub">Réf. ${esc(w.payout_reference)}</div>`:''}</td><td>${esc(fmtDate(w.requested_at))}</td><td class="actions">${actions}</td></tr>`;}).join('');
+ box.querySelectorAll('[data-dw-approve]').forEach(b=>b.addEventListener('click',()=>reviewDriverWithdrawal(b.dataset.dwApprove,'approved')));box.querySelectorAll('[data-dw-reject]').forEach(b=>b.addEventListener('click',()=>reviewDriverWithdrawal(b.dataset.dwReject,'rejected')));box.querySelectorAll('[data-dw-paid]').forEach(b=>b.addEventListener('click',()=>markDriverWithdrawalPaid(b.dataset.dwPaid)));
+}
+async function reviewDriverWithdrawal(id,decision){
+ const reason=decision==='rejected'?prompt('Motif obligatoire du refus :',''):prompt('Note d’approbation (facultatif) :','Approuvé par administration');if(decision==='rejected'&&(!reason||!reason.trim()))return;
+ const {error}=await supabase.rpc('admin_review_driver_withdrawal',{p_withdrawal_id:id,p_decision:decision,p_reason:reason&&reason.trim()?reason.trim():null});if(error){alert('Erreur : '+error.message);return;}await Promise.all([loadDriverWithdrawals(),loadAudit(),loadOverview()]);
+}
+async function markDriverWithdrawalPaid(id){
+ const ref=prompt('Après avoir effectué le transfert manuellement, saisir sa référence :','');if(!ref||!ref.trim())return;
+ const {error}=await supabase.rpc('admin_mark_driver_withdrawal_paid',{p_withdrawal_id:id,p_payout_reference:ref.trim()});if(error){alert('Erreur : '+error.message);return;}await Promise.all([loadDriverWithdrawals(),loadAudit(),loadOverview()]);
+}
 async function loadAudit(){
   const box = q('audit-list'); if(!box) return;
   const { data, error } = await supabase.from('audit_logs').select('at,action,entity_type,entity_id,reason,actor_id').order('at',{ascending:false}).limit(30);
@@ -287,7 +301,7 @@ function bindFinance(){
 }
 
 async function refreshAll(){
-  await Promise.all([loadOverview(), loadRoleRequests(), loadUsers(), loadEstablishments(), loadDrivers(), loadWithdrawals(), loadAudit()]);
+  await Promise.all([loadOverview(), loadRoleRequests(), loadUsers(), loadEstablishments(), loadDrivers(), loadWithdrawals(), loadDriverWithdrawals(), loadAudit()]);
 }
 
 async function main(){
