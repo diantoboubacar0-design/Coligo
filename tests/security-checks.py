@@ -50,6 +50,11 @@ if not re.search(r"delivery_verify_recipient_proof[\s\S]*?v_mission\.status\s*<>
 if not re.search(r'delivery_verify_recipient_proof[\s\S]*?v_mission\.photo_required', all_sql, re.I):
     errors.append('proof verification must enforce conditional photo requirement')
 
+if not re.search(r"delivery_record_position[\s\S]*?v_mission\.driver_type\s*<>\s*'private'", all_sql, re.I):
+    errors.append('GPS recording must reject public couriers')
+if not re.search(r"delivery_advance_mission[\s\S]*?v_mission\.driver_type\s*=\s*'private'[\s\S]*?fresh_gps_position_required", all_sql, re.I):
+    errors.append('private courier mission steps must require a fresh GPS position')
+
 # Proof RPCs must be callable by authenticated users only (never PUBLIC/anon).
 proof_sql = read('supabase/migrations/20261211133000_delivery_recipient_proof.sql')
 for signature, label in [
