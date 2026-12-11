@@ -27,6 +27,7 @@ need('client/index.html', r"delivery_accept_offer", 'client: delivery accept RPC
 need('client/index.html', r"delivery_cancel_request", 'client: delivery cancel/refuse RPC must be wired')
 need('client/index.html', r"delivery_fee_locked", 'client: payment must be gated on locked delivery fee')
 need('client/index.html', r"delivery_get_mission_proof|createSignedUrl", 'client: verified delivery photo proof must be viewable by the client')
+need('client/index.html', r"nego-photo-required|p_photo_requested", 'client: optional private courier photo request must be selectable')
 forbid('client/index.html', r"from\('orders'\)\.insert", 'client: must not insert orders directly')
 forbid('client/index.html', r"from\('order_items'\)\.insert", 'client: must not insert order_items directly')
 forbid('client/index.html', r"\.update\(\{[^}]*status", 'client: must not update order status directly')
