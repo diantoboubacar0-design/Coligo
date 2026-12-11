@@ -1,57 +1,145 @@
-<!doctype html><html lang="fr"><head>
+<!doctype html>
+<html lang="fr">
+<head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Exp?ditions centralis?es - ColiGo</title>
+<title>Espace Entreprise - ColiGo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/styles.css">
-<link rel="stylesheet" href="../assets/admin.css">
-
+<link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="../assets/admin.css">
+<style>
+.enterprise-form{display:grid;gap:12px}.enterprise-form .field{display:grid;gap:6px}.enterprise-form input,.enterprise-form textarea{width:100%;min-height:44px;padding:11px 12px;border:1px solid var(--line,#d7dce5);border-radius:12px;font:inherit;background:var(--surface,#fff)}.enterprise-form textarea{min-height:76px;resize:vertical}.enterprise-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.enterprise-actions button{cursor:pointer}.enterprise-table{width:100%;border-collapse:collapse}.enterprise-table th,.enterprise-table td{padding:10px 8px;border-bottom:1px solid var(--line,#e5e7eb);text-align:left;vertical-align:top;font-size:13px}.enterprise-empty{padding:20px;color:var(--muted,#64748b)}.enterprise-note{font-size:12px;color:var(--muted,#64748b);line-height:1.5}.enterprise-status{display:inline-block;padding:4px 8px;border-radius:999px;background:#eef2f7;font-size:11px;font-weight:700}.enterprise-status.ok{background:#dcfce7;color:#166534}.enterprise-status.warn{background:#fef3c7;color:#92400e}
+</style>
 </head>
 <body class="admin-body">
 <div class="admin-app">
-  <aside class="sidebar">
-    <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
-    <div class="side-group"><p class="side-label">Espace</p><a class="side-link active" href="#">Tableau de bord</a>
-<a class="side-link" href="#">Exp?ditions</a>
-<a class="side-link" href="#">Nouvelle exp?dition</a>
-<a class="side-link" href="#">Destinataires</a>
-<a class="side-link" href="#">Preuves / historique</a>
-<a class="side-link" href="#">S?curit?</a>
-</div>
-    <div class="side-foot">
-      <div class="admin-id"><span class="admin-avatar">C</span><div><strong>ColiGo</strong><span>Statut r?el selon compte</span></div></div>
-      <a class="side-back" href="../compte/">Mon compte</a><a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a>
-    </div>
-  </aside>
-  <div class="admin-main">
-    <header class="admin-top"><div><p class="eyebrow">Espace entreprise</p><h1>Exp?ditions centralis?es</h1><p class="muted" style="margin-top:6px">Gestion des exp?ditions, destinataires, offres/accords et preuves. Aucun compte employ?.</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
-
-<section class="kpi-grid">
-  <div class="kpi-card"><div class="kpi-label">Exp?ditions</div><div class="kpi-value">-</div><div class="kpi-sub">Centralis?es</div></div>
-  <div class="kpi-card"><div class="kpi-label">En cours</div><div class="kpi-value">-</div><div class="kpi-sub">Statut r?el</div></div>
-  <div class="kpi-card"><div class="kpi-label">Destinataires</div><div class="kpi-value">-</div><div class="kpi-sub">Carnet</div></div>
-  <div class="kpi-card"><div class="kpi-label">Preuves</div><div class="kpi-value">-</div><div class="kpi-sub">Horodat?es</div></div>
+<aside class="sidebar">
+<a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+<div class="side-group"><p class="side-label">Espace entreprise</p><a class="side-link active" href="#dashboard">Tableau de bord</a><a class="side-link" href="#new-shipment">Nouvelle expédition</a><a class="side-link" href="#shipments">Expéditions / historique</a></div>
+<div class="side-foot"><div class="admin-id"><span class="admin-avatar">E</span><div><strong id="enterprise-name">Entreprise</strong><span>Compte entreprise</span></div></div><a class="side-back" href="../compte/">Mon compte</a><a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a></div>
+</aside>
+<div class="admin-main">
+<header class="admin-top"><div><p class="eyebrow">Espace entreprise</p><h1 id="welcome-title">Vos expéditions</h1><p class="muted" style="margin-top:6px">Créez une expédition, négociez le prix avec votre livreur rattaché, puis payez avant le démarrage de la mission.</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>Compte approuvé</span></div></header>
+<section class="kpi-grid" id="dashboard">
+<div class="kpi-card"><div class="kpi-label">Expéditions</div><div class="kpi-value" id="kpi-total">0</div><div class="kpi-sub">Vos demandes</div></div>
+<div class="kpi-card"><div class="kpi-label">À régler</div><div class="kpi-value" id="kpi-pay">0</div><div class="kpi-sub">Accord conclu</div></div>
+<div class="kpi-card"><div class="kpi-label">En cours</div><div class="kpi-value" id="kpi-active">0</div><div class="kpi-sub">Missions confirmées</div></div>
+<div class="kpi-card"><div class="kpi-label">Terminées</div><div class="kpi-value" id="kpi-done">0</div><div class="kpi-sub">Preuve de livraison</div></div>
 </section>
-<section class="panel-grid">
-  <div class="panel"><div class="panel-h"><div><h2>Nouvelle exp?dition</h2><p>Compte entreprise unique (aucun compte employ?, pas de multi-agence).</p></div></div>
-    <label class="field"><span>Destinataire</span><input placeholder="[Carnet / nouveau]" disabled></label>
-    <label class="field" style="margin-top:10px"><span>Proposition livraison (FCFA)</span><input placeholder="[Montant] ? n?gociable" disabled></label>
-    <button class="btn btn-primary" style="margin-top:12px" disabled>Cr?er l'exp?dition (? connecter)</button>
-  </div>
-  <div class="panel"><div class="panel-h"><div><h2>Carnet de destinataires</h2><p>Donn?es r?elles entreprise.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucun destinataire. (? connecter)</p></div></div>
+<section class="panel-grid" id="new-shipment">
+<div class="panel"><div class="panel-h"><div><h2>Nouvelle expédition</h2><p>Le prix proposé peut être accepté ou faire l’objet d’une contre-proposition.</p></div></div>
+<form class="enterprise-form" id="shipment-form">
+<label class="field"><span>Adresse de récupération</span><input id="pickup-address" required maxlength="500" placeholder="Lieu de départ"></label>
+<label class="field"><span>Adresse du destinataire</span><input id="dropoff-address" required maxlength="500" placeholder="Lieu de livraison"></label>
+<label class="field"><span>Votre proposition de livraison (FCFA)</span><input id="proposed-fee" type="number" min="1" step="1" required placeholder="Ex. 1500"></label>
+<label style="display:flex;gap:9px;align-items:center"><input id="photo-requested" type="checkbox"> Demander une photo de preuve en plus du code destinataire</label>
+<button class="btn btn-primary" type="submit" id="create-shipment">Créer l’expédition</button>
+<p class="enterprise-note">Aucun tarif fixe n’est imposé. Le prix final est celui accepté par les deux parties. Le paiement SasPay sera demandé après l’accord.</p>
+</form><div id="create-message" class="pay-msg" aria-live="polite"></div></div>
+<div class="panel"><div class="panel-h"><div><h2>Fonctionnement</h2><p>Une expédition d’entreprise est réservée à un livreur rattaché à votre entreprise.</p></div></div>
+<ol class="enterprise-note" style="padding-left:20px;line-height:1.9"><li>Vous indiquez le départ, l’arrivée et votre prix.</li><li>Votre livreur approuvé accepte ou propose un autre prix.</li><li>Vous confirmez l’accord puis réglez via SasPay.</li><li>La mission démarre uniquement après confirmation serveur du paiement.</li><li>Le livreur remet le colis avec le code destinataire et, si demandé, une photo.</li></ol>
+<p class="enterprise-note">Aucun compte employé ou multi-agence n’est créé. Le compte Entreprise est l’unique propriétaire des expéditions.</p></div>
 </section>
-<section class="panel" style="margin-top:22px"><div class="panel-h"><div><h2>Exp?ditions / historique</h2><p>Offres, accords, preuves, historique.</p></div></div>
-  <div class="empty-state" style="text-align:left"><p>Aucune exp?dition r?elle.</p></div>
-</section>
-
-    <footer class="admin-footer"><span>ColiGo ? d?monstration visuelle. Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement ? Saspay sandbox pr?par?</span></footer>
-  </div>
-</div>
-
+<section class="panel" id="shipments" style="margin-top:22px"><div class="panel-h"><div><h2>Expéditions / historique</h2><p>État réel des offres, paiements, missions et preuves.</p></div><button class="btn btn-outline btn-sm" id="refresh-shipments" type="button">Actualiser</button></div><div id="shipments-box" class="enterprise-empty">Chargement des expéditions…</div></section>
+<footer class="admin-footer"><span>ColiGo — espace Entreprise</span><span>Paiement SasPay XOF vérifié avant mission • commission sur livraison uniquement</span></footer>
+</div></div>
 <script src="../assets/config.js"></script>
 <script type="module">
+import { supabase } from '../assets/supabase-client.js';
 import { guardPage, bindLogout } from '../assets/guard.js';
-const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['entreprise','admin'], requireApprovedRole: true });
-if(g) bindLogout('#logout-btn');
+const g = await guardPage({loginPath:'../connexion/',rolesAllowed:['entreprise'],requireApprovedRole:true});
+if (!g) throw new Error('Accès refusé');
+bindLogout('#logout-btn');
+const $ = (id)=>document.getElementById(id);
+const money = (v)=>new Intl.NumberFormat('fr-FR').format(Number(v||0))+' FCFA';
+const esc = (v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const labels = {proposed:'En attente d’un livreur',countered:'Contre-proposition reçue',locked:'Accord conclu — paiement requis',cancelled:'Annulée',expired:'Expirée'};
+const {user,profile}=g;
+$('enterprise-name').textContent=profile?.display_name||user.email||'Entreprise';
+$('welcome-title').textContent='Bonjour '+(profile?.display_name||'');
+function msg(el,text,kind=''){el.textContent=text;el.className='pay-msg '+kind;}
+async function loadShipments(){
+  $('shipments-box').textContent='Chargement…';
+  const {data:requests,error}=await supabase.from('delivery_requests')
+    .select('id,status,request_type,pickup_address,dropoff_address,proposed_fee_xof,current_offer_xof,current_offer_by,accepted_fee_xof,fee_locked,assigned_driver_user_id,payment_reference,photo_requested,created_at')
+    .eq('client_user_id',user.id).eq('request_type','enterprise').order('created_at',{ascending:false}).limit(50);
+  if(error){$('shipments-box').textContent='Impossible de charger les expéditions : '+error.message;return;}
+  const ids=(requests||[]).map(x=>x.id);
+  let missions=[];
+  if(ids.length){const r=await supabase.from('delivery_missions').select('id,request_id,status,photo_required,completed_at').in('request_id',ids);if(r.error){$('shipments-box').textContent='Impossible de charger les missions : '+r.error.message;return;}missions=r.data||[];}
+  const byRequest=new Map(missions.map(m=>[m.request_id,m]));
+  const paidRefs=(requests||[]).map(x=>x.payment_reference).filter(Boolean);
+  let payments=[];
+  if(paidRefs.length){const p=await supabase.from('coligo_payment_orders').select('reference,status,paid_at').in('reference',paidRefs);if(!p.error)payments=p.data||[];}
+  const byRef=new Map(payments.map(p=>[p.reference,p]));
+  const list=requests||[];
+  $('kpi-total').textContent=list.length;
+  $('kpi-pay').textContent=list.filter(r=>r.fee_locked&&!byRequest.has(r.id)&&byRef.get(r.payment_reference)?.status!=='paid').length;
+  $('kpi-active').textContent=list.filter(r=>['assigned','pickup_started','picked_up','in_transit'].includes(byRequest.get(r.id)?.status)).length;
+  $('kpi-done').textContent=list.filter(r=>byRequest.get(r.id)?.status==='completed').length;
+  if(!list.length){$('shipments-box').innerHTML='<p class="enterprise-empty">Aucune expédition pour le moment. Créez votre première demande ci-dessus.</p>';return;}
+  $('shipments-box').innerHTML='<div style="overflow-x:auto"><table class="enterprise-table"><thead><tr><th>Trajet</th><th>Offre / prix</th><th>État</th><th>Livreur / mission</th><th>Action</th></tr></thead><tbody>'+list.map(r=>{
+    const m=byRequest.get(r.id), pay=byRef.get(r.payment_reference);
+    const state=m?.status==='completed'?'Livraison terminée':m?'Mission en cours':r.fee_locked?'Accord conclu — paiement requis':(labels[r.status]||r.status);
+    const badge=m?.status==='completed'?'ok':r.fee_locked?'warn':'';
+    let action='';
+    if(r.status==='countered'&&r.current_offer_by==='driver'&&!r.fee_locked) action='<button class="btn btn-primary btn-sm" data-accept="'+r.id+'">Accepter '+money(r.current_offer_xof)+'</button>';
+    else if(r.fee_locked&&!m&&pay?.status!=='paid') action='<button class="btn btn-primary btn-sm" data-pay="'+r.id+'">Payer via SasPay</button>';
+    else if(pay?.status==='initiated'||pay?.status==='pending') action='<button class="btn btn-outline btn-sm" data-verify="'+esc(r.payment_reference||'')+'">Vérifier le paiement</button>';
+    else if(m) action='<span class="enterprise-note">Suivi dans l’espace livreur</span>';
+    const amount=r.fee_locked?r.accepted_fee_xof:r.current_offer_xof;
+    return '<tr><td><strong>'+esc(r.pickup_address||'Départ non indiqué')+'</strong><br>↓<br>'+esc(r.dropoff_address||'Arrivée non indiquée')+'<br><small>'+new Date(r.created_at).toLocaleString('fr-FR')+'</small></td><td>'+money(amount)+'<br><small>'+ (r.current_offer_by==='driver'&&!r.fee_locked?'Proposition du livreur':'Proposition entreprise')+'</small></td><td><span class="enterprise-status '+badge+'">'+esc(state)+'</span>'+(pay?.status==='paid'?'<br><small>Paiement confirmé</small>':'')+'</td><td>'+(r.assigned_driver_user_id?'Livreur rattaché':'En attente')+(m?'<br><small>'+esc(m.status)+'</small>':'')+(r.photo_requested?'<br><small>Photo demandée</small>':'')+'</td><td>'+action+'</td></tr>';
+  }).join('')+'</tbody></table></div>';
+  $('shipments-box').querySelectorAll('[data-accept]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await supabase.rpc('delivery_accept_offer',{p_request_id:b.dataset.accept});if(error)alert('Accord impossible : '+error.message);await loadShipments();});
+  $('shipments-box').querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>startPayment(b.dataset.pay,b));
+  $('shipments-box').querySelectorAll('[data-verify]').forEach(b=>b.onclick=()=>verifyPayment(b.dataset.verify,b));
+}
+async function startPayment(requestId,button){
+  button.disabled=true;
+  try{
+    const {data:{session}}=await supabase.auth.getSession();
+    if(!session?.access_token)throw new Error('Session expirée. Reconnectez-vous.');
+    const response=await fetch((window.COLIGO_CONFIG?.SUPABASE_URL||'')+'/functions/v1/saspay-init',{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':window.COLIGO_CONFIG?.SUPABASE_ANON_KEY||''},
+      body:JSON.stringify({enterprise_request_id:requestId,description:'Expédition ColiGo entreprise'})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||!result.success)throw new Error(result.error||'Initialisation SasPay impossible.');
+    if(!result.data?.checkout_url)throw new Error('Lien SasPay absent.');
+    window.open(result.data.checkout_url,'_blank','noopener');
+    alert('Session SasPay créée. Revenez ici après le paiement puis cliquez sur « Vérifier le paiement ».');
+    await loadShipments();
+  }catch(e){alert(e.message||String(e));button.disabled=false;}
+}
+async function verifyPayment(reference,button){
+  button.disabled=true;
+  try{
+    const {data:{session}}=await supabase.auth.getSession();
+    const response=await fetch((window.COLIGO_CONFIG?.SUPABASE_URL||'')+'/functions/v1/saspay-verify?reference='+encodeURIComponent(reference),{
+      method:'GET',headers:{'Authorization':'Bearer '+session.access_token,'apikey':window.COLIGO_CONFIG?.SUPABASE_ANON_KEY||''}
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||!result.success)throw new Error(result.error||'Vérification impossible.');
+    alert(result.data?.status==='paid'?'Paiement confirmé. La mission est maintenant créée.':'Paiement non confirmé : '+(result.data?.status||'en attente'));
+    await loadShipments();
+  }catch(e){alert(e.message||String(e));button.disabled=false;}
+}
+$('shipment-form').addEventListener('submit',async(e)=>{
+  e.preventDefault();const button=$('create-shipment');button.disabled=true;
+  const fee=Number($('proposed-fee').value);
+  try{
+    if(!Number.isSafeInteger(fee)||fee<=0)throw new Error('Indiquez une proposition de livraison positive en FCFA.');
+    const {data,error}=await supabase.rpc('delivery_create_request',{
+      p_order_id:null,p_proposed_fee_xof:fee,p_pickup_address:$('pickup-address').value.trim(),
+      p_dropoff_address:$('dropoff-address').value.trim(),p_assigned_driver_user_id:null,
+      p_photo_requested:$('photo-requested').checked
+    });
+    if(error)throw error;
+    msg($('create-message'),'Expédition créée. Votre livreur rattaché peut maintenant accepter ou proposer un autre prix.','ok');
+    $('shipment-form').reset();await loadShipments();
+  }catch(err){msg($('create-message'),'Création impossible : '+(err.message||String(err)),'err');}
+  finally{button.disabled=false;}
+});
+$('refresh-shipments').onclick=loadShipments;
+await loadShipments();
 </script>
 </body></html>
