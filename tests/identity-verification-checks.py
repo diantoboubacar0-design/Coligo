@@ -25,7 +25,8 @@ require("updateIdentityOptions();" in account, "Account UI: identity options are
 require("roleReq')?.addEventListener('change'" in account, "Account UI: role changes must refresh document requirements")
 
 # Exactly the confirmed documents are offered for each role.
-require("? ['selfie','identity_document','driving_license']" in account, "Driver UI must offer selfie, identity document and conditional licence")
+require("? ['selfie','identity_document','driving_license']" in account, "Driver UI may offer an optional licence alongside mandatory identity documents")
+require("Le permis de conduire est facultatif, quel que soit le véhicule utilisé." in account, "Driver UI must state that licence is optional for every vehicle")
 require("? ['selfie','identity_document']" in account, "Boutique UI must request selfie and manager identity only")
 require(": ['selfie'];" in account, "Restaurant UI must request the selfie without adding new document types")
 require("Aucun RCCM ni document d’existence n’est obligatoire." in account, "Boutique UI must explicitly say RCCM is not mandatory")
@@ -49,16 +50,16 @@ require("drop function if exists public.request_role(public.app_role);" in lates
 
 # The final admin approval function must gate on the latest submission for each required document.
 require("create or replace function public.admin_decide_role" in latest_gate, "Final role approval RPC override is missing")
-for doc in ["'selfie'", "'identity_document'", "'driving_license'"]:
+for doc in ["'selfie'", "'identity_document'"]:
     require(doc in latest_gate, f"Role approval gate is missing document type {doc}")
 require("order by d2.created_at desc limit 1" in latest_gate, "Approval must check the latest document submission, not an older approved copy")
-require("v_motorized is true" in latest_gate, "Driving licence must only be mandatory for motorized couriers")
+require("v_motorized is true" not in latest_gate and "dernier permis de conduire doit être approuvé" not in latest_gate, "Driving licence must never block courier approval")
 require("v_kind='boutique'" in latest_gate and "v_kind='restaurant'" in latest_gate, "Boutique and Restaurant must have distinct requirements")
 require("business_registration" not in latest_gate, "RCCM/business existence document must not be required for Boutique approval")
 require("private.audit(" in latest_gate, "Role approval decisions must be audit logged")
 
 # Admin precheck summarizes the latest required documents for couriers and boutiques.
-require("requested_vehicle_motorized===true" in admin and "driving_license" in admin, "Courier precheck must include licence only for motorized vehicles")
+require("driving_license" not in admin.split("const requiredFor=")[1].split("async function load")[0], "Courier precheck must not require a driving licence")
 require("requested_establishment_kind==='boutique'" in admin, "Boutique precheck must be distinct")
 require("identity-precheck-body" in admin_page, "Admin page must display the automated identity precheck")
 require("mime_type" in admin and "file_size_bytes" in admin, "Precheck must validate file MIME and size metadata")
