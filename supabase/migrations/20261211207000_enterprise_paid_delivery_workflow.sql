@@ -305,7 +305,8 @@ begin
      or new.order_gross_xof<>v_req.accepted_fee_xof
      or new.currency<>'XOF'
      or new.paid_at is null
-     or new.amount_xof<>coalesce(new.amount_paid_xof,new.amount_xof)
+     or new.amount_paid_xof is distinct from new.amount_xof
+     or new.client_total_xof is distinct from new.amount_xof
      or new.coligo_commission_base<>'delivery_fee_only' then
     raise exception 'enterprise_paid_delivery_snapshot_mismatch';
   end if;
