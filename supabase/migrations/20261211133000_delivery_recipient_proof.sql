@@ -279,10 +279,50 @@ begin
 end;
 $function$;
 
+create or replace function public.delivery_get_mission_proof(
+  p_mission_id uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_uid uuid := auth.uid();
+  v_mission public.delivery_missions%rowtype;
+  v_proof public.delivery_mission_proofs%rowtype;
+begin
+  if v_uid is null then raise exception 'not_authenticated'; end if;
+
+  select * into v_mission
+  from public.delivery_missions
+  where id = p_mission_id;
+
+  if not found then raise exception 'mission_not_found'; end if;
+  if v_mission.client_user_id <> v_uid
+     and v_mission.driver_user_id <> v_uid
+     and not private.is_admin() then
+    raise exception 'not_authorized';
+  end if;
+
+  select * into v_proof
+  from public.delivery_mission_proofs
+  where mission_id = p_mission_id;
+
+  return jsonb_build_object(
+    'ok', true,
+    'photo_path', case when v_proof.verified_at is not null then v_proof.photo_path else null end,
+    'verified_at', v_proof.verified_at,
+    'photo_attached', v_proof.verified_at is not null and v_proof.photo_path is not null
+  );
+end;
+$function$;
+
 revoke all on function public.delivery_issue_recipient_code(uuid) from public, anon;
 revoke all on function public.delivery_verify_recipient_proof(uuid,text,text) from public, anon;
+revoke all on function public.delivery_get_mission_proof(uuid) from public, anon;
 grant execute on function public.delivery_issue_recipient_code(uuid) to authenticated;
 grant execute on function public.delivery_verify_recipient_proof(uuid,text,text) to authenticated;
+grant execute on function public.delivery_get_mission_proof(uuid) to authenticated;
 
 comment on table public.delivery_mission_proofs is
   'Restricted proof ledger. Recipient code is stored only as SHA-256 hash; raw code is returned only to the client.';
