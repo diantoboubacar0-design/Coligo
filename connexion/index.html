@@ -28,8 +28,15 @@ if(params.get('reset')==='1') setMsg(msg,'Mot de passe mis à jour. Connectez-vo
 form.addEventListener('submit', async (e)=>{
   e.preventDefault(); btn.disabled=true; setMsg(msg,'Connexion en cours...','info');
   const email=q('email').value.trim(); const password=q('password').value;
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if(error){ setMsg(msg, error.message || 'Connexion impossible.', 'err'); btn.disabled=false; return; }
+  // Ne jamais conserver une ancienne session si les identifiants saisis sont invalides.
+  // Sinon une connexion échouée pourrait laisser l'ancien compte actif dans ce navigateur.
+  await supabase.auth.signOut();
+  const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password });
+  if(error || !signInData?.user){
+    await supabase.auth.signOut();
+    setMsg(msg, error?.message || 'Aucun compte valide ne correspond à ces identifiants. Créez d’abord un compte.', 'err');
+    btn.disabled=false; return;
+  }
   const { user, roles, profile } = await getProfile();
   if(!user){ setMsg(msg,'Session introuvable.','err'); btn.disabled=false; return; }
   if(profile?.suspended_at){ setMsg(msg,'Compte suspendu. Contactez le support.', 'err'); await supabase.auth.signOut(); btn.disabled=false; return; }
