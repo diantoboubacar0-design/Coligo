@@ -6,6 +6,21 @@
 <link rel="stylesheet" href="../assets/styles.css">
 </head><body class="admin-body"><div class="admin-main" style="max-width:980px;margin:40px auto;padding:0 16px">
   <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Mon compte</h1><p id="who" class="muted">Chargement...</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline btn-sm" href="../index.html">Accueil</a><button class="btn btn-primary btn-sm" id="logout" type="button">Se déconnecter</button></div></div>
+    <section class="commission-box" style="margin-bottom:16px">
+      <h3 style="margin-top:0">Photo de profil</h3>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <img id="profile-avatar-preview" alt="Photo de profil" src="" style="width:104px;height:104px;border-radius:50%;object-fit:cover;background:#e5e7eb;border:3px solid #fff;box-shadow:0 2px 10px #0002;display:none">
+        <div id="profile-avatar-placeholder" aria-hidden="true" style="width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:#e5e7eb;color:#475569;font-size:36px;font-weight:800">C</div>
+        <div style="flex:1;min-width:220px">
+          <label class="field"><span>Choisir une photo (JPG, PNG ou WebP — 2 Mo maximum)</span><div class="input-affix"><input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp"></div></label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn btn-primary btn-sm" id="profile-avatar-upload" type="button">Enregistrer la photo</button>
+            <button class="btn btn-outline btn-sm" id="profile-avatar-remove" type="button" style="display:none">Supprimer la photo</button>
+          </div>
+          <p id="profile-avatar-msg" class="muted" role="status" style="font-size:12px;margin-top:8px">Votre photo sera visible sur votre profil ColiGo.</p>
+        </div>
+      </div>
+    </section>
     <div class="commission-box">
       <h3 style="margin-top:0">Sécurité du compte</h3>
       <div id="security-status" class="muted">Chargement...</div>
@@ -138,6 +153,7 @@ async function refresh(){
 
     const { profile, roles } = await withTimeout(getProfile());
     q('who').textContent = `${profile?.display_name || user.email || 'Utilisateur'} (${user.email||''})`;
+    await loadProfileAvatar(user.id);
     const emailConfirmed = !!user.email_confirmed_at;
     q('security-status').innerHTML = `
       <span class="pill ${emailConfirmed?'ok':'warn'}" style="margin-right:6px">E-mail: ${emailConfirmed?'confirmé':'non confirmé'}</span>
@@ -220,6 +236,62 @@ async function refreshMfa(){
     status.innerHTML += `<div class="muted" style="font-size:12px;margin-top:6px">Facteur TOTP non confirmé détecté: vous pouvez en confirmer un nouveau ci-dessous.</div>`;
   }
 }
+
+
+let currentAvatarPath = null;
+async function loadProfileAvatar(userId){
+  const {data,error}=await withTimeout(supabase.from('profiles').select('avatar_path').eq('id',userId).maybeSingle(),10000);
+  if(error) throw error;
+  currentAvatarPath=data?.avatar_path||null;
+  const preview=q('profile-avatar-preview'), placeholder=q('profile-avatar-placeholder'), remove=q('profile-avatar-remove');
+  if(currentAvatarPath){
+    const {data:publicData}=supabase.storage.from('profile-photos').getPublicUrl(currentAvatarPath);
+    preview.src=publicData.publicUrl+'?v='+encodeURIComponent(currentAvatarPath);
+    preview.style.display='block'; placeholder.style.display='none'; remove.style.display='inline-flex';
+  }else{
+    preview.removeAttribute('src'); preview.style.display='none'; placeholder.style.display='grid'; remove.style.display='none';
+  }
+}
+q('profile-avatar-upload').onclick=async()=>{
+  const btn=q('profile-avatar-upload'), file=q('profile-avatar-file').files?.[0];
+  if(!file){setMsg(q('profile-avatar-msg'),'Choisissez une image avant de continuer.','err');return;}
+  const allowed=['image/jpeg','image/png','image/webp'];
+  if(!allowed.includes(file.type)){setMsg(q('profile-avatar-msg'),'Format refusé. Utilisez JPG, PNG ou WebP.','err');return;}
+  if(file.size>2*1024*1024){setMsg(q('profile-avatar-msg'),'La photo dépasse 2 Mo. Choisissez une image plus légère.','err');return;}
+  const {data:{user}}=await withTimeout(supabase.auth.getUser(),8000);
+  if(!user){setMsg(q('profile-avatar-msg'),'Session expirée. Reconnectez-vous.','err');return;}
+  const ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':'webp';
+  const path=user.id+'/'+Date.now()+'.'+ext;
+  btn.disabled=true;btn.textContent='Envoi...';
+  try{
+    const {error:uploadError}=await withTimeout(supabase.storage.from('profile-photos').upload(path,file,{contentType:file.type,upsert:false}),20000);
+    if(uploadError)throw uploadError;
+    const {error:updateError}=await withTimeout(supabase.from('profiles').update({avatar_path:path}).eq('id',user.id),15000);
+    if(updateError){await supabase.storage.from('profile-photos').remove([path]);throw updateError;}
+    const oldPath=currentAvatarPath;
+    await loadProfileAvatar(user.id);
+    if(oldPath&&oldPath!==path) await supabase.storage.from('profile-photos').remove([oldPath]);
+    q('profile-avatar-file').value='';
+    setMsg(q('profile-avatar-msg'),'Photo de profil enregistrée.','ok');
+  }catch(e){setMsg(q('profile-avatar-msg'),e.message||"Impossible d'enregistrer la photo.",'err');}
+  finally{btn.disabled=false;btn.textContent='Enregistrer la photo';}
+};
+q('profile-avatar-remove').onclick=async()=>{
+  const btn=q('profile-avatar-remove');
+  if(!currentAvatarPath)return;
+  btn.disabled=true;btn.textContent='Suppression...';
+  try{
+    const {data:{user}}=await withTimeout(supabase.auth.getUser(),8000);
+    if(!user)throw new Error('Session expirée. Reconnectez-vous.');
+    const oldPath=currentAvatarPath;
+    const {error}=await withTimeout(supabase.from('profiles').update({avatar_path:null}).eq('id',user.id),15000);
+    if(error)throw error;
+    await supabase.storage.from('profile-photos').remove([oldPath]);
+    await loadProfileAvatar(user.id);
+    setMsg(q('profile-avatar-msg'),'Photo de profil supprimée.','ok');
+  }catch(e){setMsg(q('profile-avatar-msg'),e.message||'Suppression impossible.','err');}
+  finally{btn.disabled=false;btn.textContent='Supprimer la photo';}
+};
 
 q('save-phone').onclick = async ()=>{
   const btn=q('save-phone');
