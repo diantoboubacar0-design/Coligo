@@ -14,6 +14,82 @@ let currentEst = null;
 let currentProducts = [];
 const space = document.body?.dataset?.merchantSpace || 'boutique';
 const wantedKind = space === 'restaurant' ? 'restaurant' : 'boutique';
+const openingDays = [
+  ['mon','Lundi'],['tue','Mardi'],['wed','Mercredi'],['thu','Jeudi'],
+  ['fri','Vendredi'],['sat','Samedi'],['sun','Dimanche']
+];
+
+function renderAvailabilityForm(est){
+  const available=q('availability-is-available');
+  const enabled=q('availability-hours-enabled');
+  const rows=q('availability-hours-rows');
+  if(!available || !enabled || !rows) return;
+  available.checked=est.is_available!==false;
+  enabled.checked=!!est.hours_enabled;
+  const hours=est.opening_hours||{};
+  const allowed=est.status==='approved';
+  rows.innerHTML=openingDays.map(([day,label])=>{
+    const slot=Array.isArray(hours[day])?hours[day][0]:null;
+    const open=slot?.open||'08:00';
+    const close=slot?.close||'18:00';
+    return '<div style="display:grid;grid-template-columns:minmax(90px,1fr) auto auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #e5e7eb">'+
+      '<label><input type="checkbox" data-hours-day="'+day+'" '+(slot?'checked':'')+' '+(!allowed?'disabled':'')+'> '+label+'</label>'+
+      '<label class="muted">De <input type="time" data-hours-open="'+day+'" value="'+open+'" '+(!allowed||!slot?'disabled':'')+'></label>'+
+      '<label class="muted">à <input type="time" data-hours-close="'+day+'" value="'+close+'" '+(!allowed||!slot?'disabled':'')+'></label>'+
+      '<span class="muted" style="font-size:12px">'+(slot?'Ouvert':'Fermé')+'</span></div>';
+  }).join('');
+  rows.querySelectorAll('[data-hours-day]').forEach(el=>el.addEventListener('change',()=>{
+    const day=el.dataset.hoursDay;
+    rows.querySelector('[data-hours-open="'+day+'"]').disabled=!allowed||!el.checked;
+    rows.querySelector('[data-hours-close="'+day+'"]').disabled=!allowed||!el.checked;
+  }));
+  available.disabled=!allowed;
+  enabled.disabled=!allowed;
+  q('availability-save').disabled=!allowed;
+}
+
+async function saveAvailability(ev){
+  ev.preventDefault();
+  if(!currentEst||currentEst.status!=='approved') return;
+  const isAvailable=q('availability-is-available').checked;
+  const hoursEnabled=q('availability-hours-enabled').checked;
+  const openingHours={};
+  for(const [day] of openingDays){
+    const active=q('availability-hours-rows').querySelector('[data-hours-day="'+day+'"]').checked;
+    const open=q('availability-hours-rows').querySelector('[data-hours-open="'+day+'"]').value;
+    const close=q('availability-hours-rows').querySelector('[data-hours-close="'+day+'"]').value;
+    if(active&&(!open||!close||open>=close)){
+      q('availability-msg').textContent='Horaires invalides : la fermeture doit être après l’ouverture.';
+      q('availability-msg').style.color='#b91c1c';
+      return;
+    }
+    openingHours[day]=active?[{open,close}]:[];
+  }
+  const btn=q('availability-save');
+  btn.disabled=true;
+  btn.textContent='Enregistrement...';
+  try{
+    const {data,error}=await supabase.rpc('merchant_update_establishment_availability',{
+      p_establishment_id:currentEst.id,
+      p_is_available:isAvailable,
+      p_hours_enabled:hoursEnabled,
+      p_opening_hours:openingHours
+    });
+    if(error) throw error;
+    currentEst={...currentEst,is_available:data.is_available,hours_enabled:data.hours_enabled,opening_hours:data.opening_hours};
+    renderAvailabilityForm(currentEst);
+    q('availability-msg').textContent=data.accepting_orders_now?'Enregistré : établissement ouvert aux commandes maintenant.':'Enregistré : établissement fermé aux commandes maintenant.';
+    q('availability-msg').style.color='#166534';
+    setMsg('Disponibilité et horaires enregistrés.','ok');
+  }catch(error){
+    q('availability-msg').textContent=error.message||'Enregistrement impossible.';
+    q('availability-msg').style.color='#b91c1c';
+  }finally{
+    btn.disabled=currentEst.status!=='approved';
+    btn.textContent='Enregistrer les horaires';
+  }
+}
+
 const requestedKind = (()=>{
   try { return (JSON.parse(localStorage.getItem('coligo_requested_establishment_kind')||'null')) || null; } catch { return null; }
 })();
@@ -88,6 +164,7 @@ async function selectEst(est){
   q('est-select').value = est.id;
   q('est-status').innerHTML = `<span class="pill ${est.status==='approved'?'ok':(est.status==='pending'?'warn':'bad')}">${esc(est.status)}</span> <span class="muted" style="font-size:12px">ID: ${esc(est.id)}</span>`;
   const allowed = est.status === 'approved';
+  renderAvailabilityForm(est);
   disableAll(!allowed);
   if(!allowed) setMsg("Établissement non approuvé: gestion catalogue/commandes bloquée (statut réel).", 'err');
   else setMsg('Établissement chargé.', 'ok');
@@ -260,6 +337,7 @@ async function main(){
     q('product-form').addEventListener('submit', saveProduct);
     q('btn-new-product').addEventListener('click', ()=>fillProductForm(null));
     q('stock-form').addEventListener('submit', adjustStock);
+    q('availability-form').addEventListener('submit', saveAvailability);
     q('refresh-all').addEventListener('click', async ()=>{ await refreshAll(); setMsg('Rafraîchi.','ok'); });
     // re-fill stock select after products load
     const origLoadProducts = loadProducts;
