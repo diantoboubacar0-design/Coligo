@@ -8,6 +8,7 @@ create table public.merchant_wallet_transactions (
   wallet_id uuid not null references public.merchant_wallets(id) on delete restrict,
   owner_user_id uuid not null references auth.users(id) on delete restrict,
   establishment_id uuid not null references public.establishments(id) on delete restrict,
+  merchant_space text not null check (merchant_space in ('boutique','restaurant')),
   order_id uuid not null references public.orders(id) on delete restrict,
   payment_order_id uuid not null references public.coligo_payment_orders(id) on delete restrict,
   transaction_type text not null default 'earning' check (transaction_type = 'earning'),
@@ -120,11 +121,11 @@ begin
   where id = v_wallet_id;
 
   insert into public.merchant_wallet_transactions(
-    wallet_id, owner_user_id, establishment_id, order_id, payment_order_id,
+    wallet_id, owner_user_id, establishment_id, merchant_space, order_id, payment_order_id,
     transaction_type, product_gross_xof, saspay_fee_merchant_xof, amount_xof,
     available_after_xof, reserved_after_xof, currency, metadata
   ) values (
-    v_wallet_id, v_est.owner_user_id, v_est.id, new.id, v_payment.id,
+    v_wallet_id, v_est.owner_user_id, v_est.id, v_est.kind, new.id, v_payment.id,
     'earning', new.product_total_xof, v_payment.saspay_fee_merchant_xof, v_merchant_net,
     v_available, v_reserved, 'XOF',
     pg_catalog.jsonb_build_object(
