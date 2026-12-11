@@ -90,7 +90,7 @@
             <label class="field"><span>Type de véhicule (facultatif)</span><div class="input-affix"><input id="driver-vehicle" maxlength="80" placeholder="Moto, vélo..."></div></label>
             <button class="btn btn-primary btn-sm" type="submit" id="driver-submit">Créer mon profil livreur</button>
             <p id="driver-msg" class="muted" role="status"></p>
-            <p id="driver-private-note" class="muted" style="font-size:12px"></p>
+            <p id="driver-private-note" class="muted" style="font-size:12px;display:none"></p>
           </form>
         </div>
         <p id="professional-profile-note" class="muted" style="font-size:12px"></p>
@@ -465,7 +465,8 @@ async function refreshProfessionalProfiles(user, roles){
       q('driver-private-note').textContent='Le profil privé sera disponible lorsqu’un restaurant partenaire aura été approuvé.';
       q('driver-type').querySelector('option[value="private"]').disabled=true;
     }
-    q('driver-type').onchange=()=>{const priv=q('driver-type').value==='private';q('driver-company-wrap').style.display=priv?'block':'none';};
+    q('driver-type').onchange=()=>{const priv=q('driver-type').value==='private';q('driver-company-wrap').style.display=priv?'block':'none';q('driver-private-note').style.display=priv && !!q('driver-private-note').textContent?'block':'none';};
+    q('driver-private-note').style.display=q('driver-type').value==='private' && !!q('driver-private-note').textContent?'block':'none';
     q('driver-form').onsubmit=async(e)=>{
       e.preventDefault(); const btn=q('driver-submit'); btn.disabled=true; btn.textContent='Enregistrement...';
       try{
