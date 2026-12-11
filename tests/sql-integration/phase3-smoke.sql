@@ -15,6 +15,7 @@ declare
   v_boutique constant uuid := '10000000-0000-0000-0000-000000000002';
   v_restaurant_order constant uuid := '20000000-0000-0000-0000-000000000001';
   v_boutique_order constant uuid := '20000000-0000-0000-0000-000000000002';
+  v_private_boutique_order constant uuid := '20000000-0000-0000-0000-000000000003';
   v_request uuid;
   v_mission uuid;
   v_code text;
@@ -42,7 +43,8 @@ begin
   insert into public.orders(id,reference,user_id,establishment_id,status,product_total_xof)
   values
     (v_restaurant_order,'TEST-RESTAURANT',v_client,v_restaurant,'pending_payment',2500),
-    (v_boutique_order,'TEST-BOUTIQUE',v_client,v_boutique,'pending_payment',1800);
+    (v_boutique_order,'TEST-BOUTIQUE',v_client,v_boutique,'pending_payment',1800),
+    (v_private_boutique_order,'TEST-PRIVATE-BOUTIQUE',v_client,v_boutique,'pending_payment',2100);
 
   -- Private restaurant mission: mutual fee agreement creates a mission and requires GPS + photo.
   perform set_config('request.jwt.claim.sub',v_client::text,true);
@@ -98,10 +100,11 @@ begin
     if sqlerrm <> 'not_authorized' then raise; end if;
   end;
 
-  -- Public courier: GPS is rejected, but the status flow does not require GPS or photo.
+  -- Public courier: even an explicit photo request is ignored; GPS and photo stay disabled.
+
   perform set_config('request.jwt.claim.sub',v_client::text,true);
   v_result := public.delivery_create_request(
-    v_boutique_order, 700, 'Collecte boutique', 'Adresse client', v_public_driver
+    v_boutique_order, 700, 'Collecte boutique', 'Adresse client', v_public_driver, true
   );
   v_request := (v_result->>'request_id')::uuid;
 
@@ -154,6 +157,19 @@ begin
   if coalesce((v_result->>'ok')::boolean,false) is not true
      or v_result->>'status' <> 'completed' then
     raise exception 'SMOKE_FAIL: public courier code-only proof failed: %',v_result;
+  end if;
+
+  -- Private company-linked courier can require photo on a non-restaurant delivery when requested.
+  perform set_config('request.jwt.claim.sub',v_client::text,true);
+  v_result := public.delivery_create_request(
+    v_private_boutique_order, 650, 'Collecte entreprise', 'Adresse client', v_private_driver, true
+  );
+  v_request := (v_result->>'request_id')::uuid;
+  perform set_config('request.jwt.claim.sub',v_private_driver::text,true);
+  perform public.delivery_accept_offer(v_request);
+  select id into v_mission from public.delivery_missions where request_id=v_request;
+  if not (select photo_required from public.delivery_missions where id=v_mission) then
+    raise exception 'SMOKE_FAIL: explicit photo request for private company courier was ignored';
   end if;
 
   select public into v_bucket_public from storage.buckets where id='delivery-proofs';
