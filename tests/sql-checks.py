@@ -94,6 +94,11 @@ need_file('supabase/functions/saspay-webhook/index.ts', r'X-SasPay-Signature|sig
 need_file('supabase/functions/saspay-webhook/index.ts', r'verify|SasPay', 'webhook: missing verification path')
 need_file('supabase/functions/saspay-init/index.ts', r'orders', 'saspay-init: must read orders')
 need_file('supabase/functions/saspay-verify/index.ts', r'verify|status', 'saspay-verify: missing verification logic')
+need_file('supabase/functions/_shared/marketplace-payment-sync.ts', r'syncVerifiedPaidMarketplaceOrder', 'paid payment sync helper must exist')
+need_file('supabase/functions/saspay-verify/index.ts', r'syncVerifiedPaidMarketplaceOrder', 'verify retries must repair marketplace order sync')
+need_file('supabase/functions/saspay-webhook/index.ts', r'syncVerifiedPaidMarketplaceOrder', 'webhook retries must repair marketplace order sync')
+need_file('supabase/functions/_shared/marketplace-payment-sync.ts', r'order_history_lookup_failed', 'paid order history repair must be idempotent')
+
 
 # no destructive migration patterns
 for dp,_,fns in os.walk(os.path.join(ROOT,'supabase','migrations')):
