@@ -209,3 +209,11 @@ begin
   return jsonb_build_object('request_id', v_req.id, 'status', v_req.status, 'accepted_fee_xof', v_req.accepted_fee_xof, 'fee_locked', true, 'order_id', v_req.order_id, 'assigned_driver_user_id', v_req.assigned_driver_user_id);
 end;
 $function$;
+-- Payment and delivery mutation RPCs are restricted to authenticated users.
+-- Their SECURITY DEFINER bodies enforce ownership / admin / assigned-driver checks.
+revoke all on function public.marketplace_prepare_payment(uuid,integer) from public, anon;
+revoke all on function public.delivery_cancel_request(uuid,text) from public, anon;
+revoke all on function public.delivery_accept_offer(uuid) from public, anon;
+grant execute on function public.marketplace_prepare_payment(uuid,integer) to authenticated;
+grant execute on function public.delivery_cancel_request(uuid,text) to authenticated;
+grant execute on function public.delivery_accept_offer(uuid) to authenticated;
