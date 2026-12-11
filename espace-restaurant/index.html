@@ -77,7 +77,18 @@
   <div class="panel" id="vitrine"><div class="panel-h"><div><h2>Vitrine</h2><p>Édition vitrine avancée à connecter (nom/statut déjà réels).</p></div></div><div class="empty-state" style="text-align:left"><p>Le catalogue réel ci-dessus alimente la vitrine marketplace.</p></div></div>
 </section>
 
-    <section class="panel" id="withdrawals" style="margin-top:22px">
+    <section class="panel" id="availability" style="margin-top:22px">
+  <div class="panel-h"><div><h2>Disponibilité et horaires</h2><p>Les clients peuvent commander lorsque votre établissement est disponible et pendant les horaires configurés.</p></div></div>
+  <form id="availability-form" style="padding:0 16px 16px">
+    <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="availability-is-available" checked> Accepter les nouvelles commandes</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="availability-hours-enabled"> Appliquer les horaires d’ouverture (heure du Burkina Faso)</label>
+    <p class="muted" style="font-size:12px">Une plage horaire par jour. Décochez un jour pour le fermer. Si les horaires ne sont pas activés, le bouton de disponibilité contrôle seul les commandes.</p>
+    <div id="availability-hours-rows"></div>
+    <p id="availability-msg" class="muted" role="status"></p>
+    <button class="btn btn-primary btn-sm" id="availability-save" type="submit">Enregistrer les horaires</button>
+  </form>
+</section>
+<section class="panel" id="withdrawals" style="margin-top:22px">
       <div class="panel-h"><div><h2>Retraits & solde</h2><p>Demande de retrait soumise à autorisation administrateur. Aucun virement sans approbation. Solde réel uniquement.</p></div><span class="pill warn">Autorisation admin requise</span></div>
       <div style="padding:0 16px 16px">
         <p class="muted">Connecté: <strong id="merchant-who">-</strong></p>
@@ -106,4 +117,5 @@ if(g) bindLogout('#logout-btn');
 </script>
 <script type="module" src="../assets/merchant-withdrawals.js"></script>
 <script type="module" src="../assets/merchant-app.js"></script>
-<script type="module" src="../assets/chat.js"></script>\n</body></html>
+<script type="module" src="../assets/chat.js"></script>
+</body></html>

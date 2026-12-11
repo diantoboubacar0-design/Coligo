@@ -233,18 +233,34 @@ await refreshSecurity();
 // -------- Marketplace Phase 2 (réel, sandbox) --------
 const money = fmtMoney;
 let currentShop = null;
+let shopsById = new Map();
 let lastOrderId = null;
 let lastPaymentRef = null;
 let lastOrders = [];
 let currentNegoRequest = null;
 
+function shopAcceptsOrders(shop){
+  if(!shop || shop.is_available === false) return false;
+  if(!shop.hours_enabled) return true;
+  try{
+    const parts = new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Ouagadougou',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+    const get = type => parts.find(p=>p.type===type)?.value;
+    const day = ({Mon:'mon',Tue:'tue',Wed:'wed',Thu:'thu',Fri:'fri',Sat:'sat',Sun:'sun'})[get('weekday')];
+    const nowMinutes = Number(get('hour'))*60 + Number(get('minute'));
+    const toMinutes = value => Number(String(value||'').slice(0,2))*60 + Number(String(value||'').slice(3,5));
+    return (shop.opening_hours?.[day]||[]).some(slot=>nowMinutes>=toMinutes(slot.open)&&nowMinutes<toMinutes(slot.close));
+  }catch{return false;}
+}
+function shopAvailabilityLabel(shop){return shopAcceptsOrders(shop)?'Ouvert':'Fermé';}
+
 async function loadShops(){
   const sel = q('shop-select');
-  const { data, error } = await supabase.from('establishments').select('id,name,kind').eq('status','approved').order('name');
+  const { data, error } = await supabase.from('establishments').select('id,name,kind,is_available,hours_enabled,opening_hours').eq('status','approved').order('name');
   if(error){ sel.innerHTML = '<option value="">Erreur chargement</option>'; q('catalog-products').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
-  if(!data || !data.length){ sel.innerHTML = '<option value="">Aucune Boutique ou aucun Restaurant approuvé</option>'; q('catalog-products').textContent = 'Aucun établissement actif pour le moment.'; return; }
+  if(!data || !data.length){ shopsById = new Map(); sel.innerHTML = '<option value="">Aucune Boutique ou aucun Restaurant approuvé</option>'; q('catalog-products').textContent = 'Aucun établissement actif pour le moment.'; return; }
+  shopsById = new Map(data.map(s=>[s.id,s]));
   const kindLabel = (k)=> k==='restaurant' ? 'Restaurant' : (k==='boutique' ? 'Boutique' : 'Établissement');
-  sel.innerHTML = '<option value="">-- Choisir --</option>' + data.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(kindLabel(s.kind))})</option>`).join('');
+  sel.innerHTML = '<option value="">-- Choisir --</option>' + data.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(kindLabel(s.kind))}) · ${shopAvailabilityLabel(s)}</option>`).join('');
 }
 
 async function loadProducts(shopId){
@@ -252,15 +268,17 @@ async function loadProducts(shopId){
   const box = q('catalog-products');
   if(!shopId){ box.textContent = 'Choisissez un établissement.'; return; }
   box.textContent = 'Chargement...';
+  const shopInfo = shopsById.get(shopId);
+  const shopOpen = shopAcceptsOrders(shopInfo);
   const { data, error } = await supabase.from('products').select('id,name,description,price_xof,stock_qty,is_active').eq('establishment_id', shopId).eq('is_active', true).order('name');
   if(error){ box.innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   if(!data || !data.length){ box.textContent = 'Aucun produit actif.'; return; }
-  box.innerHTML = '<table class="table"><thead><tr><th>Produit</th><th>Prix</th><th>Stock</th><th></th></tr></thead><tbody>' + data.map(p=>`
+  box.innerHTML = '<p class="muted" style="margin-bottom:10px"><strong>' + (shopOpen ? 'Ouvert aux commandes' : 'Fermé actuellement — commandes indisponibles') + '</strong></p><table class="table"><thead><tr><th>Produit</th><th>Prix</th><th>Stock</th><th></th></tr></thead><tbody>' + data.map(p=>`
     <tr>
       <td><strong>${esc(p.name)}</strong><div class="muted" style="font-size:12px">${esc(p.description||'')}</div></td>
       <td>${money(p.price_xof)}</td>
       <td>${Number(p.stock_qty||0)}</td>
-      <td><div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" max="${Math.max(1,Number(p.stock_qty||0))}" value="1" id="qty-${p.id}" style="width:72px" ${Number(p.stock_qty||0)<=0?'disabled':''}><button class="btn btn-outline btn-sm" data-add="${p.id}" ${Number(p.stock_qty||0)<=0?'disabled':''}>Ajouter</button></div></td>
+      <td><div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" max="${Math.max(1,Number(p.stock_qty||0))}" value="1" id="qty-${p.id}" style="width:72px" ${Number(p.stock_qty||0)<=0 || !shopOpen?'disabled':''}><button class="btn btn-outline btn-sm" data-add="${p.id}" ${Number(p.stock_qty||0)<=0 || !shopOpen?'disabled':''}>Ajouter</button></div></td>
     </tr>`).join('') + '</tbody></table>';
   box.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=()=>addToCart(shopId, btn.getAttribute('data-add')));
 }
@@ -272,10 +290,10 @@ async function searchMarketplace(term){
   if(needle.length < 2){ box.textContent = 'Saisissez au moins 2 caractères pour rechercher.'; return; }
   box.textContent = 'Recherche dans les Boutiques, Restaurants et produits...';
   const { data: shops, error: shopErr } = await supabase.from('establishments')
-    .select('id,name,kind').eq('status','approved').ilike('name', '%'+needle+'%').order('name').limit(12);
+    .select('id,name,kind,is_available,hours_enabled,opening_hours').eq('status','approved').ilike('name', '%'+needle+'%').order('name').limit(12);
   if(shopErr){ box.textContent = 'Recherche indisponible : '+shopErr.message; return; }
   const { data: allShops, error: allErr } = await supabase.from('establishments')
-    .select('id,name,kind').eq('status','approved');
+    .select('id,name,kind,is_available,hours_enabled,opening_hours').eq('status','approved');
   if(allErr){ box.textContent = 'Recherche indisponible : '+allErr.message; return; }
   const shopById = new Map((allShops||[]).map(s=>[s.id,s]));
   let products = [];
@@ -299,10 +317,11 @@ async function searchMarketplace(term){
       products.map(p=>{
         const s=shopById.get(p.establishment_id);
         const soldOut=p.track_stock && Number(p.stock_qty||0)<=0;
+        const shopOpen=shopAcceptsOrders(s);
         return '<tr><td><strong>'+esc(p.name)+'</strong><div class="muted" style="font-size:12px">'+esc(p.description||'')+'</div></td>'+
-          '<td>'+esc(s?.name||'Établissement')+' ('+kindLabel(s?.kind)+')</td><td>'+money(p.price_xof)+'</td>'+
+          '<td>'+esc(s?.name||'Établissement')+' ('+kindLabel(s?.kind)+')<div class="muted" style="font-size:12px">'+shopAvailabilityLabel(s)+'</div></td><td>'+money(p.price_xof)+'</td>'+
           '<td>'+(p.track_stock?Number(p.stock_qty||0):'Disponible')+'</td>'+
-          '<td><div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" max="'+Math.max(1,Number(p.stock_qty||0))+'" value="1" id="qty-'+p.id+'" style="width:68px" '+(soldOut?'disabled':'')+'><button class="btn btn-outline btn-sm" type="button" data-search-add="'+p.id+'" data-shop="'+p.establishment_id+'" '+(soldOut?'disabled':'')+'>Ajouter</button></div></td></tr>';
+          '<td><div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" max="'+Math.max(1,Number(p.stock_qty||0))+'" value="1" id="qty-'+p.id+'" style="width:68px" '+(soldOut||!shopOpen?'disabled':'')+'><button class="btn btn-outline btn-sm" type="button" data-search-add="'+p.id+'" data-shop="'+p.establishment_id+'" '+(soldOut||!shopOpen?'disabled':'')+'>Ajouter</button></div></td></tr>';
       }).join('')+'</tbody></table></div></div>';
   }
   if(!out) out = 'Aucun résultat. Essayez un autre nom.';
@@ -631,4 +650,5 @@ await loadClientNotifications();
 const firstNego = (lastOrders||[]).find(o=>['pending_payment','payment_failed'].includes(o.status));
 if(firstNego){ q('nego-order-select').value = firstNego.id; await loadNegotiationForOrder(firstNego.id); }
 </script>
-<script type="module" src="../assets/chat.js"></script>\n</body></html>
+<script type="module" src="../assets/chat.js"></script>
+</body></html>
