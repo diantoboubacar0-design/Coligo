@@ -1,7 +1,9 @@
 -- Execute after bootstrap.sql and the three Phase 3 prerequisite migrations.
 -- This file runs in an isolated disposable PostgreSQL database only.
 
-do $$
+create temp table phase3_test_ids (private_mission uuid, private_driver uuid, client_user uuid, other_user uuid);
+
+do $
 declare
   v_client constant uuid := '00000000-0000-0000-0000-000000000001';
   v_public_driver constant uuid := '00000000-0000-0000-0000-000000000002';
@@ -84,6 +86,8 @@ begin
      or coalesce((v_proof->>'photo_attached')::boolean,false) is not true then
     raise exception 'SMOKE_FAIL: client cannot retrieve verified photo metadata';
   end if;
+
+  insert into phase3_test_ids values (v_mission,v_private_driver,v_client,v_other);
 
   perform set_config('request.jwt.claim.sub',v_other::text,true);
   begin
@@ -169,3 +173,44 @@ begin
 
   raise notice 'PHASE3_SQL_SMOKE_OK: private GPS+photo, public code-only, authorization, rate limit, and grants';
 end $$;
+-- Exercise Storage RLS as the authenticated Postgres role, not as the table owner.
+update public.delivery_missions
+set status='in_transit'
+where id=(select private_mission from phase3_test_ids);
+
+select set_config('request.jwt.claim.sub',(select private_driver::text from phase3_test_ids),false);
+set role authenticated;
+insert into storage.objects(bucket_id,name)
+select 'delivery-proofs', private_mission::text||'/'||private_driver::text||'/rls-upload.jpg'
+from phase3_test_ids;
+
+select set_config('request.jwt.claim.sub',(select client_user::text from phase3_test_ids),false);
+do $$
+declare v_count integer;
+begin
+  select count(*) into v_count
+  from storage.objects
+  where bucket_id='delivery-proofs' and name like '%/rls-upload.jpg';
+  if v_count <> 1 then raise exception 'SMOKE_FAIL: client participant cannot read proof photo'; end if;
+end $$;
+
+select set_config('request.jwt.claim.sub',(select other_user::text from phase3_test_ids),false);
+do $$
+declare v_count integer;
+begin
+  select count(*) into v_count
+  from storage.objects
+  where bucket_id='delivery-proofs' and name like '%/rls-upload.jpg';
+  if v_count <> 0 then raise exception 'SMOKE_FAIL: unrelated user can read proof photo'; end if;
+end $$;
+
+select set_config('request.jwt.claim.sub',(select private_driver::text from phase3_test_ids),false);
+do $$
+declare v_deleted integer;
+begin
+  delete from storage.objects
+  where bucket_id='delivery-proofs' and name like '%/rls-upload.jpg';
+  get diagnostics v_deleted = row_count;
+  if v_deleted <> 1 then raise exception 'SMOKE_FAIL: assigned driver cannot delete own pending proof photo'; end if;
+end $$;
+reset role;
