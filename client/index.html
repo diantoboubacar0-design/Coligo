@@ -611,6 +611,7 @@ async function loadClientNotifications(){
   }).join('');
 }
 
+q('market-search-form').addEventListener('submit', async (e)=>{ e.preventDefault(); await searchMarketplace(q('market-search').value); });
 q('shop-select').addEventListener('change', async (e)=>{ await loadProducts(e.target.value); await loadCart(e.target.value); });
 q('cart-refresh').onclick = ()=> currentShop && loadCart(currentShop);
 q('orders-refresh').onclick = ()=> loadOrders();
