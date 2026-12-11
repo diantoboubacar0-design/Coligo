@@ -156,6 +156,29 @@ async function decideEstablishment(id, decision){
   await Promise.all([loadEstablishments(), loadAudit(), loadOverview()]);
 }
 
+async function loadOrders(){
+  const box=q('orders-body'); if(!box) return;
+  const {data,error}=await supabase.from('orders')
+    .select('id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,delivery_fee_locked,currency,created_at,paid_at,establishments(name,kind)')
+    .order('created_at',{ascending:false}).limit(100);
+  if(error){box.innerHTML=`<tr><td colspan="8">Erreur: ${esc(error.message)}</td></tr>`;return;}
+  if(!data?.length){box.innerHTML='<tr class="empty-row"><td colspan="8">Aucune commande enregistrée. (Données réelles uniquement)</td></tr>';return;}
+  box.innerHTML=data.map(o=>{
+    const e=o.establishments||{};
+    const establishment=e.name?esc(e.name)+(e.kind==='restaurant'?' · Restaurant':(e.kind==='boutique'?' · Boutique':'')):esc(o.establishment_id||'-');
+    return `<tr>
+      <td><div class="cell-main">${esc(o.reference||o.id.slice(0,8))}</div><div class="cell-sub">${esc(o.currency||'XOF')}</div></td>
+      <td>${establishment}</td>
+      <td><div class="cell-main">${esc(o.user_id)}</div></td>
+      <td>${pill(o.status)}${o.delivery_fee_locked?'<div class="cell-sub">Livraison verrouillée</div>':''}</td>
+      <td><strong>${num(o.product_total_xof).toLocaleString('fr-FR')} XOF</strong></td>
+      <td>${num(o.delivery_fee_xof).toLocaleString('fr-FR')} XOF</td>
+      <td>${esc(fmtDate(o.created_at))}</td>
+      <td>${esc(fmtDate(o.paid_at))}</td>
+    </tr>`;
+  }).join('');
+}
+
 async function loadDrivers(){
   const box=q('drivers-body'); if(!box) return;
   const { data, error } = await supabase.from('driver_profiles').select('user_id,driver_type,company_user_id,status,zone,vehicle_type,created_at,decision_reason').order('created_at',{ascending:false}).limit(100);
@@ -301,7 +324,7 @@ function bindFinance(){
 }
 
 async function refreshAll(){
-  await Promise.all([loadOverview(), loadRoleRequests(), loadUsers(), loadEstablishments(), loadDrivers(), loadWithdrawals(), loadDriverWithdrawals(), loadAudit()]);
+  await Promise.all([loadOverview(), loadRoleRequests(), loadUsers(), loadEstablishments(), loadDrivers(), loadOrders(), loadWithdrawals(), loadDriverWithdrawals(), loadAudit()]);
 }
 
 async function main(){
@@ -314,6 +337,7 @@ async function main(){
   await refreshAll();
   await loadFinanceConfig().catch(()=>{});
   const refresh = q('admin-refresh'); if(refresh) refresh.addEventListener('click', ()=>refreshAll().catch(console.error));
+  const ordersRefresh=q('orders-refresh'); if(ordersRefresh) ordersRefresh.addEventListener('click', ()=>loadOrders().catch(console.error));
 }
 
 main().catch(err=>{ console.error(err); setMsg('admin-msg', err.message || String(err), false); });
