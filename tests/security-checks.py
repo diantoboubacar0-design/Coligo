@@ -172,6 +172,24 @@ cfg = read('assets/config.js')
 if re.search(r"service_role|SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*['\"][^'\"]+", cfg, re.I):
     errors.append('assets/config.js leaks service role')
 
+# 1c) Open delivery offers are visible only to eligible, active couriers for that request type/company.
+open_offer_policy = net_policies('delivery_request_offers').get('delivery_request_offers_select_driver_open')
+if not open_offer_policy:
+    errors.append('delivery_request_offers: open-driver SELECT policy must exist')
+else:
+    action, body = open_offer_policy
+    b = body.lower()
+    if action != 'select':
+        errors.append('delivery_request_offers: open-driver policy must be SELECT only')
+    if 'to authenticated' not in b:
+        errors.append('delivery_request_offers: open-driver policy must target authenticated users')
+    if 'private.driver_can_access_delivery_request' not in b:
+        errors.append('delivery_request_offers: open-driver policy must enforce driver type, company, approved role, and unsuspended account')
+    if not re.search(r"r\.status\s+in\s*\(\s*'proposed'\s*,\s*'countered'\s*\)", b):
+        errors.append('delivery_request_offers: only proposed/countered requests may expose open offers')
+    if 'r.assigned_driver_user_id is null' not in b:
+        errors.append('delivery_request_offers: open-offer visibility must stop after assignment')
+
 print('SECURITY CHECKS')
 print('errors=', len(errors))
 for e in errors: print('ERROR:', e)
