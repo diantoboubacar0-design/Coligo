@@ -220,6 +220,7 @@ Deno.serve(async (req) => {
   if (existingErr) return json({ success: false, error: "Lecture du paiement existant impossible." }, 500);
 
   const linkedOrderId = linkedOrder?.id || null;
+  if (existing && linkedEnterpriseRequest && !existing.metadata?.enterprise_request_id) return json({ success: false, error: "Référence de paiement déjà utilisée." }, 409);
   if (existing?.metadata?.enterprise_request_id && existing.metadata.enterprise_request_id !== enterpriseRequestId) return json({ success: false, error: "Référence de paiement déjà liée à une autre expédition." }, 409);
   if (existing?.status === "paid") return json({ success: false, error: "Cette expédition est déjà payée." }, 409);
   if (existing?.order_id && linkedOrderId && existing.order_id !== linkedOrderId) {
