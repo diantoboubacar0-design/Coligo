@@ -115,14 +115,7 @@ with check (
     or (
       driver_type = 'enterprise'
       and company_user_id is not null
-      and exists (
-        select 1 from public.user_roles ur
-        join public.profiles p on p.id = ur.user_id
-        where ur.user_id = driver_profiles.company_user_id
-          and ur.role = 'entreprise'::public.app_role
-          and ur.status = 'approved'
-          and nullif(btrim(p.display_name),'') is not null
-      )
+      and private.has_role(driver_profiles.company_user_id, 'entreprise'::public.app_role)
     )
   )
 );
