@@ -180,6 +180,8 @@ async function refresh(){
     const roleSel = q('roleReq');
     if(roleSel && metaKind === 'restaurant') roleSel.value = 'commerce:restaurant';
     else if(roleSel && metaKind === 'boutique') roleSel.value = 'commerce:boutique';
+    updateIdentityOptions();
+    updateVehicleClassVisibility();
 
     const roleDisplay=(r)=>{
       if(r.role==='commerce'){
