@@ -42,6 +42,56 @@ jobs:
       - name: Deno integration tests (mocked, sandbox only)
         run: deno test --allow-env --allow-read --no-lock tests/deno/payment_http_integration_test.ts
 
+  phase3-sql-integration:
+    name: Phase 3 SQL integration (ephemeral Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: coligo-ci-only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: coligo-ci-only
+      PGDATABASE: postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+
+      - name: Bootstrap isolated Supabase-compatible schema
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql-integration/bootstrap.sql
+
+      - name: Apply delivery prerequisite and Phase 3 migrations locally
+        run: |
+          for migration in \
+            supabase/migrations/20261208184000_delivery_negotiation_and_order_expiry.sql \
+            supabase/migrations/20261208190000_delivery_cancel_and_payment_lock.sql \
+            supabase/migrations/20261211120000_delivery_mission_gps_foundation.sql \
+            supabase/migrations/20261211133000_delivery_recipient_proof.sql
+          do
+            echo "Applying $migration"
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+          done
+
+      - name: Run delivery SQL integration smoke tests
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql-integration/phase3-smoke.sql
+
   full-suite:
     name: Python + Node test suite
     runs-on: ubuntu-latest
