@@ -10,6 +10,7 @@ const createClient: any = (globalThis as any).__COLIGO_CREATE_CLIENT__ ?? _creat
 const fetchFn: any = (globalThis as any).__COLIGO_FETCH__ ?? fetch;
 import { computeBreakdown, normalizeConfig, DEFAULT_CONFIG, extractReportedFeeXof } from "../_shared/finance.ts";
 import { verifySaspayPayment, decidePaymentStatus } from "../_shared/saspay.ts";
+import { syncVerifiedPaidMarketplaceOrder } from "../_shared/marketplace-payment-sync.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -104,6 +105,8 @@ Deno.serve(async (req) => {
 
   // Déjà payé (idempotent) - seulement après contrôle d'accès
   if (order.status === "paid") {
+    // Repair a prior partial failure where the payment was saved as paid but the marketplace order sync failed.
+    await syncVerifiedPaidMarketplaceOrder(supabase, order, "verify-retry");
     return json({ success: true, data: { reference, status: "paid", paid_at: order.paid_at, transaction_id: order.saspay_transaction_id } });
   }
 
@@ -190,17 +193,14 @@ Deno.serve(async (req) => {
   const { data: paymentUpdated, error: paymentUpdateErr } = await supabase.from("coligo_payment_orders").update(patch).eq("reference", reference).select("id").maybeSingle();
   if (paymentUpdateErr || !paymentUpdated) throw new Error("payment_order_update_failed");
 
-  // Sync marketplace order status (server-verified only)
-  if (order.order_id || reference) {
-    const { data: linkedOrders, error: linkedOrdersErr } = await supabase.from("orders").select("id,status,paid_at,payment_reference").or(order.order_id ? `id.eq.${order.order_id},payment_reference.eq.${reference}` : `payment_reference.eq.${reference}`).limit(2);
+  // Sync marketplace order status only after server verification. Paid sync is retry-safe.
+  if (decision.status === "paid") {
+    await syncVerifiedPaidMarketplaceOrder(supabase, { ...order, reference, paid_at: patch.paid_at }, "verify");
+  } else if (order.order_id || reference) {
+    const { data: linkedOrders, error: linkedOrdersErr } = await supabase.from("orders").select("id,status").or(order.order_id ? `id.eq.${order.order_id},payment_reference.eq.${reference}` : `payment_reference.eq.${reference}`).limit(2);
     if (linkedOrdersErr) throw new Error("marketplace_order_lookup_failed");
     for (const mo of (linkedOrders || [])) {
-      if (decision.status === "paid" && ["pending_payment","payment_failed"].includes(mo.status)) {
-        const { data: paidOrder, error: paidOrderErr } = await supabase.from("orders").update({ status: "paid", paid_at: mo.paid_at || new Date().toISOString(), payment_reference: reference, updated_at: new Date().toISOString() }).eq("id", mo.id).select("id").maybeSingle();
-        if (paidOrderErr || !paidOrder) throw new Error("marketplace_order_paid_update_failed");
-        const { error: historyErr } = await supabase.from("order_status_history").insert({ order_id: mo.id, from_status: mo.status, to_status: "paid", actor_user_id: null, reason: "Paiement confirmé serveur SasPay (verify)" });
-        if (historyErr) throw new Error("order_history_insert_failed");
-      } else if ((decision.status === "failed" || decision.status === "cancelled") && mo.status === "pending_payment") {
+      if ((decision.status === "failed" || decision.status === "cancelled") && mo.status === "pending_payment") {
         const { data: failedOrder, error: failedOrderErr } = await supabase.from("orders").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", mo.id).select("id").maybeSingle();
         if (failedOrderErr || !failedOrder) throw new Error("marketplace_order_failed_update_failed");
         const { error: historyErr } = await supabase.from("order_status_history").insert({ order_id: mo.id, from_status: mo.status, to_status: "payment_failed", actor_user_id: null, reason: "Paiement non confirmé/échoué (SasPay verify)" });
