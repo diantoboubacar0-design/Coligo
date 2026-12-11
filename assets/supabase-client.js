@@ -15,8 +15,11 @@ export async function getProfile(){
   return { user, profile: profile||null, roles: roles||[] };
 }
 export function roleHome(role, requestedEstablishmentKind=null){
-  // Respecte le préfixe du dépôt GitHub Pages (/Coligo/) et fonctionne aussi à la racine d'un domaine.
-  const basePath = new URL('../', import.meta.url).pathname.replace(/\\/$/, '');
+  // GitHub Pages sert ce dépôt sous /Coligo/. Ne jamais rediriger vers la racine du domaine.
+  const moduleUrl = new URL(import.meta.url);
+  const basePath = moduleUrl.hostname.endsWith('github.io')
+    ? '/Coligo'
+    : new URL('../', import.meta.url).pathname.replace(/\/$/, '');
   const routes = role === 'commerce'
     ? (requestedEstablishmentKind === 'restaurant' ? 'espace-restaurant/' : 'espace-boutique/')
     : ({client:'client/',livreur:'livreur/',entreprise:'entreprise/',admin:'admin/'}[role] || 'client/');
