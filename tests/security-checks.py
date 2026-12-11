@@ -195,7 +195,7 @@ for rel in ['supabase/functions/saspay-init/index.ts', 'supabase/functions/saspa
     s = read(rel)
     if 'supabase.auth.getClaims(token)' not in s:
         errors.append(f'{rel}: must validate JWT claims before admin-only payment operations')
-    if not re.search(r'isAdmin\\s*=\\s*!!adminRole\\s*&&\\s*aal\\s*===\\s*["\\']aal2["\\']', s):
+    if 'const isAdmin = !!adminRole && aal === "aal2";' not in s:
         errors.append(f'{rel}: admin-only payment access must require approved admin role and AAL2')
 
 print('SECURITY CHECKS')
