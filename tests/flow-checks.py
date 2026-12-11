@@ -53,6 +53,11 @@ for rel,label in [('inscription/index.html','signup'), ('compte/index.html','com
         errors.append(f'{label}: request_role must use parsed commerce role')
 forbid('inscription/index.html', r"p_role\s*:\s*'boutique'|p_role\s*:\s*'restaurant'", 'signup: must not send boutique/restaurant as role')
 
+# Professional account requests must preserve the distinct establishment kind
+need('compte/index.html', r'<option\s+value="commerce:boutique"', 'compte: boutique must be a separate role-request choice')
+need('compte/index.html', r'<option\s+value="commerce:restaurant"', 'compte: restaurant must be a separate role-request choice')
+need('compte/index.html', r"requested_establishment_kind", 'compte: selected establishment kind must be saved in user metadata')
+
 # Payments
 need('assets/payment.js', r"saspay-init", 'payment: must call saspay-init')
 need('assets/payment.js', r"saspay-verify", 'payment: must call verify endpoint')
