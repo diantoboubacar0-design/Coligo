@@ -40,6 +40,7 @@ for rel in [
  'supabase/migrations/20261211120000_delivery_mission_gps_foundation.sql',
  'supabase/migrations/20261211133000_delivery_recipient_proof.sql',
  'supabase/migrations/20261211190000_merchant_wallet_delivery_earnings.sql',
+ 'supabase/migrations/20261211193000_driver_withdrawal_payout_failure.sql',
 ]:
     if not os.path.exists(os.path.join(ROOT, rel.replace('/',os.sep))):
         errors.append(f'missing migration: {rel}')
@@ -51,6 +52,9 @@ need_sql(r'create\s+or\s+replace\s+function\s+public\.marketplace_create_order_f
 need_sql(r'create\s+or\s+replace\s+function\s+public\.marketplace_prepare_payment', 'missing marketplace_prepare_payment RPC')
 need_sql(r'create\s+or\s+replace\s+function\s+public\.release_order_stock', 'missing release_order_stock')
 need_sql(r'payment_reference', 'missing payment_reference handling')
+need_sql(r'admin_mark_driver_withdrawal_failed', 'driver payout failure must have an audited admin recovery RPC')
+need_sql(r'withdrawal_payout_failed', 'driver payout failure must have a compensating wallet ledger entry')
+need_file('assets/admin-app.js', r'admin_mark_driver_withdrawal_failed', 'admin UI must expose driver payout failure recovery')
 need_sql(r'merchant_wallet_transactions_order_key', 'merchant earning ledger must be unique per order')
 need_sql(r'merchant_wallet_credit_after_order_delivered', 'merchant wallet must credit after order delivery')
 need_sql(r'verified_paid_payment_required', 'merchant earnings must require a server-verified paid payment')
