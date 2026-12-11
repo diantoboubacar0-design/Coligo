@@ -67,25 +67,25 @@ alter table public.user_notifications enable row level security;
 
 drop policy if exists delivery_missions_select_participants on public.delivery_missions;
 create policy delivery_missions_select_participants on public.delivery_missions
-  for select using (
-    client_user_id = auth.uid()
-    or driver_user_id = auth.uid()
-    or private.is_admin()
+  for select to authenticated using (
+    client_user_id = (select auth.uid())
+    or driver_user_id = (select auth.uid())
+    or (select private.is_admin())
   );
 
 drop policy if exists delivery_mission_events_select_participants on public.delivery_mission_events;
 create policy delivery_mission_events_select_participants on public.delivery_mission_events
-  for select using (
+  for select to authenticated using (
     exists (
       select 1 from public.delivery_missions m
       where m.id = delivery_mission_events.mission_id
-        and (m.client_user_id = auth.uid() or m.driver_user_id = auth.uid() or private.is_admin())
+        and (m.client_user_id = (select auth.uid()) or m.driver_user_id = (select auth.uid()) or (select private.is_admin()))
     )
   );
 
 drop policy if exists user_notifications_select_own on public.user_notifications;
 create policy user_notifications_select_own on public.user_notifications
-  for select using (user_id = auth.uid());
+  for select to authenticated using (user_id = (select auth.uid()));
 
 -- GPS coordinates are never directly selectable or writable by browser clients.
 -- Only the SECURITY DEFINER RPCs below can write/read the position stream.
