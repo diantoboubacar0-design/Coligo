@@ -96,6 +96,12 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (loErr) return json({ success: false, error: "Vérification autorisation impossible." }, 500);
     ownerUserId = linkedOrder?.user_id ?? null;
+  } else if (order.metadata?.enterprise_request_id) {
+    const { data: enterpriseRequest, error: enterpriseRequestErr } = await supabase
+      .from("delivery_requests").select("id,client_user_id,request_type")
+      .eq("id", order.metadata.enterprise_request_id).maybeSingle();
+    if (enterpriseRequestErr) return json({ success: false, error: "Vérification autorisation impossible." }, 500);
+    if (enterpriseRequest?.request_type === "enterprise") ownerUserId = enterpriseRequest.client_user_id;
   }
   const isOwner = !!ownerUserId && ownerUserId === caller.id;
   if (!isOwner && !isAdmin) {
@@ -106,7 +112,7 @@ Deno.serve(async (req) => {
   // Déjà payé (idempotent) - seulement après contrôle d'accès
   if (order.status === "paid") {
     // Repair a prior partial failure where the payment was saved as paid but the marketplace order sync failed.
-    await syncVerifiedPaidMarketplaceOrder(supabase, order, "verify-retry");
+    if (order.order_id) await syncVerifiedPaidMarketplaceOrder(supabase, order, "verify-retry");
     return json({ success: true, data: { reference, status: "paid", paid_at: order.paid_at, transaction_id: order.saspay_transaction_id } });
   }
 
@@ -195,8 +201,8 @@ Deno.serve(async (req) => {
 
   // Sync marketplace order status only after server verification. Paid sync is retry-safe.
   if (decision.status === "paid") {
-    await syncVerifiedPaidMarketplaceOrder(supabase, { ...order, reference, paid_at: patch.paid_at }, "verify");
-  } else if (order.order_id || reference) {
+    if (order.order_id) await syncVerifiedPaidMarketplaceOrder(supabase, { ...order, reference, paid_at: patch.paid_at }, "verify");
+  } else if (order.order_id) {
     const { data: linkedOrders, error: linkedOrdersErr } = await supabase.from("orders").select("id,status").or(order.order_id ? `id.eq.${order.order_id},payment_reference.eq.${reference}` : `payment_reference.eq.${reference}`).limit(2);
     if (linkedOrdersErr) throw new Error("marketplace_order_lookup_failed");
     for (const mo of (linkedOrders || [])) {
