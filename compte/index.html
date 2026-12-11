@@ -49,6 +49,37 @@
       <h3 style="margin-top:0">Rôles</h3>
       <div id="roles" class="muted">-</div>
       <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
+      <section id="professional-profile-setup" style="display:none;margin-top:18px">
+        <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
+        <h3>Compléter mon profil professionnel</h3>
+        <p class="muted" style="font-size:12px">Après approbation du rôle, complétez les informations réelles. Votre fiche sera créée en attente de vérification de l'établissement ou du profil livreur.</p>
+        <div id="establishment-setup" style="display:none;margin-top:14px">
+          <h4>Ma Boutique / Mon Restaurant</h4>
+          <p id="establishment-current" class="muted" style="font-size:12px"></p>
+          <form id="establishment-form" class="commission-box">
+            <label class="field"><span>Type</span><div class="input-affix"><select id="est-kind" required><option value="">Choisir le type</option><option value="boutique">Boutique</option><option value="restaurant">Restaurant</option></select></div></label>
+            <label class="field"><span>Nom exact de l'établissement</span><div class="input-affix"><input id="est-name" maxlength="120" required></div></label>
+            <label class="field"><span>Téléphone de contact (facultatif)</span><div class="input-affix"><input id="est-phone" type="tel" placeholder="+226..."></div></label>
+            <label class="field"><span>Adresse / quartier</span><div class="input-affix"><input id="est-address" maxlength="240" required></div></label>
+            <button class="btn btn-primary btn-sm" type="submit" id="est-submit">Créer ma fiche</button>
+            <p id="est-msg" class="muted" role="status"></p>
+          </form>
+        </div>
+        <div id="driver-setup" style="display:none;margin-top:14px">
+          <h4>Mon profil livreur</h4>
+          <p id="driver-current" class="muted" style="font-size:12px"></p>
+          <form id="driver-form" class="commission-box">
+            <label class="field"><span>Type de livreur</span><div class="input-affix"><select id="driver-type" required><option value="public">Livreur public</option><option value="private">Livreur privé (restaurant partenaire)</option></select></div></label>
+            <label class="field" id="driver-company-wrap" style="display:none"><span>Restaurant partenaire</span><div class="input-affix"><select id="driver-company"><option value="">Choisir un restaurant</option></select></div></label>
+            <label class="field"><span>Zone de travail (facultatif)</span><div class="input-affix"><input id="driver-zone" maxlength="120"></div></label>
+            <label class="field"><span>Type de véhicule (facultatif)</span><div class="input-affix"><input id="driver-vehicle" maxlength="80" placeholder="Moto, vélo..."></div></label>
+            <button class="btn btn-primary btn-sm" type="submit" id="driver-submit">Créer mon profil livreur</button>
+            <p id="driver-msg" class="muted" role="status"></p>
+            <p id="driver-private-note" class="muted" style="font-size:12px"></p>
+          </form>
+        </div>
+        <p id="professional-profile-note" class="muted" style="font-size:12px"></p>
+      </section>
       <h3>Demander un rôle professionnel</h3>
       <p class="muted" style="font-size:12px">Requiert un e-mail confirmé (règle serveur). L'approbation est faite par un administrateur habilité. Les administrateurs doivent en plus activer la MFA (TOTP/AAL2).</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
@@ -132,6 +163,7 @@ async function refresh(){
     };
     const list=(roles||[]).map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'warn':'neutral')}" style="margin-right:6px">${esc(roleDisplay(r))}: ${esc(r.status)}</span>`).join(' ');
     q('roles').innerHTML = list || '<span class="muted">Aucun rôle enregistré pour le moment.</span>';
+    await refreshProfessionalProfiles(user, roles || []);
     const approved=(roles||[]).find(r=>r.role==='admin' && r.status==='approved') || (roles||[]).find(r=>r.status==='approved');
     const existingLink = document.getElementById('space-link');
     if(approved && !existingLink){
@@ -302,6 +334,83 @@ q('askRole').onclick = async ()=>{
     btn.textContent = old;
   }
 };
+
+
+async function refreshProfessionalProfiles(user, roles){
+  const root=q('professional-profile-setup');
+  const estBox=q('establishment-setup'), driverBox=q('driver-setup');
+  const note=q('professional-profile-note');
+  const professional=(roles||[]).filter(r=>['commerce','livreur','entreprise'].includes(r.role)&&r.status==='approved');
+  if(!professional.length){ root.style.display='none'; return; }
+  root.style.display='block';
+  if(professional.length>1){
+    estBox.style.display='none'; driverBox.style.display='none';
+    note.textContent='Plusieurs rôles professionnels approuvés sont associés à ce compte historique. Pour éviter de créer des profils incohérents, contactez l’administration afin de régulariser le rôle à conserver.';
+    return;
+  }
+  note.textContent='';
+  const role=professional[0].role;
+  if(role==='commerce'){
+    estBox.style.display='block'; driverBox.style.display='none';
+    const {data:existing,error}=await withTimeout(supabase.from('establishments').select('id,kind,name,status,decision_reason').eq('owner_user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle(),10000);
+    if(error){ q('establishment-current').textContent='Impossible de vérifier la fiche: '+error.message; q('establishment-form').style.display='none'; return; }
+    if(existing){
+      q('establishment-form').style.display='none';
+      q('establishment-current').textContent='Fiche déjà créée : '+existing.name+' · '+(existing.kind==='restaurant'?'Restaurant':'Boutique')+' · statut : '+existing.status+(existing.decision_reason?' · motif : '+existing.decision_reason:'');
+    }else{
+      q('establishment-form').style.display='block';
+      const metaKind=user.user_metadata?.requested_establishment_kind;
+      if(metaKind==='boutique'||metaKind==='restaurant') q('est-kind').value=metaKind;
+      q('establishment-form').onsubmit=async(e)=>{
+        e.preventDefault(); const btn=q('est-submit'); btn.disabled=true; btn.textContent='Enregistrement...';
+        try{
+          const kind=q('est-kind').value, name=q('est-name').value.trim(), address=q('est-address').value.trim(), phone=q('est-phone').value.trim();
+          if(!kind||!name||!address) throw new Error('Type, nom et adresse sont obligatoires.');
+          const {error:saveErr}=await withTimeout(supabase.from('establishments').insert({owner_user_id:user.id,kind,name,phone_contact:phone||null,address,status:'pending'}),15000);
+          if(saveErr) throw saveErr;
+          setMsg(q('est-msg'),'Fiche créée. Elle est maintenant en attente de vérification par l’administration.','ok');
+          await refreshProfessionalProfiles(user,roles);
+        }catch(err){setMsg(q('est-msg'),err.message||'Création impossible.','err');}
+        finally{btn.disabled=false;btn.textContent='Créer ma fiche';}
+      };
+    }
+  }else if(role==='livreur'){
+    estBox.style.display='none'; driverBox.style.display='block';
+    const {data:existing,error}=await withTimeout(supabase.from('driver_profiles').select('driver_type,status,zone,vehicle_type').eq('user_id',user.id).maybeSingle(),10000);
+    if(error){q('driver-current').textContent='Impossible de vérifier le profil : '+error.message;q('driver-form').style.display='none';return;}
+    if(existing){
+      q('driver-form').style.display='none';
+      q('driver-current').textContent='Profil déjà créé : '+(existing.driver_type==='private'?'Privé':'Public')+' · statut : '+existing.status+(existing.zone?' · zone : '+existing.zone:'')+(existing.vehicle_type?' · véhicule : '+existing.vehicle_type:'');
+      return;
+    }
+    q('driver-form').style.display='block';
+    const {data:restaurants,error:restaurantErr}=await withTimeout(supabase.from('establishments').select('owner_user_id,name').eq('kind','restaurant').eq('status','approved').order('name'),10000);
+    const companySelect=q('driver-company');
+    if(!restaurantErr && restaurants?.length){
+      companySelect.innerHTML='<option value="">Choisir un restaurant</option>'+restaurants.map(x=>'<option value="'+esc(x.owner_user_id)+'">'+esc(x.name)+'</option>').join('');
+    }else{
+      companySelect.innerHTML='<option value="">Aucun restaurant partenaire approuvé</option>';
+      q('driver-private-note').textContent='Le profil privé sera disponible lorsqu’un restaurant partenaire aura été approuvé.';
+      q('driver-type').querySelector('option[value="private"]').disabled=true;
+    }
+    q('driver-type').onchange=()=>{const priv=q('driver-type').value==='private';q('driver-company-wrap').style.display=priv?'block':'none';};
+    q('driver-form').onsubmit=async(e)=>{
+      e.preventDefault(); const btn=q('driver-submit'); btn.disabled=true; btn.textContent='Enregistrement...';
+      try{
+        const type=q('driver-type').value, company=type==='private'?companySelect.value:null;
+        if(type==='private'&&!company) throw new Error('Choisissez un restaurant partenaire approuvé.');
+        const {error:saveErr}=await withTimeout(supabase.from('driver_profiles').insert({user_id:user.id,driver_type:type,company_user_id:company,zone:q('driver-zone').value.trim()||null,vehicle_type:q('driver-vehicle').value.trim()||null,status:'pending'}),15000);
+        if(saveErr) throw saveErr;
+        setMsg(q('driver-msg'),'Profil créé. Il est maintenant en attente de vérification par l’administration.','ok');
+        await refreshProfessionalProfiles(user,roles);
+      }catch(err){setMsg(q('driver-msg'),err.message||'Création impossible.','err');}
+      finally{btn.disabled=false;btn.textContent='Créer mon profil livreur';}
+    };
+  }else{
+    estBox.style.display='none';driverBox.style.display='none';
+    note.textContent='Le profil Entreprise est géré dans son espace dédié. Les informations de l’entreprise seront complétées depuis cet espace.';
+  }
+}
 
 refresh();
 </script></body></html>

@@ -54,6 +54,26 @@ if "commerce:boutique" not in insc or "commerce:restaurant" not in insc:
 if "roleHome" not in read('connexion/index.html'):
     errors.append('connexion/index.html missing roleHome redirect')
 
+# 4a) approved professional accounts must be able to create pending real profiles
+account = read('compte/index.html')
+for marker in [
+    'professional-profile-setup', 'establishment-form', 'driver-form',
+    "from('establishments').insert(", "from('driver_profiles').insert(",
+    "status:'pending'", "requested_establishment_kind"
+]:
+    if marker not in account:
+        errors.append(f'compte/index.html: missing professional profile onboarding marker: {marker}')
+
+profile_policy = read('supabase/migrations/20261211161145_professional_profile_owner_policies.sql')
+for marker in [
+    "private.has_role((select auth.uid()), 'commerce'::public.app_role)",
+    "private.has_role((select auth.uid()), 'livreur'::public.app_role)",
+    "e.kind = 'restaurant'", "e.status = 'approved'",
+    "decided_at is null", "decided_by is null"
+]:
+    if marker not in profile_policy:
+        errors.append(f'professional profile RLS migration missing required guard: {marker}')
+
 # 4b) server-side payment authz must be present
 for rel, needle in [
     ('supabase/functions/saspay-init/index.ts','Authorization'),
