@@ -54,7 +54,7 @@ for rel in [
         errors.append(f'missing migration: {rel}')
 
 # key SQL guarantees
-need_file('supabase/migrations/20261211210000_block_suspended_merchant_withdrawals.sql', r"request_withdrawal[\\s\\S]*?private\\.has_role\\(v_uid, 'commerce'[\\s\\S]*?approved_establishment_required", 'merchant withdrawals must reject suspended or unapproved merchant accounts')
+need_file('supabase/migrations/20261211210000_block_suspended_merchant_withdrawals.sql', r"request_withdrawal[\s\S]*?private\.has_role\(v_uid, 'commerce'[\s\S]*?approved_establishment_required", 'merchant withdrawals must reject suspended or unapproved merchant accounts')
 need_sql(r'carts_one_open_per_establishment_idx', 'missing one-open-cart-per-establishment index')
 need_sql(r'create\s+or\s+replace\s+function\s+public\.cart_add_item', 'missing cart_add_item RPC')
 need_sql(r'create\s+or\s+replace\s+function\s+public\.marketplace_create_order_from_cart', 'missing marketplace_create_order_from_cart RPC')
