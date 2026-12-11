@@ -39,6 +39,7 @@ for rel in [
  'supabase/migrations/20261208190000_delivery_cancel_and_payment_lock.sql',
  'supabase/migrations/20261211120000_delivery_mission_gps_foundation.sql',
  'supabase/migrations/20261211133000_delivery_recipient_proof.sql',
+ 'supabase/migrations/20261211190000_merchant_wallet_delivery_earnings.sql',
 ]:
     if not os.path.exists(os.path.join(ROOT, rel.replace('/',os.sep))):
         errors.append(f'missing migration: {rel}')
@@ -50,6 +51,11 @@ need_sql(r'create\s+or\s+replace\s+function\s+public\.marketplace_create_order_f
 need_sql(r'create\s+or\s+replace\s+function\s+public\.marketplace_prepare_payment', 'missing marketplace_prepare_payment RPC')
 need_sql(r'create\s+or\s+replace\s+function\s+public\.release_order_stock', 'missing release_order_stock')
 need_sql(r'payment_reference', 'missing payment_reference handling')
+need_sql(r'merchant_wallet_transactions_order_key', 'merchant earning ledger must be unique per order')
+need_sql(r'merchant_wallet_credit_after_order_delivered', 'merchant wallet must credit after order delivery')
+need_sql(r'verified_paid_payment_required', 'merchant earnings must require a server-verified paid payment')
+need_sql(r'merchant_net_xof\s*<>\s*v_merchant_net', 'merchant net snapshot must be checked before wallet credit')
+need_sql(r'coligo_commission_percent', 'driver settlement must use paid commission snapshot')
 need_sql(r'status\s*=\s*''paid''|''paid''', 'missing paid status handling')
 need_sql(r'email_confirmed_at\s+is\s+not\s+null|email_confirmed', 'missing email-confirmed guard')
 need_sql(r'aal2|private\.is_admin', 'missing admin AAL2/admin guard')
