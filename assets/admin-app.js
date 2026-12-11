@@ -184,10 +184,17 @@ async function loadDrivers(){
   const { data, error } = await supabase.from('driver_profiles').select('user_id,driver_type,company_user_id,status,zone,vehicle_type,created_at,decision_reason').order('created_at',{ascending:false}).limit(100);
   if(error){ box.innerHTML = `<tr><td colspan="6">Erreur: ${esc(error.message)}</td></tr>`; return; }
   if(!data || !data.length){ box.innerHTML = '<tr class="empty-row"><td colspan="6">Aucun profil livreur enregistré. (Données réelles uniquement)</td></tr>'; return; }
+  const companyIds=[...new Set(data.map(d=>d.company_user_id).filter(Boolean))];
+  const [enterpriseProfiles,restaurantProfiles]=companyIds.length?await Promise.all([
+    supabase.from('profiles').select('id,display_name').in('id',companyIds),
+    supabase.from('establishments').select('owner_user_id,name,kind').in('owner_user_id',companyIds).eq('kind','restaurant')
+  ]):[{data:[]},{data:[]}];
+  const enterpriseNames=new Map((enterpriseProfiles.data||[]).map(x=>[x.id,x.display_name]));
+  const restaurantNames=new Map((restaurantProfiles.data||[]).map(x=>[x.owner_user_id,x.name]));
   box.innerHTML = data.map(d=>`<tr>
     <td><div class="cell-main">${esc(d.user_id)}</div><div class="cell-sub">${esc(d.vehicle_type||'-')} ${d.zone?('· '+esc(d.zone)):''}</div></td>
-    <td>${esc(d.driver_type||'-')}</td>
-    <td>${esc(d.company_user_id||'-')}</td>
+    <td>${esc(d.driver_type==='enterprise'?'Entreprise':(d.driver_type==='private'?'Privé':'Public'))}</td>
+    <td>${esc(d.company_user_id?(d.driver_type==='enterprise'?(enterpriseNames.get(d.company_user_id)||'Entreprise'):(restaurantNames.get(d.company_user_id)||'Restaurant')):'-')}<div class="cell-sub">${esc(d.company_user_id||'')}</div></td>
     <td>${pill(d.status)}</td>
     <td>${esc(fmtDate(d.created_at))}</td>
     <td class="actions">
