@@ -38,7 +38,7 @@
   <p id="progress-msg" class="muted" role="status"></p>
   <div id="active-missions-box" class="muted">Chargement des missions actives...</div>
 </section>
-<section class="panel" style="margin-top:22px" id="retraits">
+<section class="panel" id="coligo-chat" style="margin-top:22px"></section>\n<section class="panel" style="margin-top:22px" id="retraits">
 <div class="panel-h"><div><h2>Mes gains et retraits</h2><p>Les gains sont crédités après livraison terminée et paiement client vérifié. Commission ColiGo déduite selon la configuration en vigueur.</p></div><button class="btn btn-outline btn-sm" id="driver-wallet-refresh" type="button">Rafraîchir</button></div>
 <div class="kpi-grid" style="margin-top:12px"><div class="kpi-card"><div class="kpi-label">Solde disponible</div><div class="kpi-value" id="driver-wallet-available">0 FCFA</div></div><div class="kpi-card"><div class="kpi-label">En attente de retrait</div><div class="kpi-value" id="driver-wallet-reserved">0 FCFA</div></div><div class="kpi-card"><div class="kpi-label">Total gagné net</div><div class="kpi-value" id="driver-wallet-earned">0 FCFA</div></div></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:18px 0"><label class="field" style="min-width:220px;max-width:320px;flex:1"><span>Montant à retirer (FCFA)</span><input id="driver-withdrawal-amount" type="number" min="1" step="1" placeholder="Ex. 5000"></label><button class="btn btn-primary" id="driver-withdrawal-submit" type="button">Demander un retrait</button></div>
@@ -224,7 +224,7 @@ async function loadMissionProgress(){
       <button class="btn btn-primary btn-sm" style="margin-top:8px" data-verify-proof="${m.id}" data-photo="${m.photo_required?'yes':'no'}">Vérifier le code et terminer</button>`;
     return `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><strong>Mission #${esc(m.id.slice(0,8))}</strong><span class="pill warn">${esc(m.status)}</span><span class="pill neutral">${m.driver_type==='private'?'Livreur privé':'Livreur public'}</span>${m.photo_required?'<span class="pill neutral">Photo requise</span>':''}</div>
-      <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)} · Commande : ${esc((m.order_id||'-').slice(0,8))}</p>
+      <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)} · Commande : ${esc((m.order_id||'-').slice(0,8))}</p>\n      <button class="btn btn-outline btn-sm" data-coligo-chat-kind="courier" data-coligo-chat-target="${m.id}">Contacter le client</button>
       ${action}
     </div>`;
   }).join('');
@@ -333,4 +333,4 @@ await loadMissions();
 await loadMissionProgress();
 await loadDriverNotifications();
 </script>
-</body></html>
+<script type="module" src="../assets/chat.js"></script>\n</body></html>
