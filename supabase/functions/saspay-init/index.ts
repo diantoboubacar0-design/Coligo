@@ -77,13 +77,14 @@ Deno.serve(async (req) => {
   const caller = userData?.user;
   if (userErr || !caller) return json({ success: false, error: "Session invalide." }, 401);
 
-  const { data: adminRole } = await supabase
+  const { data: adminRole, error: adminRoleErr } = await supabase
     .from("user_roles")
     .select("role,status")
     .eq("user_id", caller.id)
     .eq("role", "admin")
     .eq("status", "approved")
     .maybeSingle();
+  if (adminRoleErr) return json({ success: false, error: "Vérification des autorisations impossible." }, 500);
   const isAdmin = !!adminRole;
 
   let body: any;
@@ -160,17 +161,19 @@ Deno.serve(async (req) => {
   if (!customer_name || !customer_email) return json({ success: false, error: "Nom et email client requis." }, 400);
   if (String(body?.currency || 'XOF').toUpperCase() !== 'XOF') return json({ success: false, error: "Devise invalide (XOF requis)." }, 400);
 
-  const { data: cfgRow } = await supabase.from('coligo_finance_config').select('*').eq('id', 'default').maybeSingle();
+  const { data: cfgRow, error: cfgErr } = await supabase.from('coligo_finance_config').select('*').eq('id', 'default').maybeSingle();
+  if (cfgErr) return json({ success: false, error: "Configuration financière indisponible." }, 500);
   const financeConfig = cfgRow ? normalizeConfig(cfgRow) : DEFAULT_CONFIG;
   const breakdown = computeBreakdown({ product_amount_xof, delivery_fee_xof, reported_fee_xof: null, config: financeConfig });
   const amount = breakdown.amount_paid_xof; // montant total facture au client (produits + livraison + part client frais Saspay connue)
 
   // Idempotence locale: si la reference existe deja avec une session, renvoyer la session (m�me propri�taire uniquement).
-  const { data: existing } = await supabase
+  const { data: existing, error: existingErr } = await supabase
     .from("coligo_payment_orders")
     .select("reference,status,saspay_checkout_url,saspay_checkout_id,amount_xof,client_total_xof,product_amount_xof,delivery_fee_xof,saspay_fee_total_xof,saspay_fee_client_xof,saspay_fee_merchant_xof,coligo_commission_amount_xof,merchant_net_xof,fee_split_applied,saspay_fee_source,order_id,metadata")
     .eq("reference", effectiveReference)
     .maybeSingle();
+  if (existingErr) return json({ success: false, error: "Lecture du paiement existant impossible." }, 500);
 
   const linkedOrderId = linkedOrder?.id || null;
   if (existing?.order_id && linkedOrderId && existing.order_id !== linkedOrderId) {
@@ -276,23 +279,30 @@ Deno.serve(async (req) => {
 
   const payload = await saspayRes.json().catch(() => ({}));
   if (!saspayRes.ok || !payload?.success) {
-    await supabase.from("coligo_payment_orders").update({
+    const { error: failedUpdateErr } = await supabase.from("coligo_payment_orders").update({
       status: "failed",
       failed_at: new Date().toISOString(),
       metadata: { order_type, source: "coligo-web", saspay_error: payload },
     }).eq("reference", effectiveReference);
-    return json({ success: false, error: payload?.error?.message || "SasPay: initialisation �chou�e.", detail: payload }, 502);
+    if (failedUpdateErr) return json({ success: false, error: "Initialisation SasPay échouée et statut local non confirmé." }, 500);
+    return json({ success: false, error: payload?.error?.message || "SasPay: initialisation échouée.", detail: payload }, 502);
   }
 
   const d = payload.data || {};
-  await supabase.from("coligo_payment_orders").update({
+  if (!d.checkout_url || !d.id) {
+    return json({ success: false, error: "Réponse SasPay incomplète : session de paiement non enregistrée." }, 502);
+  }
+  const { data: initiatedPayment, error: initiatedUpdateErr } = await supabase.from("coligo_payment_orders").update({
     status: "initiated",
-    saspay_checkout_id: d.id || null,
+    saspay_checkout_id: d.id,
     saspay_checkout_slug: d.slug || null,
-    saspay_checkout_url: d.checkout_url || null,
+    saspay_checkout_url: d.checkout_url,
     saspay_status: d.status || "PENDING",
     metadata: { order_type, source: "coligo-web", saspay_checkout: d },
-  }).eq("reference", effectiveReference);
+  }).eq("reference", effectiveReference).select("reference").maybeSingle();
+  if (initiatedUpdateErr || !initiatedPayment) {
+    return json({ success: false, error: "Session SasPay créée mais enregistrement local impossible. Réessayez la vérification avant tout nouveau paiement." }, 500);
+  }
 
   // IMPORTANT: ne jamais marquer "paye" ici. Le client doit etre redirige puis verifie cote serveur.
   return json({
