@@ -190,8 +190,16 @@ begin
 
   if not has_function_privilege('authenticated','public.delivery_create_request(uuid,integer,text,text,uuid,boolean)','EXECUTE')
      or has_function_privilege('anon','public.delivery_create_request(uuid,integer,text,text,uuid,boolean)','EXECUTE')
+     or not has_function_privilege('authenticated','public.delivery_driver_counter_offer(uuid,integer,text)','EXECUTE')
+     or has_function_privilege('anon','public.delivery_driver_counter_offer(uuid,integer,text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.delivery_client_counter_offer(uuid,integer,text)','EXECUTE')
+     or has_function_privilege('anon','public.delivery_client_counter_offer(uuid,integer,text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.delivery_accept_offer(uuid)','EXECUTE')
+     or has_function_privilege('anon','public.delivery_accept_offer(uuid)','EXECUTE')
      or not has_function_privilege('authenticated','public.delivery_cancel_request(uuid,text)','EXECUTE')
      or has_function_privilege('anon','public.delivery_cancel_request(uuid,text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.marketplace_prepare_payment(uuid,integer)','EXECUTE')
+     or has_function_privilege('anon','public.marketplace_prepare_payment(uuid,integer)','EXECUTE')
      or not has_function_privilege('authenticated','public.expire_stale_pending_orders(integer)','EXECUTE')
      or has_function_privilege('anon','public.expire_stale_pending_orders(integer)','EXECUTE') then
     raise exception 'SMOKE_FAIL: delivery RPC grants are not authenticated-only';
