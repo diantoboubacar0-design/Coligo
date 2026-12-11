@@ -170,6 +170,20 @@ Deno.serve(async (req) => {
       return json({ ok: true, ignored: true });
     }
 
+    // Un paiement déjà confirmé est immuable : ne pas recalculer son instantané financier
+    // avec une configuration éventuellement modifiée depuis le règlement initial.
+    if (order.status === "paid") {
+      const { error: paidEventErr } = await supabase.from("coligo_payment_events").update({
+        processing_status: "processed",
+        processed_at: new Date().toISOString(),
+        order_reference: order.reference,
+        saspay_transaction_id: txId || order.saspay_transaction_id,
+        error: null,
+      }).eq("event_key", eventKey);
+      if (paidEventErr) throw new Error("event_processed_update_failed");
+      return json({ ok: true, duplicate: true, reference: order.reference, status: "paid", decision: "already_paid_snapshot_preserved" });
+    }
+
     // 4) Vérification serveur OBLIGATOIRE auprès de SasPay avant marquer payé
     const verifyId = txId || asString(order.saspay_transaction_id);
     if (!verifyId) {
