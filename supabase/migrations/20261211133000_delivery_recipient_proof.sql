@@ -46,6 +46,22 @@ with check (
   )
 );
 
+drop policy if exists delivery_proof_photo_delete_driver on storage.objects;
+create policy delivery_proof_photo_delete_driver on storage.objects
+for delete to authenticated
+using (
+  bucket_id = 'delivery-proofs'
+  and (storage.foldername(name))[2] = auth.uid()::text
+  and exists (
+    select 1
+    from public.delivery_missions m
+    where m.id::text = (storage.foldername(name))[1]
+      and m.driver_user_id = auth.uid()
+      and m.photo_required = true
+      and m.status = 'in_transit'
+  )
+);
+
 drop policy if exists delivery_proof_photo_read_participants on storage.objects;
 create policy delivery_proof_photo_read_participants on storage.objects
 for select to authenticated
