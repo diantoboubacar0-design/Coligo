@@ -68,6 +68,10 @@ for signature, label in [
 if not re.search(r'create\s+policy\s+delivery_proof_photo_delete_driver[\s\S]*?for\s+delete\s+to\s+authenticated', proof_sql, re.I):
     errors.append('delivery proof photo cleanup must be restricted to authenticated assigned driver')
 
+for policy in ['delivery_proof_photo_upload_driver','delivery_proof_photo_delete_driver','delivery_proof_photo_read_participants']:
+    if not re.search(r'create\s+policy\s+' + policy + r'\s+on\s+storage\.objects[\s\S]*?to\s+authenticated', proof_sql, re.I):
+        errors.append(f'{policy}: storage policy must target authenticated users only')
+
 # 2) cart_items direct insert/update blocked (final state); scoped owner delete is acceptable (UI uses it; cart RPCs also exist)
 for name, (action, body) in net_policies('cart_items').items():
     if action == 'select': continue
