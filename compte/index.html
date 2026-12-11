@@ -598,7 +598,9 @@ function updateIdentityOptions(){
     ? 'Boutique : selfie et pièce d’identité du responsable. Aucun RCCM ni document d’existence n’est obligatoire.'
     : kind==='restaurant'
       ? 'Restaurant : selfie obligatoire. Les autres exigences existantes restent inchangées.'
-      : kind==='entreprise'\n        ? 'Entreprise : les exigences documentaires existantes sont conservées. Si aucun type requis ne s’affiche, contactez l’administration avant d’envoyer votre demande.'\n        : 'Livreur : selfie et CNIB ou passeport. Le permis de conduire est facultatif, quel que soit le véhicule utilisé.';
+      : kind==='enterprise'
+        ? 'Entreprise : les exigences documentaires existantes sont conservées. Si aucun type requis ne s’affiche, contactez l’administration avant d’envoyer votre demande.'
+        : 'Livreur : selfie et CNIB ou passeport. Le permis de conduire est facultatif, quel que soit le véhicule utilisé.';
   q('identity-document-msg').textContent=note;
 }
 function requiredIdentityTypesForRole(){
