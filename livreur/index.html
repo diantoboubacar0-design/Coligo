@@ -33,6 +33,16 @@
   <div id="missions-box" class="muted">Chargement...</div>
 </section>
 
+<section class="panel" style="margin-top:22px" id="mission-progress-panel">
+  <div class="panel-h"><div><h2>Suivi et preuve de livraison</h2><p>Les étapes sont validées côté serveur. GPS récent obligatoire pour les livreurs privés.</p></div><button class="btn btn-outline btn-sm" id="progress-refresh" type="button">Rafraîchir</button></div>
+  <p id="progress-msg" class="muted" role="status"></p>
+  <div id="active-missions-box" class="muted">Chargement des missions actives...</div>
+</section>
+<section class="panel" style="margin-top:22px" id="notifications-driver">
+  <div class="panel-h"><div><h2>Notifications</h2><p>Alertes liées à vos missions.</p></div><button class="btn btn-outline btn-sm" id="driver-notifications-refresh" type="button">Rafraîchir</button></div>
+  <div id="driver-notifications-box" class="muted">Chargement...</div>
+</section>
+
 <section class="panel" style="margin-top:22px">
   <div class="panel-h"><div><h2>D?tail n?gociation</h2><p>Historique des offres pour la mission s?lectionn?e.</p></div><span class="pill warn" id="detail-pill">Aucune s?lection</span></div>
   <div id="mission-detail" class="muted">S?lectionnez une mission.</div>
@@ -179,7 +189,119 @@ async function refuseMission(id){
   }catch(e){ setMsg(e.message||String(e), 'err'); }
 }
 
+async function getFreshDriverPosition(){
+  if(!navigator.geolocation) throw new Error('Géolocalisation indisponible sur cet appareil.');
+  const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{
+    enableHighAccuracy:true,maximumAge:0,timeout:15000
+  }));
+  return {
+    p_latitude:position.coords.latitude,
+    p_longitude:position.coords.longitude,
+    p_accuracy_m:position.coords.accuracy
+  };
+}
+async function loadMissionProgress(){
+  const box=q('active-missions-box');
+  const {data,error}=await supabase.from('delivery_missions')
+    .select('id,order_id,driver_type,photo_required,status,created_at,updated_at')
+    .eq('driver_user_id',currentUserId)
+    .in('status',['assigned','pickup_started','picked_up','in_transit'])
+    .order('created_at',{ascending:false}).limit(20);
+  if(error){box.textContent='Missions actives indisponibles : '+error.message;return;}
+  if(!data?.length){box.textContent='Aucune mission active confirmée.';return;}
+  box.innerHTML=data.map(m=>{
+    let action='';
+    if(m.status==='assigned') action=`<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="pickup_started">Démarrer la collecte</button>`;
+    if(m.status==='pickup_started') action=`<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="picked_up">Confirmer le colis récupéré</button>`;
+    if(m.status==='picked_up') action=`<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="in_transit">Démarrer le trajet</button>`;
+    if(m.status==='in_transit') action=`
+      <label class="field" style="margin-top:8px"><span>Code communiqué par le destinataire</span><input id="proof-code-${m.id}" type="text" maxlength="32" autocomplete="off" placeholder="Saisir le code"></label>
+      ${m.photo_required?`<label class="field" style="margin-top:8px"><span>Photo de remise (obligatoire)</span><input id="proof-photo-${m.id}" type="file" accept="image/jpeg,image/png,image/webp"></label>`:''}
+      <button class="btn btn-primary btn-sm" style="margin-top:8px" data-verify-proof="${m.id}" data-photo="${m.photo_required?'yes':'no'}">Vérifier le code et terminer</button>`;
+    return `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><strong>Mission #${esc(m.id.slice(0,8))}</strong><span class="pill warn">${esc(m.status)}</span><span class="pill neutral">${m.driver_type==='private'?'Livreur privé':'Livreur public'}</span>${m.photo_required?'<span class="pill neutral">Photo requise</span>':''}</div>
+      <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)} · Commande : ${esc((m.order_id||'-').slice(0,8))}</p>
+      ${action}
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-advance]').forEach(b=>b.onclick=()=>advanceMission(b.dataset.advance,b.dataset.next));
+  box.querySelectorAll('[data-verify-proof]').forEach(b=>b.onclick=()=>verifyMissionProof(b.dataset.verifyProof,b.dataset.photo==='yes'));
+}
+async function advanceMission(missionId,nextStatus){
+  const btn=document.querySelector('[data-advance="'+missionId+'"]');
+  if(btn)btn.disabled=true;
+  try{
+    setMsg('Validation de l’étape...');
+    const mission=await supabase.from('delivery_missions').select('driver_type').eq('id',missionId).single();
+    if(mission.error)throw mission.error;
+    if(mission.data.driver_type==='private'){
+      setMsg('Lecture de la position GPS...');
+      const gps=await getFreshDriverPosition();
+      const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
+      if(saved.error)throw saved.error;
+    }
+    const {error}=await supabase.rpc('delivery_advance_mission',{p_mission_id:missionId,p_next_status:nextStatus});
+    if(error)throw error;
+    setMsg('Étape enregistrée.', 'ok');
+    await loadMissionProgress();
+    await loadMissions();
+  }catch(e){setMsg(e.message||String(e),'err');if(btn)btn.disabled=false;}
+}
+async function verifyMissionProof(missionId,photoRequired){
+  const code=q('proof-code-'+missionId)?.value?.trim()||'';
+  if(!code){setMsg('Saisissez le code du destinataire.','err');return;}
+  let photoPath=null;
+  const btn=document.querySelector('[data-verify-proof="'+missionId+'"]');
+  if(btn)btn.disabled=true;
+  try{
+    if(photoRequired){
+      const file=q('proof-photo-'+missionId)?.files?.[0];
+      if(!file)throw new Error('La photo de remise est obligatoire.');
+      const mimeToExt={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+      const ext=mimeToExt[file.type];
+      if(!ext)throw new Error('Format photo non accepté. Utilisez JPG, PNG ou WebP.');
+      if(file.size>10*1024*1024)throw new Error('La photo dépasse 10 Mo.');
+      photoPath=missionId+'/'+currentUserId+'/'+crypto.randomUUID()+'.'+ext;
+      setMsg('Envoi sécurisé de la photo...');
+      const upload=await supabase.storage.from('delivery-proofs').upload(photoPath,file,{contentType:file.type,upsert:false});
+      if(upload.error)throw upload.error;
+    }
+    setMsg('Vérification serveur du code et de la preuve...');
+    const {data,error}=await supabase.rpc('delivery_verify_recipient_proof',{
+      p_mission_id:missionId,p_recipient_code:code,p_photo_path:photoPath
+    });
+    if(error)throw error;
+    if(!data?.ok)throw new Error(data?.error==='recipient_code_invalid'?'Code incorrect. Vérifiez auprès du destinataire.':'Preuve non validée.');
+    setMsg('Livraison terminée et preuve vérifiée.', 'ok');
+    await loadMissionProgress();
+    await loadMissions();
+    await loadDriverNotifications();
+  }catch(e){
+    if(photoPath) await supabase.storage.from('delivery-proofs').remove([photoPath]);
+    setMsg(e.message||String(e),'err');
+    if(btn)btn.disabled=false;
+  }
+}
+async function loadDriverNotifications(){
+  const box=q('driver-notifications-box');
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user){box.textContent='Session expirée.';return;}
+  const {data,error}=await supabase.from('user_notifications')
+    .select('id,title,body,deep_link,read_at,created_at')
+    .eq('user_id',user.id).order('created_at',{ascending:false}).limit(20);
+  if(error){box.textContent='Notifications indisponibles : '+error.message;return;}
+  if(!data?.length){box.textContent='Aucune notification.';return;}
+  box.innerHTML=data.map(n=>{
+    const href=typeof n.deep_link==='string' && /^\/(client|livreur)\/$/.test(n.deep_link)?n.deep_link:'/livreur/';
+    return `<div style="border-bottom:1px solid #e5e7eb;padding:10px 0"><div style="display:flex;gap:8px;align-items:center"><strong>${esc(n.title)}</strong>${n.read_at?'':'<span class="pill warn">Nouveau</span>'}</div><p class="muted" style="margin:4px 0;font-size:13px">${esc(n.body)}</p><div class="cell-sub">${fmtDate(n.created_at)} · <a href="${href}">Ouvrir</a></div></div>`;
+  }).join('');
+}
+
 q('btn-refresh').onclick = ()=>loadMissions();
+q('progress-refresh').onclick = ()=>loadMissionProgress();
+q('driver-notifications-refresh').onclick = ()=>loadDriverNotifications();
 await loadMissions();
+await loadMissionProgress();
+await loadDriverNotifications();
 </script>
 </body></html>
