@@ -41,6 +41,11 @@ function makeEnv(overrides: Record<string, string> = {}) {
 
 function baseState() {
   const db: any = {
+    profiles: [
+      { id: "admin-1", suspended_at: null },
+      { id: "user-a", suspended_at: null },
+      { id: "user-b", suspended_at: null },
+    ],
     user_roles: [
       { user_id: "admin-1", role: "admin", status: "approved" },
       { user_id: "user-a", role: "client", status: "approved" },
@@ -90,6 +95,18 @@ Deno.test("saspay payment HTTP integration (mocked Supabase/SasPay sandbox only,
     const body = await res.json();
     assertEquals(res.status, 401);
     assertEquals(body.success, false);
+  });
+
+  await t.step("init: suspended account cannot start checkout", async () => {
+    const state = baseState();
+    state.db.profiles.find((p: any) => p.id === "user-b").suspended_at = "2026-12-11T00:00:00Z";
+    state.saspay = makeCheckoutSaspay(state);
+    const handler = await loadHandler("../../supabase/functions/saspay-init/index.ts", state, makeEnv());
+    const res = await handler(new Request("http://local/functions/v1/saspay-init", { method: "POST", headers: { "Authorization": "Bearer token-b" }, body: JSON.stringify({ order_id: "order-b" }) }));
+    const body = await res.json();
+    assertEquals(res.status, 403);
+    assertEquals(body.success, false);
+    assertEquals(state.fetchCalls.length, 0);
   });
 
   await t.step("init: user A cannot init payment for user B order", async () => {
