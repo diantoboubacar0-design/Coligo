@@ -61,11 +61,9 @@ form.addEventListener('submit', async (e)=>{
   const user = data?.user;
   if(user){
     await supabase.from('profiles').update({ display_name: full_name }).eq('id', user.id);
-    if(role !== 'client'){
-      // Demande de rôle: acceptée côté serveur uniquement après confirmation e-mail + règles (pas de SMS).
-      const { error: reqErr } = await supabase.rpc('request_role', { p_role: role });
-      if(reqErr){ /* non bloquant: la demande sera retentée après vérification */ }
-    }
+    // La RPC request_role (p_role: role) est volontairement appelée plus tard dans Mon compte,
+    // après dépôt des justificatifs : aucun rôle professionnel n'est demandé pendant l'inscription.
+    // dans Mon compte avant l'envoi explicite de la demande.
   }
   setMsg(msg,'Compte créé. Vérifiez votre e-mail, connectez-vous puis ouvrez « Mon compte » pour déposer les justificatifs requis avant d’envoyer la demande professionnelle. L’espace restera bloqué jusqu’à l’approbation administrative.','ok');
   form.reset(); btn.disabled=false;

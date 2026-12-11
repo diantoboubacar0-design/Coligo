@@ -5,7 +5,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/styles.css">
 </head><body class="admin-body"><div class="admin-main" style="max-width:980px;margin:40px auto;padding:0 16px">
-  <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Mon compte</h1><p id="who" class="muted">Chargement...</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline btn-sm" href="../index.html">Accueil</a><button class="btn btn-primary btn-sm" id="logout" type="button">Se déconnecter</button></div></div>
+  <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Mon compte</h1><p id="who" class="muted">Chargement...</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-primary btn-sm" href="#documents">Déposer mes documents</a><a class="btn btn-outline btn-sm" href="../index.html">Accueil</a><button class="btn btn-primary btn-sm" id="logout" type="button">Se déconnecter</button></div></div>
     <section class="commission-box" style="margin-bottom:16px">
       <h3 style="margin-top:0">Photo de profil</h3>
       <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
@@ -21,7 +21,7 @@
         </div>
       </div>
     </section>
-      <section id="identity-verification" style="margin-top:16px">
+      <section id="identity-verification" style="margin-top:16px;scroll-margin-top:24px"><div id="documents" style="position:relative;top:-12px"></div><div class="commission-box" style="border:2px solid #ff6b00;margin-bottom:12px"><p class="eyebrow" style="margin:0;color:#ff6b00">ESPACE DOCUMENTS</p><h2 style="margin:6px 0">Déposer mes justificatifs</h2><p class="muted" style="margin:0;font-size:13px">Choisissez le type de document, sélectionnez votre fichier puis appuyez sur « Envoyer le justificatif privé ». Vos documents restent confidentiels.</p></div>
         <h3>Vérification d’identité professionnelle</h3>
         <p class="muted" style="font-size:12px">Les justificatifs sont privés et visibles uniquement par vous et les administrateurs autorisés. Ils ne sont jamais utilisés comme photo de profil publique.</p>
         <label class="field"><span>Type de justificatif</span><div class="input-affix"><select id="identity-document-type"><option value="selfie">Selfie (photo de vous)</option><option value="identity_document">CNIB ou passeport</option><option value="driving_license">Permis de conduire (facultatif)</option></select></div></label>
@@ -578,6 +578,7 @@ function selectedProfessionalKind(){
   if(v==='livreur') return 'livreur';
   if(v==='commerce:boutique') return 'boutique';
   if(v==='commerce:restaurant') return 'restaurant';
+  if(v==='entreprise') return 'enterprise';
   return 'entreprise';
 }
 function updateIdentityOptions(){
@@ -597,7 +598,9 @@ function updateIdentityOptions(){
     ? 'Boutique : selfie et pièce d’identité du responsable. Aucun RCCM ni document d’existence n’est obligatoire.'
     : kind==='restaurant'
       ? 'Restaurant : selfie obligatoire. Les autres exigences existantes restent inchangées.'
-      : 'Livreur : selfie et CNIB ou passeport. Le permis de conduire est facultatif, quel que soit le véhicule utilisé.';
+      : kind==='enterprise'
+        ? 'Entreprise : les exigences documentaires existantes sont conservées. Si aucun type requis ne s’affiche, contactez l’administration avant d’envoyer votre demande.'
+        : 'Livreur : selfie et CNIB ou passeport. Le permis de conduire est facultatif, quel que soit le véhicule utilisé.';
   q('identity-document-msg').textContent=note;
 }
 function requiredIdentityTypesForRole(){
