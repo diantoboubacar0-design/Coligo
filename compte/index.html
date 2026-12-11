@@ -21,6 +21,15 @@
         </div>
       </div>
     </section>
+      <section id="identity-verification" style="margin-top:16px">
+        <h3>Vérification d’identité professionnelle</h3>
+        <p class="muted" style="font-size:12px">Les justificatifs sont privés et visibles uniquement par vous et les administrateurs autorisés. Ils ne sont jamais utilisés comme photo de profil publique.</p>
+        <label class="field"><span>Type de justificatif</span><div class="input-affix"><select id="identity-document-type"><option value="selfie">Selfie (photo de vous)</option><option value="identity_document">CNIB ou passeport</option><option value="driving_license">Permis de conduire (facultatif)</option></select></div></label>
+        <label class="field" style="margin-top:10px"><span>Fichier (JPG, PNG, WebP ou PDF — 10 Mo maximum)</span><div class="input-affix"><input id="identity-document-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div></label>
+        <button class="btn btn-primary btn-sm" id="identity-document-upload" type="button" style="margin-top:10px">Envoyer le justificatif privé</button>
+        <p id="identity-document-msg" class="muted" role="status" style="font-size:12px;margin-top:8px"></p>
+        <div id="identity-document-list" class="muted" style="font-size:12px;margin-top:8px">Chargement des justificatifs…</div>
+      </section>
     <div class="commission-box">
       <h3 style="margin-top:0">Sécurité du compte</h3>
       <div id="security-status" class="muted">Chargement...</div>
@@ -103,15 +112,7 @@
         <button class="btn btn-outline btn-sm" id="askRole" type="button">Envoyer la demande</button>
       </div>
       <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
-      <section id="identity-verification" style="margin-top:16px">
-        <h3>Vérification d’identité professionnelle</h3>
-        <p class="muted" style="font-size:12px">Les justificatifs sont privés et visibles uniquement par vous et les administrateurs autorisés. Ils ne sont jamais utilisés comme photo de profil publique.</p>
-        <label class="field"><span>Type de justificatif</span><div class="input-affix"><select id="identity-document-type"><option value="selfie">Selfie (photo de vous)</option><option value="identity_document">CNIB ou passeport</option><option value="driving_license">Permis de conduire (facultatif)</option></select></div></label>
-        <label class="field" style="margin-top:10px"><span>Fichier (JPG, PNG, WebP ou PDF — 10 Mo maximum)</span><div class="input-affix"><input id="identity-document-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div></label>
-        <button class="btn btn-primary btn-sm" id="identity-document-upload" type="button" style="margin-top:10px">Envoyer le justificatif privé</button>
-        <p id="identity-document-msg" class="muted" role="status" style="font-size:12px;margin-top:8px"></p>
-        <div id="identity-document-list" class="muted" style="font-size:12px;margin-top:8px">Chargement des justificatifs…</div>
-      </section>
+
       <p id="msg" class="muted" style="margin-top:12px" role="status"></p>
     </div>
   </div>
@@ -183,6 +184,20 @@ async function refresh(){
     else if(roleSel && metaKind === 'boutique') roleSel.value = 'commerce:boutique';
     else if(roleSel && savedProfessionalRole?.role) roleSel.value = savedProfessionalRole.role;
     updateIdentityOptions();
+    // Reprendre la demande Boutique/Restaurant choisie à l'inscription si elle
+    // n'a pas été créée avant la confirmation de l'e-mail. L'approbation reste manuelle.
+    if(emailConfirmed && (metaKind === 'boutique' || metaKind === 'restaurant') && !savedProfessionalRole){
+      const { error: retryRequestError } = await withTimeout(supabase.rpc('request_role', {
+        p_role: 'commerce',
+        p_establishment_kind: metaKind,
+        p_vehicle_motorized: null
+      }), 15000);
+      if(!retryRequestError){
+        setMsg(q('msg'), 'Votre demande '+(metaKind==='boutique'?'Boutique':'Restaurant')+' est enregistrée et attend l’approbation de l’administration. Vous pouvez envoyer vos justificatifs ci-dessus.', 'ok');
+      } else {
+        setMsg(q('msg'), 'Votre choix '+(metaKind==='boutique'?'Boutique':'Restaurant')+' est conservé. Envoyez vos justificatifs ci-dessus et réessayez la demande si nécessaire.', 'warn');
+      }
+    }
     updateVehicleClassVisibility();
 
     const roleDisplay=(r)=>{
