@@ -106,7 +106,7 @@ need_file('supabase/functions/_shared/marketplace-payment-sync.ts', r'order_hist
 
 need_file('supabase/migrations/20261211203000_require_fresh_gps_for_private_delivery_proof.sql', r"delivery_verify_recipient_proof[\s\S]*?driver_type\s*=\s*'private'[\s\S]*?fresh_gps_position_required", 'private delivery proof must require fresh GPS at handoff');
 
-need_file('supabase/migrations/20261211204000_enforce_private_driver_restaurant_match.sql', r'driver_type\s*=\s*''private''[\s\S]*?kind\s+is\s+distinct\s+from\s+''restaurant''[\s\S]*?company_user_id', 'private couriers must be matched to their own approved restaurant');
+need_file('supabase/migrations/20261211204000_enforce_private_driver_restaurant_match.sql', r"driver_type\s*=\s*'private'[\s\S]*?kind\s+is\s+distinct\s+from\s+'restaurant'[\s\S]*?company_user_id", 'private couriers must be matched to their own approved restaurant');
 
 # no destructive migration patterns
 for dp,_,fns in os.walk(os.path.join(ROOT,'supabase','migrations')):
