@@ -39,6 +39,17 @@ form.addEventListener('submit', async (e)=>{
   const approved = rolePriority.map(role=>approvedRoles.find(r=>r.role===role)).find(Boolean) || null;
   const pending = (roles||[]).find(r=>r.status==='pending');
   if(approved){
+    // Respecter uniquement une destination client explicitement autorisée depuis l'accueil.
+    const requestedNext = params.get('next');
+    if (requestedNext) {
+      try {
+        const target = new URL(requestedNext, location.origin);
+        const allowedClientPath = target.origin === location.origin && (target.pathname.endsWith('/client/') || target.pathname.endsWith('/client/index.html'));
+        if (allowedClientPath && approvedRoles.some(r => r.role === 'client' || r.role === 'admin')) {
+          location.href = target.href; return;
+        }
+      } catch (_) { /* destination invalide: utiliser la destination de rôle */ }
+    }
     let kind = user.user_metadata?.requested_establishment_kind || null;
     if(approved.role === 'commerce'){
       const { data: est } = await supabase.from('establishments').select('kind').eq('owner_user_id', user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
