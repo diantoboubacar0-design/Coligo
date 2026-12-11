@@ -135,6 +135,7 @@ Deno.serve(async (req) => {
     linkedOrder = null;
   }
 
+  let effectiveReference = reference;
   let linkedEnterpriseRequest: any = null;
   let enterpriseRequestId: string | null = null;
   if (enterpriseRequestIdIn) {
@@ -170,8 +171,7 @@ Deno.serve(async (req) => {
     effectiveReference = paymentReference;
   }
 
-  // Forcer montants/r�f�rence depuis la DB quand une commande est li�e (jamais depuis le client)
-  let effectiveReference = reference;
+  // Forcer montants/référence depuis la DB quand une commande est liée (jamais depuis le client)
   if (linkedOrder) {
     product_amount_xof = Math.max(0, Math.round(Number(linkedOrder.product_total_xof || 0)));
     delivery_fee_xof = Math.max(0, Math.round(Number(linkedOrder.delivery_fee_xof || 0)));
@@ -190,7 +190,12 @@ Deno.serve(async (req) => {
 
   const order_gross_xof = product_amount_xof + delivery_fee_xof;
   const customer_email = String(body?.customer_email || body?.customer?.email || caller.email || "").trim().toLowerCase();
-  const customer_phone = String(body?.customer_phone || body?.customer?.phone || "").trim();\n  if (!customer_name) {\n    const { data: profile, error: profileErr } = await supabase.from("profiles").select("display_name").eq("id", caller.id).maybeSingle();\n    if (profileErr) return json({ success: false, error: "Lecture du profil impossible." }, 500);\n    customer_name = String(profile?.display_name || caller.email || "Client ColiGo").trim();\n  }
+  const customer_phone = String(body?.customer_phone || body?.customer?.phone || "").trim();
+  if (!customer_name) {
+    const { data: profile, error: profileErr } = await supabase.from("profiles").select("display_name").eq("id", caller.id).maybeSingle();
+    if (profileErr) return json({ success: false, error: "Lecture du profil impossible." }, 500);
+    customer_name = String(profile?.display_name || caller.email || "Client ColiGo").trim();
+  }
   const order_type = String(body?.order_type || "marketplace").trim();
   const merchant_space = String(body?.merchant_space || "general").trim();
 
@@ -214,7 +219,9 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (existingErr) return json({ success: false, error: "Lecture du paiement existant impossible." }, 500);
 
-  const linkedOrderId = linkedOrder?.id || null;\n  if (existing?.metadata?.enterprise_request_id && existing.metadata.enterprise_request_id !== enterpriseRequestId) return json({ success: false, error: "Référence de paiement déjà liée à une autre expédition." }, 409);\n  if (existing?.status === "paid") return json({ success: false, error: "Cette expédition est déjà payée." }, 409);
+  const linkedOrderId = linkedOrder?.id || null;
+  if (existing?.metadata?.enterprise_request_id && existing.metadata.enterprise_request_id !== enterpriseRequestId) return json({ success: false, error: "Référence de paiement déjà liée à une autre expédition." }, 409);
+  if (existing?.status === "paid") return json({ success: false, error: "Cette expédition est déjà payée." }, 409);
   if (existing?.order_id && linkedOrderId && existing.order_id !== linkedOrderId) {
     return json({ success: false, error: "R�f�rence paiement d�j� li�e � une autre commande." }, 409);
   }
