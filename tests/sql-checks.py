@@ -48,6 +48,7 @@ for rel in [
  'supabase/migrations/20261211206000_admin_approve_enterprise_couriers.sql',
  'supabase/migrations/20261211207000_enterprise_paid_delivery_workflow.sql',
  'supabase/migrations/20261211208000_require_approved_driver_role_for_delivery.sql',
+ 'supabase/migrations/20261211209000_enterprise_recipient_details.sql',
 ]:
     if not os.path.exists(os.path.join(ROOT, rel.replace('/',os.sep))):
         errors.append(f'missing migration: {rel}')
@@ -127,6 +128,10 @@ need_file('entreprise/index.html', r'delivery_client_counter_offer[\s\S]*?p_amou
 
 need_file('supabase/migrations/20261211208000_require_approved_driver_role_for_delivery.sql', r"has_role\(p_driver_user_id,'livreur'[\s\S]*?guard_delivery_driver_role_before_lock[\s\S]*?guard_enterprise_paid_driver_role_before_paid", 'delivery access, fee lock and enterprise payment must require an approved courier role')
 need_file('supabase/functions/saspay-init/index.ts', r"driverRole[\s\S]*?eq\(\"role\", \"livreur\"\)", 'enterprise checkout must recheck the linked courier approved role')
+
+need_file('supabase/migrations/20261211209000_enterprise_recipient_details.sql', r"guard_enterprise_recipient_details_before_insert[\s\S]*?enterprise_create_delivery_request[\s\S]*?recipient_phone[\s\S]*?grant execute", 'enterprise shipments must require recipient contact and package details')
+need_file('entreprise/index.html', r"enterprise_create_delivery_request[\s\S]*?p_recipient_phone[\s\S]*?p_package_description", 'enterprise form must submit recipient details through the secure RPC')
+need_file('livreur/index.html', r"recipient_name,recipient_phone,package_description[\s\S]*?Destinataire", 'enterprise courier must see recipient contact and package details')
 
 # no destructive migration patterns
 for dp,_,fns in os.walk(os.path.join(ROOT,'supabase','migrations')):
