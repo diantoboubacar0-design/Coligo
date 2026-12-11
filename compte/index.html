@@ -122,7 +122,15 @@ async function refresh(){
     if(roleSel && metaKind === 'restaurant') roleSel.value = 'commerce:restaurant';
     else if(roleSel && metaKind === 'boutique') roleSel.value = 'commerce:boutique';
 
-    const list=(roles||[]).map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'warn':'neutral')}" style="margin-right:6px">${r.role}: ${r.status}</span>`).join(' ');
+    const roleDisplay=(r)=>{
+      if(r.role==='commerce'){
+        if(metaKind==='restaurant') return 'Restaurant';
+        if(metaKind==='boutique') return 'Boutique';
+        return 'Type à préciser';
+      }
+      return ({livreur:'Livreur',entreprise:'Entreprise',client:'Client',admin:'Administrateur'})[r.role] || r.role;
+    };
+    const list=(roles||[]).map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'warn':'neutral')}" style="margin-right:6px">${esc(roleDisplay(r))}: ${esc(r.status)}</span>`).join(' ');
     q('roles').innerHTML = list || '<span class="muted">Aucun rôle enregistré pour le moment.</span>';
     const approved=(roles||[]).find(r=>r.role==='admin' && r.status==='approved') || (roles||[]).find(r=>r.status==='approved');
     const existingLink = document.getElementById('space-link');
