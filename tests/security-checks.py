@@ -62,6 +62,7 @@ if not re.search(r"code_issued_at\s*>\s*v_now\s*-\s*interval\s+'30 seconds'", pr
 for signature, label in [
     (r'delivery_issue_recipient_code\(uuid\)', 'delivery_issue_recipient_code'),
     (r'delivery_verify_recipient_proof\(uuid,text,text\)', 'delivery_verify_recipient_proof'),
+    (r'delivery_get_mission_proof\(uuid\)', 'delivery_get_mission_proof'),
 ]:
     if not re.search(r'revoke\s+all\s+on\s+function\s+public\.' + signature + r'\s+from\s+public,\s*anon', proof_sql, re.I):
         errors.append(f'{label}: PUBLIC and anon execute privileges must be revoked')
