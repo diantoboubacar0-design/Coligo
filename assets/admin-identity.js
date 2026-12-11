@@ -11,7 +11,6 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
     if(role.role==='livreur') return [
       {type:'selfie',label:'Selfie'},
       {type:'identity_document',label:'CNIB / passeport'},
-      ...(role.requested_vehicle_motorized===true?[{type:'driving_license',label:'Permis (véhicule motorisé)'}]:[])
     ];
     if(role.role==='commerce' && role.requested_establishment_kind==='boutique') return [
       {type:'selfie',label:'Selfie du responsable'},
