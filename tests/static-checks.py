@@ -145,6 +145,22 @@ for rel in ['_tmp_compte.mjs']:
     if os.path.exists(os.path.join(ROOT, rel)):
         warnings.append(f'{rel}: temporary file present locally (must not be committed)')
 
+
+# 4e) opening hours and availability are enforced by the database and surfaced in UI
+availability_migration = read('supabase/migrations/20261211184000_establishment_hours_availability.sql')
+for marker in ['is_available boolean not null default true', 'hours_enabled boolean not null default false', 'Africa/Ouagadougou', 'merchant_update_establishment_availability', 'establishment_not_accepting_orders']:
+    if marker not in availability_migration:
+        errors.append(f'availability migration missing marker: {marker}')
+for marker in ['shopAcceptsOrders', 'hours_enabled', 'opening_hours', 'data-search-add']:
+    if marker not in client:
+        errors.append(f'client/index.html missing availability marker: {marker}')
+for marker in ['renderAvailabilityForm', 'saveAvailability', 'merchant_update_establishment_availability']:
+    if marker not in read('assets/merchant-app.js'):
+        errors.append(f'merchant app missing availability marker: {marker}')
+for rel in ['espace-boutique/index.html','espace-restaurant/index.html']:
+    if 'id="availability-form"' not in read(rel):
+        errors.append(f'{rel}: missing availability settings form')
+
 print('STATIC CHECKS')
 print('errors=', len(errors))
 for e in errors: print('ERROR:', e)
