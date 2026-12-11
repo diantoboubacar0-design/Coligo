@@ -175,7 +175,7 @@ Deno.serve(async (req) => {
     // avec une configuration éventuellement modifiée depuis le règlement initial.
     if (order.status === "paid") {
       // Preserve the original financial snapshot, but repair marketplace sync before closing this event.
-      await syncVerifiedPaidMarketplaceOrder(supabase, order, "webhook-retry");
+      if (order.order_id) await syncVerifiedPaidMarketplaceOrder(supabase, order, "webhook-retry");
       const { error: paidEventErr } = await supabase.from("coligo_payment_events").update({
         processing_status: "processed",
         processed_at: new Date().toISOString(),
@@ -257,8 +257,8 @@ Deno.serve(async (req) => {
 
     // Sync marketplace order status only after server verification. Paid sync is retry-safe.
     if (decision.status === "paid") {
-      await syncVerifiedPaidMarketplaceOrder(supabase, { ...order, reference: order.reference, paid_at: patch.paid_at }, "webhook");
-    } else if (order.order_id || order.reference) {
+      if (order.order_id) await syncVerifiedPaidMarketplaceOrder(supabase, { ...order, reference: order.reference, paid_at: patch.paid_at }, "webhook");
+    } else if (order.order_id) {
       const { data: linkedOrders, error: linkedOrdersErr } = await supabase.from("orders").select("id,status").or(order.order_id ? `id.eq.${order.order_id},payment_reference.eq.${order.reference}` : `payment_reference.eq.${order.reference}`).limit(2);
       if (linkedOrdersErr) throw new Error("marketplace_order_lookup_failed");
       for (const mo of (linkedOrders || [])) {
