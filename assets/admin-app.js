@@ -262,8 +262,8 @@ async function markWithdrawalPayout(id, status){
 async function loadDriverWithdrawals(){
  const box=q('driver-withdrawals-body');if(!box)return;const {data,error}=await supabase.from('driver_withdrawal_requests').select('id,driver_user_id,amount_xof,status,requested_at,review_reason,payout_reference').order('requested_at',{ascending:false}).limit(100);
  if(error){box.innerHTML=`<tr><td colspan="5">Erreur : ${esc(error.message)}</td></tr>`;return;}if(!data?.length){box.innerHTML='<tr class="empty-row"><td colspan="5">Aucune demande de retrait livreur.</td></tr>';return;}
- box.innerHTML=data.map(w=>{let actions=`<span class="muted">${esc(w.review_reason||'-')}</span>`;if(w.status==='pending_authorization')actions=`<button class="btn-xs ok" data-dw-approve="${esc(w.id)}">Approuver</button><button class="btn-xs ghost" data-dw-reject="${esc(w.id)}">Refuser</button>`;else if(w.status==='approved')actions=`<button class="btn-xs ok" data-dw-paid="${esc(w.id)}">Confirmer le paiement effectué</button>`;return `<tr><td><div class="cell-main">${esc(w.id.slice(0,8))}</div><div class="cell-sub">${esc(w.driver_user_id)}</div></td><td><strong>${Number(w.amount_xof).toLocaleString('fr-FR')} XOF</strong></td><td>${pill(w.status)}${w.payout_reference?`<div class="cell-sub">Réf. ${esc(w.payout_reference)}</div>`:''}</td><td>${esc(fmtDate(w.requested_at))}</td><td class="actions">${actions}</td></tr>`;}).join('');
- box.querySelectorAll('[data-dw-approve]').forEach(b=>b.addEventListener('click',()=>reviewDriverWithdrawal(b.dataset.dwApprove,'approved')));box.querySelectorAll('[data-dw-reject]').forEach(b=>b.addEventListener('click',()=>reviewDriverWithdrawal(b.dataset.dwReject,'rejected')));box.querySelectorAll('[data-dw-paid]').forEach(b=>b.addEventListener('click',()=>markDriverWithdrawalPaid(b.dataset.dwPaid)));
+ box.innerHTML=data.map(w=>{let actions=`<span class="muted">${esc(w.review_reason||'-')}</span>`;if(w.status==='pending_authorization')actions=`<button class="btn-xs ok" data-dw-approve="${esc(w.id)}">Approuver</button><button class="btn-xs ghost" data-dw-reject="${esc(w.id)}">Refuser</button>`;else if(w.status==='approved')actions=`<button class="btn-xs ok" data-dw-paid="${esc(w.id)}">Confirmer le paiement effectué</button><button class="btn-xs ghost" data-dw-failed="${esc(w.id)}">Signaler échec virement</button>`;return `<tr><td><div class="cell-main">${esc(w.id.slice(0,8))}</div><div class="cell-sub">${esc(w.driver_user_id)}</div></td><td><strong>${Number(w.amount_xof).toLocaleString('fr-FR')} XOF</strong></td><td>${pill(w.status)}${w.payout_reference?`<div class="cell-sub">Réf. ${esc(w.payout_reference)}</div>`:''}</td><td>${esc(fmtDate(w.requested_at))}</td><td class="actions">${actions}</td></tr>`;}).join('');
+ box.querySelectorAll('[data-dw-approve]').forEach(b=>b.addEventListener('click',()=>reviewDriverWithdrawal(b.dataset.dwApprove,'approved')));box.querySelectorAll('[data-dw-reject]').forEach(b=>b.addEventListener('click',()=>reviewDriverWithdrawal(b.dataset.dwReject,'rejected')));box.querySelectorAll('[data-dw-paid]').forEach(b=>b.addEventListener('click',()=>markDriverWithdrawalPaid(b.dataset.dwPaid)));box.querySelectorAll('[data-dw-failed]').forEach(b=>b.addEventListener('click',()=>markDriverWithdrawalFailed(b.dataset.dwFailed)));
 }
 async function reviewDriverWithdrawal(id,decision){
  const reason=decision==='rejected'?prompt('Motif obligatoire du refus :',''):prompt('Note d’approbation (facultatif) :','Approuvé par administration');if(decision==='rejected'&&(!reason||!reason.trim()))return;
@@ -272,6 +272,13 @@ async function reviewDriverWithdrawal(id,decision){
 async function markDriverWithdrawalPaid(id){
  const ref=prompt('Après avoir effectué le transfert manuellement, saisir sa référence :','');if(!ref||!ref.trim())return;
  const {error}=await supabase.rpc('admin_mark_driver_withdrawal_paid',{p_withdrawal_id:id,p_payout_reference:ref.trim()});if(error){alert('Erreur : '+error.message);return;}await Promise.all([loadDriverWithdrawals(),loadAudit(),loadOverview()]);
+}
+async function markDriverWithdrawalFailed(id){
+ const reason=prompt("Motif obligatoire de l'échec du virement. Le montant sera remis au solde disponible du livreur :", '');
+ if(!reason||reason.trim().length<3)return;
+ const ref=prompt('Référence du virement échoué (facultatif) :','');
+ const {error}=await supabase.rpc('admin_mark_driver_withdrawal_failed',{p_withdrawal_id:id,p_reason:reason.trim(),p_payout_reference:ref&&ref.trim()?ref.trim():null});
+ if(error){alert('Erreur : '+error.message);return;}await Promise.all([loadDriverWithdrawals(),loadAudit(),loadOverview()]);
 }
 async function loadAudit(){
   const box = q('audit-list'); if(!box) return;
