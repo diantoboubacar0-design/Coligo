@@ -495,9 +495,27 @@ async function loadClientMissions(){
       </div>
       <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)}</p>
       ${canCode?`<button class="btn btn-primary btn-sm" data-issue-code="${m.id}">Afficher / renouveler le code destinataire</button><div id="recipient-code-${m.id}" style="margin-top:8px"></div>`:''}
+      ${m.status==='completed'&&m.photo_required?`<button class="btn btn-outline btn-sm" data-view-proof="${m.id}">Voir la photo de remise</button><div id="delivery-proof-${m.id}" style="margin-top:8px"></div>`:''}
     </div>`;
   }).join('');
   box.querySelectorAll('[data-issue-code]').forEach(b=>b.onclick=()=>issueRecipientCode(b.getAttribute('data-issue-code')));
+  box.querySelectorAll('[data-view-proof]').forEach(b=>b.onclick=()=>loadClientProofPhoto(b.getAttribute('data-view-proof')));
+}
+async function loadClientProofPhoto(missionId){
+  const target=q('delivery-proof-'+missionId);
+  const btn=document.querySelector('[data-view-proof="'+missionId+'"]');
+  if(btn){btn.disabled=true;btn.textContent='Chargement...';}
+  try{
+    const {data,error}=await supabase.rpc('delivery_get_mission_proof',{p_mission_id:missionId});
+    if(error) throw error;
+    if(!data?.photo_path||!data?.verified_at) throw new Error('Aucune photo vérifiée pour cette mission.');
+    const {data:signed,error:signedError}=await supabase.storage.from('delivery-proofs').createSignedUrl(data.photo_path,600);
+    if(signedError) throw signedError;
+    const url=signed?.signedUrl;
+    if(!url) throw new Error('Lien temporaire de la photo indisponible.');
+    target.innerHTML='<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Ouvrir la photo de remise</a><div style="margin-top:8px"><img src="'+esc(url)+'" alt="Photo de preuve de livraison" style="max-width:100%;max-height:280px;border-radius:10px"></div><p class="muted" style="font-size:12px">Preuve vérifiée le '+fmtDate(data.verified_at)+'. Le lien expire après 10 minutes.</p>';
+  }catch(e){target.textContent=e.message||String(e);}
+  finally{if(btn){btn.disabled=false;btn.textContent='Voir la photo de remise';}}
 }
 async function issueRecipientCode(missionId){
   const target=q('recipient-code-'+missionId);
