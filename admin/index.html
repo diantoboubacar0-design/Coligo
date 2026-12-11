@@ -15,6 +15,7 @@
       <a class="side-link" href="#users"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 14v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Utilisateurs & rôles</a>
       <a class="side-link" href="#verifications"><svg viewBox="0 0 24 24"><path d="m9 12 2 2 4-5M12 3 4 6v5c0 5 3.4 7.4 8 9 4.6-1.6 8-4 8-9V6l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Vérifications</a>
       <a class="side-link" href="#etablissements"><svg viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M3 9v10h18V9M9 22V12h6v10" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Boutiques / Restaurants</a>
+      <a class="side-link" href="#orders">Commandes</a>
       <a class="side-link" href="#drivers"><svg viewBox="0 0 24 24"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7v-5Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Livreurs</a>
     </div>
     <div class="side-group">
@@ -98,6 +99,14 @@
       <table class="table">
         <thead><tr><th>Établissement</th><th>Type</th><th>Propriétaire</th><th>Statut</th><th>Créé le</th><th>Action / motif</th></tr></thead>
         <tbody id="establishments-body"><tr class="empty-row"><td colspan="6">Chargement...</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="panel" id="orders" style="margin-top:22px">
+      <div class="panel-h"><div><h2>Commandes</h2><p>Suivi administratif en lecture seule. Les paiements restent confirmés exclusivement par vérification serveur SasPay.</p></div><button class="btn btn-outline btn-sm" id="orders-refresh" type="button">Rafraîchir</button></div>
+      <table class="table">
+        <thead><tr><th>Référence</th><th>Boutique / Restaurant</th><th>Client</th><th>Statut</th><th>Produits</th><th>Livraison</th><th>Créée le</th><th>Payée le</th></tr></thead>
+        <tbody id="orders-body"><tr class="empty-row"><td colspan="8">Chargement...</td></tr></tbody>
       </table>
     </section>
 
