@@ -44,7 +44,7 @@ form.addEventListener('submit', async (e)=>{
     if (requestedNext) {
       try {
         const target = new URL(requestedNext, location.origin);
-        const allowedClientPath = target.origin === location.origin && /(?:^|\\/)client\\/(?:index\\.html)?$/.test(target.pathname);
+        const allowedClientPath = target.origin === location.origin && (target.pathname.endsWith('/client/') || target.pathname.endsWith('/client/index.html'));
         if (allowedClientPath && approvedRoles.some(r => r.role === 'client' || r.role === 'admin')) {
           location.href = target.href; return;
         }
