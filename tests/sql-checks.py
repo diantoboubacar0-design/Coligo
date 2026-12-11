@@ -133,6 +133,8 @@ need_file('supabase/migrations/20261211209000_enterprise_recipient_details.sql',
 need_file('entreprise/index.html', r"enterprise_create_delivery_request[\s\S]*?p_recipient_phone[\s\S]*?p_package_description", 'enterprise form must submit recipient details through the secure RPC')
 need_file('livreur/index.html', r"recipient_name,recipient_phone,package_description[\s\S]*?Destinataire", 'enterprise courier must see recipient contact and package details')
 
+need_file('entreprise/index.html', r"delivery_get_mission_proof[\s\S]*?createSignedUrl", 'enterprise owner must be able to open the verified delivery proof photo')
+
 # no destructive migration patterns
 for dp,_,fns in os.walk(os.path.join(ROOT,'supabase','migrations')):
     for fn in fns:
