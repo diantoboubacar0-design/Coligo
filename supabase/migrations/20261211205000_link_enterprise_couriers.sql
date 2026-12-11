@@ -44,20 +44,14 @@ as $function$
               and e.kind = 'restaurant'
               and e.status = 'approved'
               and e.owner_user_id = dp.company_user_id
-              and ur.role = 'commerce'::public.app_role
-              and ur.status = 'approved'
+              and private.has_role(e.owner_user_id, 'commerce'::public.app_role)
           )
         )
         or (
           dp.driver_type = 'enterprise'
           and dr.order_id is null
           and dr.client_user_id = dp.company_user_id
-          and exists (
-            select 1 from public.user_roles ur
-            where ur.user_id = dp.company_user_id
-              and ur.role = 'entreprise'::public.app_role
-              and ur.status = 'approved'
-          )
+          and private.has_role(dp.company_user_id, 'entreprise'::public.app_role)
         )
       )
   );
@@ -83,6 +77,7 @@ begin
   join public.profiles p on p.id = ur.user_id
   where ur.role = 'entreprise'::public.app_role
     and ur.status = 'approved'
+    and p.suspended_at is null
     and nullif(btrim(p.display_name),'') is not null
   order by p.display_name;
 end;
@@ -293,21 +288,13 @@ begin
        or v_kind is distinct from 'restaurant'
        or v_establishment_status is distinct from 'approved'
        or v_establishment_owner is distinct from v_driver.company_user_id
-       or not exists (
-         select 1 from public.user_roles ur
-         where ur.user_id=v_driver.company_user_id
-           and ur.role='commerce'::public.app_role and ur.status='approved'
-       ) then
+       or not private.has_role(v_driver.company_user_id,'commerce'::public.app_role) then
       raise exception 'private_driver_restaurant_mismatch';
     end if;
   elsif v_driver.driver_type='enterprise' then
     if new.order_id is not null
        or new.client_user_id is distinct from v_driver.company_user_id
-       or not exists (
-         select 1 from public.user_roles ur
-         where ur.user_id=v_driver.company_user_id
-           and ur.role='entreprise'::public.app_role and ur.status='approved'
-       ) then
+       or not private.has_role(v_driver.company_user_id,'entreprise'::public.app_role) then
       raise exception 'enterprise_driver_company_mismatch';
     end if;
   end if;
