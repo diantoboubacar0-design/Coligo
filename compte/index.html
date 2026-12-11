@@ -350,24 +350,37 @@ q('mfa-challenge').onclick = async ()=>{
   q('mfa-challenge-block').style.display = q('mfa-challenge-block').style.display === 'none' ? 'block' : 'none';
   if(q('mfa-challenge-block').style.display==='block') await refreshMfa();
 };
-q('mfa-verify').onclick = async ()=>{
-  const code = (q('mfa-code').value||'').trim();
-  if(!code){ setMsg(q('mfa-msg'),'Entrez le code TOTP.', 'err'); return; }
-  const btn=q('mfa-verify'); btn.disabled=true; btn.textContent='Vérification...';
+// Challenge de connexion: ce bouton et ce champ sont distincts du formulaire d'enrôlement.
+q('mfa-challenge-verify').onclick = async ()=>{
+  const code = (q('mfa-challenge-code').value||'').replace(/\\s/g,'');
+  if(!/^\\d{6,8}$/.test(code)){ setMsg(q('mfa-msg'),'Entrez le code à 6 chiffres de votre application TOTP.', 'err'); return; }
+  const btn=q('mfa-challenge-verify');
+  btn.disabled=true; btn.textContent='Vérification...';
   try {
     const { data, error } = await withTimeout(supabase.auth.mfa.listFactors());
-    if(error){ setMsg(q('mfa-msg'), error.message, 'err'); return; }
+    if(error) throw error;
     const factor = ((data&&data.totp)||[]).find(f=>f.status==='verified');
-    if(!factor){ setMsg(q('mfa-msg'),'Aucun facteur TOTP vérifié. Activez d\'abord la MFA.', 'err'); return; }
+    if(!factor) throw new Error('Aucun facteur TOTP vérifié. Contactez le support administrateur.');
     const ch = await withTimeout(supabase.auth.mfa.challenge({ factorId: factor.id }));
-    if(ch.error){ setMsg(q('mfa-msg'), ch.error.message || 'Challenge impossible.', 'err'); return; }
+    if(ch.error) throw ch.error;
     const vf = await withTimeout(supabase.auth.mfa.verify({ factorId: factor.id, challengeId: ch.data.id, code }));
-    if(vf.error){ setMsg(q('mfa-msg'), vf.error.message || 'Code TOTP invalide.', 'err'); return; }
-    setMsg(q('mfa-msg'),'Session élevée (AAL2). Vous pouvez retourner à l\'admin.', 'ok');
-    q('mfa-code').value='';
+    if(vf.error) throw vf.error;
+    q('mfa-challenge-code').value='';
+    const { data: aal, error: aalError } = await withTimeout(supabase.auth.mfa.getAuthenticatorAssuranceLevel());
+    if(aalError) throw aalError;
+    if(aal?.currentLevel !== 'aal2') throw new Error('Le code a été accepté, mais la session n’est pas encore au niveau AAL2. Réessayez.');
+    setMsg(q('mfa-msg'),'MFA validée : session sécurisée AAL2 active.', 'ok');
     await refreshMfa();
-  } catch(e) { setMsg(q('mfa-msg'), e.message || 'Vérification impossible.', 'err'); }
-  finally { btn.disabled=false; btn.textContent='Valider le code'; }
+    if(params.get('mfa')==='required'){
+      setMsg(q('mfa-msg'),'MFA validée. Ouverture de l’administration...', 'ok');
+      location.href='../admin/';
+      return;
+    }
+  } catch(e) {
+    setMsg(q('mfa-msg'), e.message || 'Vérification MFA impossible.', 'err');
+  } finally {
+    btn.disabled=false; btn.textContent='Confirmer le code (AAL2)';
+  }
 };
 
 q('askRole').onclick = async ()=>{
