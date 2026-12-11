@@ -122,6 +122,8 @@ need_file('supabase/functions/saspay-verify/index.ts', r"enterprise_request_id[\
 need_file('supabase/functions/saspay-init/index.ts', r'metadata:\s*\{\s*\.\.\.\(existing\?\.metadata \|\| \{\}\)[\s\S]*?enterprise_request_id[\s\S]*?saspay_checkout: d', 'SasPay checkout update must preserve enterprise request metadata')
 need_file('supabase/functions/saspay-init/index.ts', r'metadata:\s*\{\s*\.\.\.\(existing\?\.metadata \|\| \{\}\)[\s\S]*?enterprise_request_id[\s\S]*?saspay_error: payload', 'SasPay failure update must preserve enterprise request metadata')
 
+need_file('entreprise/index.html', r'delivery_client_counter_offer[\s\S]*?p_amount_xof:amount', 'enterprise dashboard must support client counteroffers during delivery negotiation')
+
 # no destructive migration patterns
 for dp,_,fns in os.walk(os.path.join(ROOT,'supabase','migrations')):
     for fn in fns:
