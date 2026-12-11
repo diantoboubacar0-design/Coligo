@@ -33,21 +33,21 @@ for table in ['orders','order_items','order_status_history']:
 
 # 1b) delivery proof secrets and GPS remain inaccessible through direct table reads/writes
 for table in ['delivery_driver_positions', 'delivery_mission_proofs']:
-    if not re.search(r'alter\\s+table\\s+public\\.'+table+r'\\s+enable\\s+row\\s+level\\s+security', all_sql, re.I):
+    if not re.search(r'alter\s+table\s+public\.'+table+r'\s+enable\s+row\s+level\s+security', all_sql, re.I):
         errors.append(f'{table}: RLS must be enabled')
-    if not re.search(r'revoke\\s+all\\s+on\\s+public\\.'+table+r'\\s+from\\s+anon,\\s*authenticated', all_sql, re.I):
+    if not re.search(r'revoke\s+all\s+on\s+public\.'+table+r'\s+from\s+anon,\s*authenticated', all_sql, re.I):
         errors.append(f'{table}: direct client access must be revoked')
 
-if re.search(r'create\\s+policy\\s+\\w+\\s+on\\s+public\\.delivery_mission_proofs\\s+for\\s+select', all_sql, re.I):
+if re.search(r'create\s+policy\s+\w+\s+on\s+public\.delivery_mission_proofs\s+for\s+select', all_sql, re.I):
     errors.append('delivery_mission_proofs: no direct SELECT policy may expose code hashes')
 
-if not re.search(r"insert\\s+into\\s+storage\\.buckets[\\s\\S]*?'delivery-proofs'[\\s\\S]*?false", all_sql, re.I):
+if not re.search(r"insert\s+into\s+storage\.buckets[\s\S]*?'delivery-proofs'[\s\S]*?false", all_sql, re.I):
     errors.append('delivery proof storage bucket must be private')
-if not re.search(r'delivery_verify_recipient_proof[\\s\\S]*?v_mission\\.driver_user_id\\s*<>\\s*v_uid', all_sql, re.I):
+if not re.search(r'delivery_verify_recipient_proof[\s\S]*?v_mission\.driver_user_id\s*<>\s*v_uid', all_sql, re.I):
     errors.append('proof verification must be restricted to assigned driver')
-if not re.search(r'delivery_verify_recipient_proof[\\s\\S]*?v_mission\\.status\\s*<>\\s*''in_transit''', all_sql, re.I):
+if not re.search(r'delivery_verify_recipient_proof[\s\S]*?v_mission\.status\s*<>\s*''in_transit''', all_sql, re.I):
     errors.append('proof verification must require in_transit status')
-if not re.search(r'delivery_verify_recipient_proof[\\s\\S]*?v_mission\\.photo_required', all_sql, re.I):
+if not re.search(r'delivery_verify_recipient_proof[\s\S]*?v_mission\.photo_required', all_sql, re.I):
     errors.append('proof verification must enforce conditional photo requirement')
 
 # 2) cart_items direct insert/update blocked (final state); scoped owner delete is acceptable (UI uses it; cart RPCs also exist)
