@@ -21,7 +21,11 @@ need('client/index.html', r"cart_add_item", 'client: cart add must use RPC cart_
 need('client/index.html', r"marketplace_create_order_from_cart", 'client: order creation must use RPC marketplace_create_order_from_cart')
 need('client/index.html', r"marketplace_prepare_payment", 'client: payment prep must use RPC marketplace_prepare_payment')
 need('client/index.html', r"functions/v1/saspay-init|/functions/v1/saspay-init", 'client: must call saspay-init')
-need('client/index.html', r"delivery_fee_xof\s*:\s*0", 'client: delivery fee must default to 0 (negotiated later)')
+# delivery fee is negotiated via RPC; UI must not force a fixed default fee
+need('client/index.html', r"delivery_create_request|delivery_client_counter_offer", 'client: delivery negotiation RPCs must be wired')
+need('client/index.html', r"delivery_accept_offer", 'client: delivery accept RPC must be wired')
+need('client/index.html', r"delivery_cancel_request", 'client: delivery cancel/refuse RPC must be wired')
+need('client/index.html', r"delivery_fee_locked", 'client: payment must be gated on locked delivery fee')
 forbid('client/index.html', r"from\('orders'\)\.insert", 'client: must not insert orders directly')
 forbid('client/index.html', r"from\('order_items'\)\.insert", 'client: must not insert order_items directly')
 forbid('client/index.html', r"\.update\(\{[^}]*status", 'client: must not update order status directly')

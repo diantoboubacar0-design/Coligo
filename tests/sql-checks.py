@@ -36,6 +36,7 @@ for rel in [
  'supabase/migrations/20261208182000_harden_orders_rls.sql',
  'supabase/migrations/20261208184000_delivery_negotiation_and_order_expiry.sql',
  'supabase/migrations/20261208185000_lock_delivery_fee_on_prepare_payment.sql',
+ 'supabase/migrations/20261208190000_delivery_cancel_and_payment_lock.sql',
 ]:
     if not os.path.exists(os.path.join(ROOT, rel.replace('/',os.sep))):
         errors.append(f'missing migration: {rel}')
@@ -50,6 +51,13 @@ need_sql(r'payment_reference', 'missing payment_reference handling')
 need_sql(r'status\s*=\s*''paid''|''paid''', 'missing paid status handling')
 need_sql(r'email_confirmed_at\s+is\s+not\s+null|email_confirmed', 'missing email-confirmed guard')
 need_sql(r'aal2|private\.is_admin', 'missing admin AAL2/admin guard')
+need_sql(r'delivery_create_request', 'missing delivery_create_request RPC')
+need_sql(r'delivery_driver_counter_offer', 'missing delivery_driver_counter_offer RPC')
+need_sql(r'delivery_client_counter_offer', 'missing delivery_client_counter_offer RPC')
+need_sql(r'delivery_accept_offer', 'missing delivery_accept_offer RPC')
+need_sql(r'delivery_cancel_request', 'missing delivery_cancel_request RPC')
+need_sql(r'delivery_fee_not_locked', 'marketplace_prepare_payment must require locked delivery fee')
+need_sql(r'cannot_accept_own_offer', 'delivery accept must reject self-accept')
 
 # edge functions
 need_file('supabase/functions/saspay-webhook/index.ts', r'HMAC|sha-?256', 'webhook: missing HMAC/sha256')
