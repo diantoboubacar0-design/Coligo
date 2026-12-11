@@ -58,6 +58,8 @@ need_sql(r'delivery_driver_counter_offer', 'missing delivery_driver_counter_offe
 need_sql(r'delivery_client_counter_offer', 'missing delivery_client_counter_offer RPC')
 need_sql(r'delivery_accept_offer', 'missing delivery_accept_offer RPC')
 need_sql(r'delivery_cancel_request', 'missing delivery_cancel_request RPC')
+need_sql(r'auth\.uid\(\)\s+is\s+null\s+or\s+not\s+private\.is_admin', 'pending-order expiry must reject anonymous and non-admin callers')
+need_sql(r'revoke\s+all\s+on\s+function\s+public\.delivery_create_request', 'delivery negotiation RPC execute grants must be restricted')
 need_sql(r'delivery_fee_not_locked', 'marketplace_prepare_payment must require locked delivery fee')
 need_sql(r'cannot_accept_own_offer', 'delivery accept must reject self-accept')
 need_sql(r'create\s+table\s+if\s+not\s+exists\s+public\.delivery_missions', 'missing delivery mission lifecycle table')
