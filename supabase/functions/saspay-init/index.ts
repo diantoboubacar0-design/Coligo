@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (ordErr) return json({ success: false, error: "Lecture commande impossible." }, 500);
     if (!ord) return json({ success: false, error: "Commande introuvable." }, 404);
-    if (ord.user_id !== caller.id && !isAdmin) return json({ success: false, error: "Acc�s refus�." }, 403);
+    if (ord.user_id !== caller.id && !isAdmin) return json({ success: false, error: "Accès refusé." }, 403);
     if (!['pending_payment','payment_failed'].includes(String(ord.status))) return json({ success: false, error: "Commande non payable." }, 409);
     if (referenceInput && ord.payment_reference && ord.payment_reference !== referenceInput) return json({ success: false, error: "R�f�rence paiement incoh�rente pour cette commande." }, 409);
     linkedOrder = ord;
@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (refErr) return json({ success: false, error: "Lecture commande impossible." }, 500);
     if (ordByRef) {
-      if (ordByRef.user_id !== caller.id && !isAdmin) return json({ success: false, error: "Acc�s refus�." }, 403);
+      if (ordByRef.user_id !== caller.id && !isAdmin) return json({ success: false, error: "Accès refusé." }, 403);
       if (!['pending_payment','payment_failed'].includes(String(ordByRef.status))) return json({ success: false, error: "Commande non payable." }, 409);
       linkedOrder = ordByRef;
     } else {
