@@ -317,9 +317,13 @@ begin
     raise exception 'enterprise_commission_snapshot_mismatch';
   end if;
 
-  select * into v_driver from public.driver_profiles
-  where user_id=v_req.assigned_driver_user_id and status='approved'
-    and driver_type='enterprise' and company_user_id=v_req.client_user_id;
+  select dp.* into v_driver
+  from public.driver_profiles dp
+  join public.profiles driver_profile on driver_profile.id=dp.user_id
+  join public.profiles company_profile on company_profile.id=v_req.client_user_id
+  where dp.user_id=v_req.assigned_driver_user_id and dp.status='approved'
+    and dp.driver_type='enterprise' and dp.company_user_id=v_req.client_user_id
+    and driver_profile.suspended_at is null and company_profile.suspended_at is null;
   if not found or not private.has_role(v_req.client_user_id,'entreprise'::public.app_role) then
     raise exception 'approved_enterprise_driver_required';
   end if;
