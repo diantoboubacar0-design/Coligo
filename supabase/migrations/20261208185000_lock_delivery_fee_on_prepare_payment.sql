@@ -4,7 +4,7 @@ create or replace function public.marketplace_prepare_payment(
   p_delivery_fee_xof integer default 0
 ) returns jsonb
 language plpgsql security definer set search_path = ''
-as $
+as $function$
 declare
   v_uid uuid := auth.uid();
   v_order public.orders%rowtype;
@@ -87,4 +87,4 @@ begin
     'reused', false
   );
 end;
-$;
+$function$;
