@@ -33,6 +33,8 @@ for rel in [
  'supabase/migrations/20261208181000_phase2_hardening_orders_stock.sql',
  'supabase/migrations/20261208150000_email_only_verification_admin_aal2.sql',
  'supabase/migrations/20261208160000_admin_phase1_ops.sql',
+ 'supabase/migrations/20261208182000_harden_orders_rls.sql',
+ 'supabase/migrations/20261208184000_delivery_negotiation_and_order_expiry.sql',
 ]:
     if not os.path.exists(os.path.join(ROOT, rel.replace('/',os.sep))):
         errors.append(f'missing migration: {rel}')

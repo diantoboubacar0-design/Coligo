@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ColiGo - webhook SasPay securise (Edge Function).
  * Doc officielle: https://docs.saspay.me/api-reference/webhooks
  * Verification signature:
@@ -64,15 +64,27 @@ Deno.serve(async (req) => {
 
   const SASPAY_WEBHOOK_SECRET = Deno.env.get("SASPAY_WEBHOOK_SECRET");
   const SASPAY_SECRET_KEY = Deno.env.get("SASPAY_SECRET_KEY");
-  const SASPAY_API_BASE = (Deno.env.get("SASPAY_API_BASE") || "https://sandbox-api.saspay.me/api/v1").replace(/\/$/, "");
+  function assertSandboxSaspayApiBase(raw: string) {
+    const value = String(raw || "").trim();
+    let url: URL;
+    try { url = new URL(value); } catch { return { ok: false as const, value: "" }; }
+    if (url.protocol !== "https:") return { ok: false as const, value: "" };
+    if (url.username || url.password) return { ok: false as const, value: "" };
+    if (url.hostname !== "sandbox-api.saspay.me") return { ok: false as const, value: "" };
+    if (url.port && url.port !== "443") return { ok: false as const, value: "" };
+    const path = url.pathname.replace(/\/+$/, "");
+    if (path !== "/api/v1") return { ok: false as const, value: "" };
+    return { ok: true as const, value: url.origin + path };
+  }
+  const baseCheck = assertSandboxSaspayApiBase(Deno.env.get("SASPAY_API_BASE") || "https://sandbox-api.saspay.me/api/v1");
+  if (!baseCheck.ok) {
+    return json({ ok: false, error: "Refusé: SASPAY_API_BASE sandbox invalide (HTTPS + sandbox-api.saspay.me/api/v1 requis)." }, 500);
+  }
+  const SASPAY_API_BASE = baseCheck.value;
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
   const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!SASPAY_WEBHOOK_SECRET || !SASPAY_SECRET_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     return json({ ok: false, error: "Configuration serveur manquante." }, 500);
-  }
-  // GARDE-FOU: sandbox uniquement + clé test uniquement (aucun paiement réel)
-  if (!SASPAY_API_BASE.includes("sandbox-api.saspay.me")) {
-    return json({ ok: false, error: "Refusé: SASPAY_API_BASE doit être sandbox-api.saspay.me (aucun prod)." }, 500);
   }
   if (!SASPAY_SECRET_KEY.startsWith("sk_test_")) {
     return json({ ok: false, error: "Refusé: SASPAY_SECRET_KEY doit être une clé test sk_test_ (aucun paiement réel)." }, 500);

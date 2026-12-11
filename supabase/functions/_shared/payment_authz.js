@@ -1,4 +1,4 @@
-export function isPayableOrderStatus(status) {
+﻿export function isPayableOrderStatus(status) {
   return ['pending_payment', 'payment_failed'].includes(String(status || ''));
 }
 
@@ -36,4 +36,17 @@ export function paymentAmountsMatch({ expectedAmountXof, expectedCurrency = 'XOF
   if (expCur !== 'XOF') return { ok: false, reason: 'currency_not_supported' };
   if (expected !== actual) return { ok: false, reason: 'amount_mismatch' };
   return { ok: true, reason: 'ok' };
+}
+
+export function assertSandboxSaspayApiBase(raw) {
+  const value = String(raw || '').trim();
+  let url;
+  try { url = new URL(value); } catch { return { ok: false, reason: 'invalid_url' }; }
+  if (url.protocol !== 'https:') return { ok: false, reason: 'https_required' };
+  if (url.username || url.password) return { ok: false, reason: 'credentials_not_allowed' };
+  if (url.hostname !== 'sandbox-api.saspay.me') return { ok: false, reason: 'host_not_allowed' };
+  if (url.port && url.port !== '443') return { ok: false, reason: 'port_not_allowed' };
+  const path = url.pathname.replace(/\/+$/, '');
+  if (path !== '/api/v1') return { ok: false, reason: 'path_not_allowed' };
+  return { ok: true, reason: 'ok', value: url.origin + path };
 }

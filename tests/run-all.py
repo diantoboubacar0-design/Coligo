@@ -6,6 +6,7 @@ checks=[
   [sys.executable, 'tests/flow-checks.py'],
   [sys.executable, 'tests/sql-checks.py'],
   [sys.executable, 'tests/publish-safety-checks.py'],
+  [sys.executable, 'tests/security-checks.py'],
   ['node', 'tests/payment-authz-checks.mjs'],
   ['node', 'supabase/functions/_shared/saspay_test.ts'],
 ]

@@ -1,6 +1,5 @@
-
-import assert from 'node:assert/strict';
-import { canInitOrderPayment, canVerifyPayment, paymentAmountsMatch } from '../supabase/functions/_shared/payment_authz.js';
+﻿import assert from 'node:assert/strict';
+import { canInitOrderPayment, canVerifyPayment, paymentAmountsMatch, assertSandboxSaspayApiBase } from '../supabase/functions/_shared/payment_authz.js';
 
 function test(name, fn) {
   try { fn(); console.log('OK -', name); return true; }
@@ -67,6 +66,30 @@ ok = test('non-payable status is rejected', () => {
   const r = canInitOrderPayment({ callerId: 'user-a', isAdmin: false, orderUserId: 'user-a', orderStatus: 'paid' });
   assert.equal(r.ok, false);
   assert.equal(r.reason, 'order_not_payable');
+}) && ok;
+
+ok = test('sandbox SasPay base URL accepts exact sandbox endpoint', () => {
+  const r = assertSandboxSaspayApiBase('https://sandbox-api.saspay.me/api/v1');
+  assert.equal(r.ok, true);
+}) && ok;
+
+ok = test('sandbox SasPay base URL rejects production host', () => {
+  assert.equal(assertSandboxSaspayApiBase('https://api.saspay.me/api/v1').ok, false);
+}) && ok;
+
+ok = test('sandbox SasPay base URL rejects http/non-https', () => {
+  assert.equal(assertSandboxSaspayApiBase('http://sandbox-api.saspay.me/api/v1').ok, false);
+}) && ok;
+
+ok = test('sandbox SasPay base URL rejects host spoofing', () => {
+  assert.equal(assertSandboxSaspayApiBase('https://sandbox-api.saspay.me.evil.com/api/v1').ok, false);
+  assert.equal(assertSandboxSaspayApiBase('https://sandbox-api.saspay.me@evil.com/api/v1').ok, false);
+}) && ok;
+
+ok = test('sandbox SasPay base URL rejects wrong path/port/creds', () => {
+  assert.equal(assertSandboxSaspayApiBase('https://sandbox-api.saspay.me/').ok, false);
+  assert.equal(assertSandboxSaspayApiBase('https://sandbox-api.saspay.me/api/v2').ok, false);
+  assert.equal(assertSandboxSaspayApiBase('https://user@sandbox-api.saspay.me/api/v1').ok, false);
 }) && ok;
 
 if (!ok) { process.exit(1); }
