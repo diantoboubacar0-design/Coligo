@@ -175,7 +175,7 @@ Deno.serve(async (req) => {
     // avec une configuration éventuellement modifiée depuis le règlement initial.
     if (order.status === "paid") {
       // Preserve the original financial snapshot, but repair marketplace sync before closing this event.
-      await syncVerifiedPaidMarketplaceOrder(supabase, order, "webhook-retry");
+      if (order.order_id) await syncVerifiedPaidMarketplaceOrder(supabase, order, "webhook-retry");
       const { error: paidEventErr } = await supabase.from("coligo_payment_events").update({
         processing_status: "processed",
         processed_at: new Date().toISOString(),
@@ -203,12 +203,6 @@ Deno.serve(async (req) => {
     const { data: cfgRow, error: cfgErr } = await supabase.from("coligo_finance_config").select("*").eq("id", "default").maybeSingle();
     if (cfgErr) throw new Error("finance_config_lookup_failed");
     const financeConfig = normalizeConfig(cfgRow || DEFAULT_CONFIG);
-    // The checkout-time financial snapshot is immutable: admin config changes must not
-    // change the commission or fee split after the customer has started paying.
-    financeConfig.coligo_commission_percent = Number(order.coligo_commission_percent ?? financeConfig.coligo_commission_percent);
-    financeConfig.saspay_fee_split_enabled = Boolean(order.fee_split_applied ?? financeConfig.saspay_fee_split_enabled);
-    financeConfig.saspay_fee_client_percent = Number(order.fee_split_client_percent ?? financeConfig.saspay_fee_client_percent);
-    financeConfig.saspay_fee_merchant_percent = Number(order.fee_split_merchant_percent ?? financeConfig.saspay_fee_merchant_percent);
     const breakdown = computeBreakdown({
       product_amount_xof: Number(order.product_amount_xof ?? order.amount_xof ?? 0),
       delivery_fee_xof: Number(order.delivery_fee_xof ?? 0),
@@ -263,8 +257,8 @@ Deno.serve(async (req) => {
 
     // Sync marketplace order status only after server verification. Paid sync is retry-safe.
     if (decision.status === "paid") {
-      await syncVerifiedPaidMarketplaceOrder(supabase, { ...order, reference: order.reference, paid_at: patch.paid_at }, "webhook");
-    } else if (order.order_id || order.reference) {
+      if (order.order_id) await syncVerifiedPaidMarketplaceOrder(supabase, { ...order, reference: order.reference, paid_at: patch.paid_at }, "webhook");
+    } else if (order.order_id) {
       const { data: linkedOrders, error: linkedOrdersErr } = await supabase.from("orders").select("id,status").or(order.order_id ? `id.eq.${order.order_id},payment_reference.eq.${order.reference}` : `payment_reference.eq.${order.reference}`).limit(2);
       if (linkedOrdersErr) throw new Error("marketplace_order_lookup_failed");
       for (const mo of (linkedOrders || [])) {
