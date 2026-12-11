@@ -90,6 +90,19 @@ for rel, needle in [
     if needle not in read(rel):
         errors.append(f'{rel}: missing required security marker: {needle}')
 
+# 4c) customer marketplace must expose approved establishments and global catalog search
+for marker in [
+    ".eq('status','approved')",
+    'market-search-form', 'market-search-results',
+    'async function searchMarketplace(term)',
+    ".in('establishment_id', allShops.map(s=>s.id))",
+    "cart_add_item"
+]:
+    if marker not in client:
+        errors.append(f'client/index.html: missing marketplace catalog/search marker: {marker}')
+if ".eq('status','active')" in client:
+    errors.append("client/index.html: marketplace still filters establishments by nonexistent active status")
+
 # 5) supabase config should not contain service role/private secrets
 cfg = read('assets/config.js')
 cfg_lower = cfg.lower()
