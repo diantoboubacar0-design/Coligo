@@ -190,6 +190,14 @@ else:
     if 'r.assigned_driver_user_id is null' not in b:
         errors.append('delivery_request_offers: open-offer visibility must stop after assignment')
 
+# 12) Admin-only payment operations require a verified AAL2 claim; users can still act on their own payment.
+for rel in ['supabase/functions/saspay-init/index.ts', 'supabase/functions/saspay-verify/index.ts']:
+    s = read(rel)
+    if 'supabase.auth.getClaims(token)' not in s:
+        errors.append(f'{rel}: must validate JWT claims before admin-only payment operations')
+    if 'const isAdmin = !!adminRole && aal === "aal2";' not in s:
+        errors.append(f'{rel}: admin-only payment access must require approved admin role and AAL2')
+
 print('SECURITY CHECKS')
 print('errors=', len(errors))
 for e in errors: print('ERROR:', e)

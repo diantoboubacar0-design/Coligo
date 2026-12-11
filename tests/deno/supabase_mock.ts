@@ -180,6 +180,10 @@ export function makeSupabaseMock(state: { db: DB; authUsers?: Record<string, any
         const user = authUsers[token];
         if (!user) return { data: { user: null }, error: { message: 'invalid token' } };
         return { data: { user }, error: null };
+      },
+      getClaims: async (token: string) => {
+        if (!authUsers[token]) return { data: { claims: null }, error: { message: 'invalid token' } };
+        return { data: { claims: { aal: token === 'token-admin' ? 'aal2' : 'aal1' } }, error: null };
       }
     },
     from: (table: string) => tableApi(table),

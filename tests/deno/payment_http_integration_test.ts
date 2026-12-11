@@ -65,6 +65,7 @@ function baseState() {
     "token-a": { id: "user-a", email: "a@test.com" },
     "token-b": { id: "user-b", email: "b@test.com" },
     "token-admin": { id: "admin-1", email: "admin@test.com" },
+    "token-admin-aal1": { id: "admin-1", email: "admin@test.com" },
   };
   return { db, authUsers, fetchCalls: [] as any[], saspay: async (_url: string, _init?: any) => jsonResp({}, 404) } as MockState;
 }
@@ -125,6 +126,17 @@ Deno.test("saspay payment HTTP integration (mocked Supabase/SasPay sandbox only,
     state.saspay = makeCheckoutSaspay(state);
     const handler = await loadHandler("../../supabase/functions/saspay-init/index.ts", state, makeEnv());
     const res = await handler(new Request("http://local/functions/v1/saspay-init", { method: "POST", headers: { "Authorization": "Bearer token-a" }, body: JSON.stringify({ reference: "MAN-1", product_amount_xof: 1000, delivery_fee_xof: 0, customer_name: "A", customer_email: "a@test.com" }) }));
+    const body = await res.json();
+    assertEquals(res.status, 400);
+    assertEquals(body.error, "Commande requise pour initialiser un paiement.");
+    assertEquals(state.fetchCalls.length, 0);
+  });
+
+  await t.step("init: admin at AAL1 cannot use manual payment path", async () => {
+    const state = baseState();
+    state.saspay = makeCheckoutSaspay(state);
+    const handler = await loadHandler("../../supabase/functions/saspay-init/index.ts", state, makeEnv());
+    const res = await handler(new Request("http://local/functions/v1/saspay-init", { method: "POST", headers: { "Authorization": "Bearer token-admin-aal1" }, body: JSON.stringify({ reference: "MAN-AAL1", product_amount_xof: 1000, delivery_fee_xof: 0, customer_name: "Admin", customer_email: "admin@test.com" }) }));
     const body = await res.json();
     assertEquals(res.status, 400);
     assertEquals(body.error, "Commande requise pour initialiser un paiement.");
@@ -215,6 +227,30 @@ Deno.test("saspay payment HTTP integration (mocked Supabase/SasPay sandbox only,
     assertEquals(res.status, 404);
     assertEquals(body.error, "Commande introuvable.");
     assertEquals(body.data, undefined);
+  });
+
+  await t.step("verify: admin at AAL1 cannot inspect another user's payment", async () => {
+    const state = baseState();
+    state.db.coligo_payment_orders.push({ reference: "REF-B", order_id: "order-b", amount_xof: 3500, currency: "XOF", status: "initiated", saspay_transaction_id: "tx_1", product_amount_xof: 5000, delivery_fee_xof: 1000, metadata: {} });
+    state.saspay = makeCheckoutSaspay(state);
+    const handler = await loadHandler("../../supabase/functions/saspay-verify/index.ts", state, makeEnv());
+    const res = await handler(new Request("http://local/functions/v1/saspay-verify?reference=REF-B", { method: "GET", headers: { "Authorization": "Bearer token-admin-aal1" } }));
+    const body = await res.json();
+    assertEquals(res.status, 404);
+    assertEquals(body.error, "Commande introuvable.");
+    assertEquals(state.fetchCalls.length, 0);
+  });
+
+  await t.step("verify: AAL2 admin can verify another user's payment", async () => {
+    const state = baseState();
+    state.db.coligo_payment_orders.push({ reference: "REF-B", order_id: "order-b", amount_xof: 3500, currency: "XOF", status: "initiated", saspay_transaction_id: "tx_1", product_amount_xof: 5000, delivery_fee_xof: 1000, metadata: {} });
+    state.saspay = makeCheckoutSaspay(state);
+    const handler = await loadHandler("../../supabase/functions/saspay-verify/index.ts", state, makeEnv());
+    const res = await handler(new Request("http://local/functions/v1/saspay-verify?reference=REF-B", { method: "GET", headers: { "Authorization": "Bearer token-admin" } }));
+    const body = await res.json();
+    assertEquals(res.status, 200);
+    assertEquals(body.success, true);
+    assertEquals(state.db.coligo_payment_orders.find((o: any) => o.reference === "REF-B").status, "paid");
   });
 
   await t.step("verify: unverified/pending SasPay status never becomes paid", async () => {
