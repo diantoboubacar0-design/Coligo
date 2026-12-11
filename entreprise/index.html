@@ -70,7 +70,7 @@ async function loadShipments(){
   const byRef=new Map();
   const list=requests||[];
   $('kpi-total').textContent=list.length;
-  $('kpi-pay').textContent=list.filter(r=>r.fee_locked&&!byRequest.has(r.id)).length;
+  $('kpi-pay').textContent=list.filter(r=>r.status==='locked'&&r.fee_locked&&!byRequest.has(r.id)).length;
   $('kpi-active').textContent=list.filter(r=>['assigned','pickup_started','picked_up','in_transit'].includes(byRequest.get(r.id)?.status)).length;
   $('kpi-done').textContent=list.filter(r=>byRequest.get(r.id)?.status==='completed').length;
   if(!list.length){$('shipments-box').innerHTML='<p class="enterprise-empty">Aucune expédition pour le moment. Créez votre première demande ci-dessus.</p>';return;}
@@ -80,7 +80,7 @@ async function loadShipments(){
     const badge=m?.status==='completed'?'ok':r.fee_locked?'warn':'';
     let action='';
     if(r.status==='countered'&&r.current_offer_by==='driver'&&!r.fee_locked) action='<button class="btn btn-primary btn-sm" data-accept="'+r.id+'">Accepter '+money(r.current_offer_xof)+'</button>';
-    else if(r.fee_locked&&!m) action='<button class="btn btn-primary btn-sm" data-pay="'+r.id+'">Payer / reprendre le paiement</button>';
+    else if(r.status==='locked'&&r.fee_locked&&!m) action='<button class="btn btn-primary btn-sm" data-pay="'+r.id+'">Payer via SasPay</button>';
     else if(m&&['picked_up','in_transit'].includes(m.status)) action='<button class="btn btn-outline btn-sm" data-code="'+m.id+'">Générer le code destinataire</button>';
     else if(m) action='<span class="enterprise-note">Mission confirmée</span>';
     const amount=r.fee_locked?r.accepted_fee_xof:r.current_offer_xof;
