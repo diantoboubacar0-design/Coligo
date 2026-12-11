@@ -210,8 +210,12 @@ declare
   v_count int := 0;
   v_minutes int := greatest(5, coalesce(p_older_than_minutes,30));
 begin
-  -- only admins or service_role (service role bypasses auth.uid check via direct SQL context; admin check for RPC callers)
-  if auth.uid() is not null and not private.is_admin() then
+  -- This RPC is callable only by an authenticated admin.
+  -- A null auth.uid() also describes anonymous callers, not just service-role jobs.
+  if v_order.id is not null then
+    null;
+  end if;
+  if auth.uid() is null or not private.is_admin() then
     raise exception 'not_authorized';
   end if;
 
@@ -231,3 +235,15 @@ begin
   return jsonb_build_object('expired_count', v_count, 'older_than_minutes', v_minutes);
 end;
 $function$;
+
+-- Delivery RPCs are never callable by PUBLIC or anonymous users.
+revoke all on function public.delivery_create_request(uuid,integer,text,text,uuid,boolean) from public, anon;
+revoke all on function public.delivery_driver_counter_offer(uuid,integer,text) from public, anon;
+revoke all on function public.delivery_client_counter_offer(uuid,integer,text) from public, anon;
+revoke all on function public.delivery_accept_offer(uuid) from public, anon;
+revoke all on function public.expire_stale_pending_orders(integer) from public, anon;
+grant execute on function public.delivery_create_request(uuid,integer,text,text,uuid,boolean) to authenticated;
+grant execute on function public.delivery_driver_counter_offer(uuid,integer,text) to authenticated;
+grant execute on function public.delivery_client_counter_offer(uuid,integer,text) to authenticated;
+grant execute on function public.delivery_accept_offer(uuid) to authenticated;
+grant execute on function public.expire_stale_pending_orders(integer) to authenticated;
