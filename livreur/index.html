@@ -223,7 +223,7 @@ async function loadMissionProgress(){
       ${m.photo_required?`<label class="field" style="margin-top:8px"><span>Photo de remise (obligatoire)</span><input id="proof-photo-${m.id}" type="file" accept="image/jpeg,image/png,image/webp"></label>`:''}
       <button class="btn btn-primary btn-sm" style="margin-top:8px" data-verify-proof="${m.id}" data-photo="${m.photo_required?'yes':'no'}">Vérifier le code et terminer</button>`;
     return `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><strong>Mission #${esc(m.id.slice(0,8))}</strong><span class="pill warn">${esc(m.status)}</span><span class="pill neutral">${m.driver_type==='private'?'Livreur privé':'Livreur public'}</span>${m.photo_required?'<span class="pill neutral">Photo requise</span>':''}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><strong>Mission #${esc(m.id.slice(0,8))}</strong><span class="pill warn">${esc(m.status)}</span><span class="pill neutral">${m.driver_type==='private'?'Livreur privé':(m.driver_type==='enterprise'?'Livreur d’entreprise':'Livreur public')}</span>${m.photo_required?'<span class="pill neutral">Photo requise</span>':''}</div>
       <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)} · Commande : ${esc((m.order_id||'-').slice(0,8))}</p>\n      <button class="btn btn-outline btn-sm" data-coligo-chat-kind="courier" data-coligo-chat-target="${m.id}">Contacter le client</button>
       ${action}
     </div>`;
