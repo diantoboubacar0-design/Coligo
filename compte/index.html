@@ -99,6 +99,7 @@
       <p class="muted" style="font-size:12px">Requiert un e-mail confirmé (règle serveur). L'approbation est faite par un administrateur habilité. Les administrateurs doivent en plus activer la MFA (TOTP/AAL2).</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
         <label class="field" style="min-width:260px"><span>Rôle</span><div class="input-affix"><select id="roleReq"><option value="livreur">Livreur</option><option value="commerce:boutique">Boutique</option><option value="commerce:restaurant">Restaurant</option><option value="entreprise">Entreprise</option></select></div></label>
+        <label class="field" id="driver-vehicle-class-wrap" style="min-width:260px"><span>Votre moyen de déplacement</span><div class="input-affix"><select id="driver-vehicle-class"><option value="">Choisir</option><option value="true">Véhicule motorisé (moto, voiture…)</option><option value="false">Non motorisé (vélo, marche…)</option></select></div></label>
         <button class="btn btn-outline btn-sm" id="askRole" type="button">Envoyer la demande</button>
       </div>
       <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
@@ -419,7 +420,15 @@ q('askRole').onclick = async ()=>{
       if(metaErr){ setMsg(msg, metaErr.message || "Impossible de conserver le type d'établissement.", 'err'); return; }
     }
 
-    const { error } = await withTimeout(supabase.rpc('request_role', { p_role: role }), 15000);
+    const vehicleWrap=q('driver-vehicle-class-wrap');
+    const vehicleClass=q('driver-vehicle-class');
+    const vehicleMotorized=role==='livreur' ? vehicleClass.value==='true' : null;
+    if(role==='livreur' && vehicleClass.value==='') { setMsg(msg,'Indiquez si votre moyen de déplacement est motorisé.', 'err'); return; }
+    const { error } = await withTimeout(supabase.rpc('request_role', {
+      p_role: role,
+      p_establishment_kind: establishment_kind,
+      p_vehicle_motorized: vehicleMotorized
+    }), 15000);
     if(error){ setMsg(msg, error.message || "Demande refusée (e-mail non confirmé ou condition serveur).", 'err'); return; }
     setMsg(msg,'Demande enregistrée (statut pending). Validation admin requise.','ok');
     await refresh();
@@ -610,9 +619,15 @@ async function uploadIdentityDocument(){
   }catch(e){setMsg(q('identity-document-msg'),'Envoi impossible : '+(e.message||String(e)),'err');}
   finally{button.disabled=false;}
 }
-q('roleReq')?.addEventListener('change',updateIdentityOptions);
+function updateVehicleClassVisibility(){
+  const isDriver=q('roleReq')?.value==='livreur';
+  q('driver-vehicle-class-wrap').style.display=isDriver?'block':'none';
+  q('driver-vehicle-class').required=isDriver;
+}
+q('roleReq')?.addEventListener('change',()=>{updateIdentityOptions();updateVehicleClassVisibility();});
 q('identity-document-upload')?.addEventListener('click',uploadIdentityDocument);
 updateIdentityOptions();
+updateVehicleClassVisibility();
 
 refresh();
 </script></body></html>
