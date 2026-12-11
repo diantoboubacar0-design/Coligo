@@ -77,6 +77,14 @@ Deno.serve(async (req) => {
   const caller = userData?.user;
   if (userErr || !caller) return json({ success: false, error: "Session invalide." }, 401);
 
+  const { data: callerProfile, error: callerProfileErr } = await supabase
+    .from("profiles")
+    .select("suspended_at")
+    .eq("id", caller.id)
+    .maybeSingle();
+  if (callerProfileErr) return json({ success: false, error: "Vérification du compte impossible." }, 500);
+  if (!callerProfile || callerProfile.suspended_at) return json({ success: false, error: "Ce compte est suspendu ou indisponible." }, 403);
+
   const { data: adminRole, error: adminRoleErr } = await supabase
     .from("user_roles")
     .select("role,status")
