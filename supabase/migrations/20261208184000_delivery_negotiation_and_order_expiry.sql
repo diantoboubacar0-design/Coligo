@@ -12,6 +12,7 @@ create table if not exists public.delivery_requests (
   proposed_fee_xof integer not null check (proposed_fee_xof >= 0),
   current_offer_xof integer not null check (current_offer_xof >= 0),
   current_offer_by text not null check (current_offer_by in ('client','driver','system')),
+  photo_requested boolean not null default false,
   accepted_fee_xof integer check (accepted_fee_xof is null or accepted_fee_xof >= 0),
   fee_locked boolean not null default false,
   locked_at timestamptz,
@@ -55,7 +56,8 @@ create or replace function public.delivery_create_request(
   p_proposed_fee_xof integer default 0,
   p_pickup_address text default null,
   p_dropoff_address text default null,
-  p_assigned_driver_user_id uuid default null
+  p_assigned_driver_user_id uuid default null,
+  p_photo_requested boolean default false
 ) returns jsonb
 language plpgsql security definer set search_path = ''
 as $function$
@@ -76,8 +78,8 @@ begin
     raise exception 'invalid_driver';
   end if;
 
-  insert into public.delivery_requests(order_id, client_user_id, assigned_driver_user_id, pickup_address, dropoff_address, status, proposed_fee_xof, current_offer_xof, current_offer_by)
-  values (p_order_id, v_uid, p_assigned_driver_user_id, nullif(btrim(coalesce(p_pickup_address,'')),''), nullif(btrim(coalesce(p_dropoff_address,'')),''), 'proposed', v_fee, v_fee, 'client')
+  insert into public.delivery_requests(order_id, client_user_id, assigned_driver_user_id, pickup_address, dropoff_address, status, proposed_fee_xof, current_offer_xof, current_offer_by, photo_requested)
+  values (p_order_id, v_uid, p_assigned_driver_user_id, nullif(btrim(coalesce(p_pickup_address,'')),''), nullif(btrim(coalesce(p_dropoff_address,'')),''), 'proposed', v_fee, v_fee, 'client', coalesce(p_photo_requested,false))
   returning * into v_req;
 
   insert into public.delivery_request_offers(request_id, actor_user_id, actor_role, kind, amount_xof, note)
