@@ -203,6 +203,11 @@ Deno.serve(async (req) => {
     const { data: cfgRow, error: cfgErr } = await supabase.from("coligo_finance_config").select("*").eq("id", "default").maybeSingle();
     if (cfgErr) throw new Error("finance_config_lookup_failed");
     const financeConfig = normalizeConfig(cfgRow || DEFAULT_CONFIG);
+    // Freeze commission and fee split at checkout; later admin edits apply only to new payments.
+    financeConfig.coligo_commission_percent = Number(order.coligo_commission_percent ?? financeConfig.coligo_commission_percent);
+    financeConfig.saspay_fee_split_enabled = Boolean(order.fee_split_applied ?? financeConfig.saspay_fee_split_enabled);
+    financeConfig.saspay_fee_client_percent = Number(order.fee_split_client_percent ?? financeConfig.saspay_fee_client_percent);
+    financeConfig.saspay_fee_merchant_percent = Number(order.fee_split_merchant_percent ?? financeConfig.saspay_fee_merchant_percent);
     const breakdown = computeBreakdown({
       product_amount_xof: Number(order.product_amount_xof ?? order.amount_xof ?? 0),
       delivery_fee_xof: Number(order.delivery_fee_xof ?? 0),
