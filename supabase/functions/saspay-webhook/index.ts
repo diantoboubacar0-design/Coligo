@@ -256,15 +256,20 @@ Deno.serve(async (req) => {
         }
       }
     }
+    const isRetryableVerificationFailure = decision.status === "unverified";
     const { error: processedErr } = await supabase.from("coligo_payment_events").update({
-      processing_status: "processed",
-      processed_at: new Date().toISOString(),
+      processing_status: isRetryableVerificationFailure ? "error" : "processed",
+      processed_at: isRetryableVerificationFailure ? null : new Date().toISOString(),
       order_reference: order.reference,
       saspay_transaction_id: verifyId,
-      error: decision.status === "mismatch" || decision.status === "unverified" ? decision.reason : null,
+      error: decision.status === "mismatch" || isRetryableVerificationFailure ? decision.reason : null,
     }).eq("event_key", eventKey);
     if (processedErr) throw new Error("event_processed_update_failed");
 
+    if (isRetryableVerificationFailure) {
+      // Laisser le provider réessayer et permettre au prochain webhook de réclamer cet événement en erreur.
+      return json({ ok: false, retry: true, error: "payment_verification_inconclusive", reference: order.reference }, 503);
+    }
     return json({ ok: true, processed: true, reference: order.reference, status: patch.status || order.status, decision: decision.reason });
   } catch (e) {
     await supabase.from("coligo_payment_events").update({ processing_status: "error", error: String(e), processed_at: new Date().toISOString() }).eq("event_key", eventKey);
