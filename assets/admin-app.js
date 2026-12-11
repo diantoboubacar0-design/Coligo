@@ -84,7 +84,12 @@ async function loadUsers(){
   const rows = data || [];
   if(!rows.length){ box.innerHTML = '<tr class="empty-row"><td colspan="6">Aucun utilisateur.</td></tr>'; return; }
   box.innerHTML = rows.map(u=>{
-    const roles = (u.roles||[]).map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'wait':'neutral')}" style="margin-right:4px">${esc(roleLabel(r.role,r.establishment_kind))}:${esc(r.status)}</span>`).join(' ');
+    const userRoles = u.roles||[];
+    const roles = userRoles.map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'wait':'neutral')}" style="margin-right:4px">${esc(roleLabel(r.role,r.establishment_kind))}:${esc(r.status)}</span>`).join(' ');
+    const roleActions = userRoles
+      .filter(r=>['livreur','commerce','entreprise'].includes(r.role) && r.status==='approved')
+      .map(r=>`<button class="btn-xs ghost" data-role-remove-user="${esc(u.user_id)}" data-role-remove-name="${esc(roleLabel(r.role,r.establishment_kind))}" data-role-remove="${esc(r.role)}">Retirer ${esc(roleLabel(r.role,r.establishment_kind))}</button>`)
+      .join(' ');
     const suspended = !!u.suspended_at;
     return `<tr>
       <td><div class="cell-main">${esc(u.display_name||u.email||u.user_id)}</div><div class="cell-sub">${esc(u.email||'-')} · ${esc(u.user_id)}</div></td>
@@ -96,10 +101,21 @@ async function loadUsers(){
         ${suspended
           ? `<button class="btn-xs ok" data-user-reactivate="${esc(u.user_id)}">Réactiver</button>`
           : `<button class="btn-xs ghost" data-user-suspend="${esc(u.user_id)}">Suspendre</button>`}
+        ${roleActions}
       </td></tr>`;
   }).join('');
   box.querySelectorAll('[data-user-suspend]').forEach(btn=>btn.addEventListener('click',()=>suspendUser(btn.dataset.userSuspend,true)));
   box.querySelectorAll('[data-user-reactivate]').forEach(btn=>btn.addEventListener('click',()=>suspendUser(btn.dataset.userReactivate,false)));
+  box.querySelectorAll('[data-role-remove-user]').forEach(btn=>btn.addEventListener('click',()=>removeProfessionalRole(btn.dataset.roleRemoveUser,btn.dataset.roleRemove,btn.dataset.roleRemoveName)));
+}
+
+async function removeProfessionalRole(userId, role, label){
+  const reason = prompt(`Confirmer le retrait du rôle ${label}. Motif obligatoire (action auditée):`, 'Régularisation du compte : retrait du rôle professionnel non conservé.');
+  if(!reason || reason.trim().length < 3) return;
+  if(!confirm(`Retirer le rôle ${label} de ce compte ? Le compte Client et les autres rôles ne seront pas supprimés.`)) return;
+  const { error } = await supabase.rpc('admin_decide_role', { p_user:userId, p_role:role, p_decision:'rejected', p_reason:reason.trim() });
+  if(error){ alert('Erreur: '+error.message); return; }
+  await Promise.all([loadUsers(), loadRoleRequests(), loadAudit(), loadOverview()]);
 }
 
 async function suspendUser(userId, suspend){
