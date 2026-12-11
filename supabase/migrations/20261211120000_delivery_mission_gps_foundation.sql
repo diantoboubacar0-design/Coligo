@@ -133,7 +133,7 @@ begin
   values (
     new.id, new.order_id, new.client_user_id, new.assigned_driver_user_id,
     v_driver.driver_type, v_kind,
-    (v_driver.driver_type = 'private' and v_kind = 'restaurant')
+    (v_driver.driver_type = 'private' and (v_kind = 'restaurant' or new.photo_requested))
   )
   on conflict (request_id) do nothing
   returning * into v_mission;
