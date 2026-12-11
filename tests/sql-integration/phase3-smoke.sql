@@ -2,6 +2,7 @@
 -- This file runs in an isolated disposable PostgreSQL database only.
 
 create temp table phase3_test_ids (private_mission uuid, private_driver uuid, client_user uuid, other_user uuid);
+grant select on phase3_test_ids to authenticated;
 
 do $phase3$
 declare
