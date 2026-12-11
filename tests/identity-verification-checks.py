@@ -1,0 +1,72 @@
+import os, re, sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+def read(path):
+    with open(os.path.join(ROOT, path.replace('/', os.sep)), encoding='utf-8', errors='ignore') as f:
+        return f.read()
+
+errors = []
+def require(condition, message):
+    if not condition:
+        errors.append(message)
+
+account = read('compte/index.html')
+admin = read('assets/admin-identity.js')
+private_storage = read('supabase/migrations/20261212100000_private_identity_verification.sql')
+request_gate = read('supabase/migrations/20261212110000_gate_professional_role_approval_on_identity.sql')
+latest_gate = read('supabase/migrations/20261212113000_harden_latest_identity_submission_gate.sql')
+
+# Account-only clients must not see the professional KYC upload section.
+require("function selectedProfessionalKind()" in account, "Account UI: professional-kind selector helper missing")
+require("return 'entreprise';" in account, "Account UI: no-role/client default must resolve to the hidden professional state")
+require("section.style.display=kind==='entreprise'?'none':'block';" in account, "Account UI: professional documents must stay hidden for client-only accounts")
+require("updateIdentityOptions();" in account, "Account UI: identity options are not refreshed after role changes")
+require("roleReq')?.addEventListener('change'" in account, "Account UI: role changes must refresh document requirements")
+
+# Exactly the confirmed documents are offered for each role.
+require("? ['selfie','identity_document','driving_license']" in account, "Driver UI must offer selfie, identity document and conditional licence")
+require("? ['selfie','identity_document']" in account, "Boutique UI must request selfie and manager identity only")
+require(": ['selfie'];" in account, "Restaurant UI must request the selfie without adding new document types")
+require("Aucun RCCM ni document d’existence n’est obligatoire." in account, "Boutique UI must explicitly say RCCM is not mandatory")
+require("vehicleMotorized" in account or "driver-vehicle-class" in account, "Driver UI must collect motorized/non-motorized vehicle status")
+require("file.size>10*1024*1024" in account, "Browser upload must enforce 10 MiB file limit")
+require("identity-verification').upload" in account, "Documents must upload to the private identity bucket")
+
+# Storage and metadata are private and owner-scoped.
+require("alter table public.identity_verification_documents enable row level security" in private_storage, "Identity metadata RLS is missing")
+require("values ('identity-verification','identity-verification',false" in private_storage, "Identity bucket must be private")
+require("grant select, insert on public.identity_verification_documents to authenticated" in private_storage, "Client metadata privileges must be read/insert only")
+require("user_id = (select auth.uid())" in private_storage, "Identity metadata must be owner-scoped")
+require("(select private.is_admin())" in private_storage, "Identity document read policy must require an authorized admin")
+require("file_size_bytes <= 10485760" in private_storage, "Database must enforce 10 MiB limit")
+require("perform private.audit(" in private_storage, "Document decisions must be audited")
+
+# Server-side request captures authoritative application details and removes legacy bypass.
+require("requested_establishment_kind" in request_gate and "requested_vehicle_motorized" in request_gate, "Professional application metadata columns are missing")
+require("p_establishment_kind text default null" in request_gate and "p_vehicle_motorized boolean default null" in request_gate, "Role request RPC must accept establishment and vehicle details")
+require("drop function if exists public.request_role(public.app_role);" in latest_gate, "Legacy one-argument role request RPC must be removed")
+
+# The final admin approval function must gate on the latest submission for each required document.
+require("create or replace function public.admin_decide_role" in latest_gate, "Final role approval RPC override is missing")
+for doc in ["'selfie'", "'identity_document'", "'driving_license'"]:
+    require(doc in latest_gate, f"Role approval gate is missing document type {doc}")
+require("order by d2.created_at desc limit 1" in latest_gate, "Approval must check the latest document submission, not an older approved copy")
+require("v_motorized is true" in latest_gate, "Driving licence must only be mandatory for motorized couriers")
+require("v_kind='boutique'" in latest_gate and "v_kind='restaurant'" in latest_gate, "Boutique and Restaurant must have distinct requirements")
+require("business_registration" not in latest_gate, "RCCM/business existence document must not be required for Boutique approval")
+require("private.audit(" in latest_gate, "Role approval decisions must be audit logged")
+
+# Admin interface is guarded by server-enforced admin RPCs and short-lived signed links.
+require("requireAAL2:true" in admin, "Admin KYC review UI must require AAL2")
+require("guard?.approved?.includes('admin') && guard.aal === 'aal2'" in admin, "Admin KYC review UI must verify approved admin and AAL2 session")
+require("createSignedUrl(doc.storage_path,300)" in admin, "Admin document links must expire after five minutes")
+require("admin_review_identity_document" in admin, "Admin UI must use the protected review RPC")
+require("reason.trim().length<3" in admin, "Admin review must require a reason")
+
+if errors:
+    print("IDENTITY VERIFICATION AUTOMATED CHECKS: FAIL")
+    for error in errors:
+        print("FAIL:", error)
+    sys.exit(1)
+print("IDENTITY VERIFICATION AUTOMATED CHECKS: PASS")
+print("Client visibility, role document rules, private storage, server approval gates and admin review checks passed.")
