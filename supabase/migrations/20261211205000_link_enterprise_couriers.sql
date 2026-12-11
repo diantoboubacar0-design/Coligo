@@ -39,7 +39,6 @@ as $function$
             select 1
             from public.orders o
             join public.establishments e on e.id = o.establishment_id
-            join public.user_roles ur on ur.user_id = e.owner_user_id
             where o.id = dr.order_id
               and e.kind = 'restaurant'
               and e.status = 'approved'
