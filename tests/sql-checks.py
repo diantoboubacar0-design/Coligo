@@ -125,8 +125,8 @@ need_file('supabase/functions/saspay-init/index.ts', r'metadata:\s*\{\s*\.\.\.\(
 
 need_file('entreprise/index.html', r'delivery_client_counter_offer[\s\S]*?p_amount_xof:amount', 'enterprise dashboard must support client counteroffers during delivery negotiation')
 
-need_file('supabase/migrations/20261211208000_require_approved_driver_role_for_delivery.sql', r"has_role\\(p_driver_user_id,'livreur'[\\s\\S]*?guard_delivery_driver_role_before_lock[\\s\\S]*?guard_enterprise_paid_driver_role_before_paid", 'delivery access, fee lock and enterprise payment must require an approved courier role')
-need_file('supabase/functions/saspay-init/index.ts', r"driverRole[\\s\\S]*?eq\\(\"role\", \"livreur\"\\)", 'enterprise checkout must recheck the linked courier approved role')
+need_file('supabase/migrations/20261211208000_require_approved_driver_role_for_delivery.sql', r"has_role\(p_driver_user_id,'livreur'[\s\S]*?guard_delivery_driver_role_before_lock[\s\S]*?guard_enterprise_paid_driver_role_before_paid", 'delivery access, fee lock and enterprise payment must require an approved courier role')
+need_file('supabase/functions/saspay-init/index.ts', r"driverRole[\s\S]*?eq\(\"role\", \"livreur\"\)", 'enterprise checkout must recheck the linked courier approved role')
 
 # no destructive migration patterns
 for dp,_,fns in os.walk(os.path.join(ROOT,'supabase','migrations')):
