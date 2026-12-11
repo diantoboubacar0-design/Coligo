@@ -104,7 +104,8 @@ export function computeBreakdown(input: {
   const coligo_commission_percent = cfg.coligo_commission_percent;
   const coligo_commission_amount_xof = Math.round((delivery_fee_xof * coligo_commission_percent) / 100);
   const client_total_xof = order_gross_xof + saspay_fee_client_xof;
-  const merchant_net_xof = order_gross_xof - saspay_fee_merchant_xof - coligo_commission_amount_xof;
+  // Merchant earnings exclude delivery entirely; delivery is settled separately to the driver and ColiGo.
+  const merchant_net_xof = Math.max(0, product_amount_xof - saspay_fee_merchant_xof);
 
   return {
     product_amount_xof,

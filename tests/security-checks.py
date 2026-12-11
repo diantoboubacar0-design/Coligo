@@ -152,7 +152,22 @@ if 'input.config' not in fin and 'normalizeConfig' not in fin:
     errors.append('finance.ts must use config for commission')
 # default 20 exists as fallback in normalizeConfig - acceptable; ensure no fixed return without config
 
-# 10) no service role in frontend config
+# 10) merchant wallet credits are owner-scoped and read-only from clients
+merchant_sql = read('supabase/migrations/20261211190000_merchant_wallet_delivery_earnings.sql')
+if not re.search(r'alter\s+table\s+public\.merchant_wallet_transactions\s+enable\s+row\s+level\s+security', merchant_sql, re.I):
+    errors.append('merchant wallet ledger must have RLS enabled')
+if not re.search(r'revoke\s+all\s+on\s+public\.merchant_wallet_transactions\s+from\s+public,\s*anon', merchant_sql, re.I):
+    errors.append('merchant wallet ledger must revoke public/anon access')
+if not re.search(r'grant\s+select\s+on\s+public\.merchant_wallet_transactions\s+to\s+authenticated', merchant_sql, re.I):
+    errors.append('merchant wallet ledger must be read-only to authenticated users')
+if re.search(r'grant\s+(?:insert|update|delete|all)\s+on\s+public\.merchant_wallet_transactions\s+to\s+authenticated', merchant_sql, re.I):
+    errors.append('merchant wallet ledger must not permit direct client writes')
+if not re.search(r'owner_user_id\s*=\s*\(select auth\.uid\(\)\)\s+or\s+private\.is_admin', merchant_sql, re.I):
+    errors.append('merchant wallet ledger SELECT must be owner/admin scoped')
+if not re.search(r'create\s+or\s+replace\s+function\s+public\.driver_wallet_credit_completed_mission[\s\S]*?v_payment\.coligo_commission_percent', merchant_sql, re.I):
+    errors.append('driver earnings must use commission snapshot from verified payment')
+
+# 11) no service role in frontend config
 cfg = read('assets/config.js')
 if re.search(r"service_role|SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*['\"][^'\"]+", cfg, re.I):
     errors.append('assets/config.js leaks service role')
