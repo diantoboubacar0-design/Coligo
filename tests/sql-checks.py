@@ -103,7 +103,7 @@ need_file('supabase/functions/saspay-webhook/index.ts', r'syncVerifiedPaidMarket
 need_file('supabase/functions/_shared/marketplace-payment-sync.ts', r'order_history_lookup_failed', 'paid order history repair must be idempotent')
 
 
-need_file('supabase/migrations/20261211203000_require_fresh_gps_for_private_delivery_proof.sql', r'delivery_verify_recipient_proof[\\s\\S]*?driver_type\\s*=\\s*''private''[\\s\\S]*?fresh_gps_position_required', 'private delivery proof must require fresh GPS at handoff');
+need_file('supabase/migrations/20261211203000_require_fresh_gps_for_private_delivery_proof.sql', r"delivery_verify_recipient_proof[\s\S]*?driver_type\s*=\s*'private'[\s\S]*?fresh_gps_position_required", 'private delivery proof must require fresh GPS at handoff');
 
 # no destructive migration patterns
 for dp,_,fns in os.walk(os.path.join(ROOT,'supabase','migrations')):
