@@ -343,7 +343,11 @@ Deno.serve(async (req) => {
     const { error: failedUpdateErr } = await supabase.from("coligo_payment_orders").update({
       status: "failed",
       failed_at: new Date().toISOString(),
-      metadata: { order_type, source: "coligo-web", saspay_error: payload },
+      metadata: {
+        ...(existing?.metadata || {}),
+        ...(linkedEnterpriseRequest ? { enterprise_request_id: enterpriseRequestId, enterprise_owner_user_id: caller.id } : {}),
+        order_type, source: "coligo-web", saspay_error: payload,
+      },
     }).eq("reference", effectiveReference);
     if (failedUpdateErr) return json({ success: false, error: "Initialisation SasPay échouée et statut local non confirmé." }, 500);
     return json({ success: false, error: payload?.error?.message || "SasPay: initialisation échouée.", detail: payload }, 502);
@@ -359,7 +363,11 @@ Deno.serve(async (req) => {
     saspay_checkout_slug: d.slug || null,
     saspay_checkout_url: d.checkout_url,
     saspay_status: d.status || "PENDING",
-    metadata: { order_type, source: "coligo-web", saspay_checkout: d },
+    metadata: {
+      ...(existing?.metadata || {}),
+      ...(linkedEnterpriseRequest ? { enterprise_request_id: enterpriseRequestId, enterprise_owner_user_id: caller.id } : {}),
+      order_type, source: "coligo-web", saspay_checkout: d,
+    },
   }).eq("reference", effectiveReference).select("reference").maybeSingle();
   if (initiatedUpdateErr || !initiatedPayment) {
     return json({ success: false, error: "Session SasPay créée mais enregistrement local impossible. Réessayez la vérification avant tout nouveau paiement." }, 500);
