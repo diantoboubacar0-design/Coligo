@@ -54,6 +54,7 @@
     <div class="panel-h"><div><h2>Négociation livraison</h2><p>Proposez un montant, contre-proposez, acceptez ou refusez. Le frais est verrouillé uniquement après accord mutuel.</p></div><span class="pill warn" id="nego-status-pill">Non verrouillé</span></div>
     <label class="field"><span>Commande concernée</span><select id="nego-order-select"><option value="">Choisir une commande...</option></select></label>
     <label class="field" style="margin-top:8px"><span>Montant livraison proposé (FCFA)</span><input id="nego-amount" type="number" min="0" step="1" placeholder="Ex: 1000"></label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input id="nego-photo-required" type="checkbox"> Demander une photo de remise (livreur privé uniquement)</label>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
       <button class="btn btn-primary btn-sm" id="nego-propose" type="button">Proposer / Contre-proposer</button>
       <button class="btn btn-outline btn-sm" id="nego-accept" type="button">Accepter l'offre</button>
@@ -374,9 +375,14 @@ async function loadNegotiationForOrder(orderId){
   currentNegoRequest = req || null;
   const ord = (lastOrders||[]).find(o=>o.id===orderId);
   if(!req){
+    if(q('nego-photo-required')){q('nego-photo-required').checked=false;q('nego-photo-required').disabled=false;}
     if(pill){ pill.className = ord?.delivery_fee_locked ? 'pill ok' : 'pill warn'; pill.textContent = ord?.delivery_fee_locked ? 'Verrouill?' : 'Aucune demande'; }
     box.innerHTML = `<p class="muted">Aucune demande de n?gociation pour cette commande.</p><p class="muted" style="font-size:12px">Proposez un montant pour cr?er la demande. Le paiement sera possible seulement apr?s accord mutuel verrouill?.</p>`;
     return;
+  }
+  if(q('nego-photo-required')){
+    q('nego-photo-required').checked=!!req.photo_requested;
+    q('nego-photo-required').disabled=!['cancelled','expired'].includes(req.status);
   }
   const locked = !!req.fee_locked || req.status==='locked';
   if(pill){ pill.className = locked ? 'pill ok' : 'pill warn'; pill.textContent = locked ? 'Frais verrouill?s' : `Statut: ${req.status}`; }
@@ -405,11 +411,11 @@ async function proposeOrCounterOffer(){
   try{
     setMsg(q('nego-msg'),'Envoi de la proposition...', 'info');
     if(!currentNegoRequest){
-      const { data, error } = await supabase.rpc('delivery_create_request', { p_order_id: orderId, p_proposed_fee_xof: amount, p_pickup_address: null, p_dropoff_address: null, p_assigned_driver_user_id: null });
+      const { data, error } = await supabase.rpc('delivery_create_request', { p_order_id: orderId, p_proposed_fee_xof: amount, p_pickup_address: null, p_dropoff_address: null, p_assigned_driver_user_id: null, p_photo_requested: !!q('nego-photo-required')?.checked });
       if(error) throw error;
       setMsg(q('nego-msg'),`Proposition envoy?e (${money(amount)}). En attente d'un livreur / accord.`, 'ok');
     } else if(currentNegoRequest.status==='cancelled' || currentNegoRequest.status==='expired'){
-      const { error } = await supabase.rpc('delivery_create_request', { p_order_id: orderId, p_proposed_fee_xof: amount, p_pickup_address: null, p_dropoff_address: null, p_assigned_driver_user_id: null });
+      const { error } = await supabase.rpc('delivery_create_request', { p_order_id: orderId, p_proposed_fee_xof: amount, p_pickup_address: null, p_dropoff_address: null, p_assigned_driver_user_id: null, p_photo_requested: !!q('nego-photo-required')?.checked });
       if(error) throw error;
       setMsg(q('nego-msg'),`Nouvelle proposition envoy?e (${money(amount)}).`, 'ok');
     } else {
