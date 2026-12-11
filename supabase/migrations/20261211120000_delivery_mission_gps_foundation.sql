@@ -219,7 +219,7 @@ declare
   v_expected text;
 begin
   if v_uid is null then raise exception 'not_authenticated'; end if;
-  if p_next_status not in ('pickup_started','picked_up','in_transit') then
+  if p_next_status is null or p_next_status not in ('pickup_started','picked_up','in_transit') then
     raise exception 'invalid_mission_transition';
   end if;
 
