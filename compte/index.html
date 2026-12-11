@@ -106,7 +106,7 @@
       <section id="identity-verification" style="margin-top:16px">
         <h3>Vérification d’identité professionnelle</h3>
         <p class="muted" style="font-size:12px">Les justificatifs sont privés et visibles uniquement par vous et les administrateurs autorisés. Ils ne sont jamais utilisés comme photo de profil publique.</p>
-        <label class="field"><span>Type de justificatif</span><div class="input-affix"><select id="identity-document-type"><option value="selfie">Selfie (photo de vous)</option><option value="identity_document">CNIB ou passeport</option><option value="driving_license">Permis de conduire (si véhicule motorisé)</option></select></div></label>
+        <label class="field"><span>Type de justificatif</span><div class="input-affix"><select id="identity-document-type"><option value="selfie">Selfie (photo de vous)</option><option value="identity_document">CNIB ou passeport</option><option value="driving_license">Permis de conduire (facultatif)</option></select></div></label>
         <label class="field" style="margin-top:10px"><span>Fichier (JPG, PNG, WebP ou PDF — 10 Mo maximum)</span><div class="input-affix"><input id="identity-document-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div></label>
         <button class="btn btn-primary btn-sm" id="identity-document-upload" type="button" style="margin-top:10px">Envoyer le justificatif privé</button>
         <p id="identity-document-msg" class="muted" role="status" style="font-size:12px;margin-top:8px"></p>
@@ -584,7 +584,7 @@ function updateIdentityOptions(){
     ? 'Boutique : selfie et pièce d’identité du responsable. Aucun RCCM ni document d’existence n’est obligatoire.'
     : kind==='restaurant'
       ? 'Restaurant : selfie obligatoire. Les autres exigences existantes restent inchangées.'
-      : 'Livreur : selfie et CNIB ou passeport. Le permis est requis si vous utilisez un véhicule motorisé.';
+      : 'Livreur : selfie et CNIB ou passeport. Le permis de conduire est facultatif, quel que soit le véhicule utilisé.';
   q('identity-document-msg').textContent=note;
 }
 async function loadIdentityDocuments(userId){

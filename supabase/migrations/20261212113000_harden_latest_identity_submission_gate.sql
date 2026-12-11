@@ -41,10 +41,6 @@ begin
      and d.id=(select d2.id from public.identity_verification_documents d2 where d2.user_id=p_user and d2.document_type='identity_document' order by d2.created_at desc limit 1) and d.status='approved') then
     raise exception 'approbation bloquée : le dernier selfie et la dernière CNIB ou le dernier passeport doivent être approuvés.';
    end if;
-   if v_motorized is true and not exists(select 1 from public.identity_verification_documents d where d.user_id=p_user and d.document_type='driving_license'
-     and d.id=(select d2.id from public.identity_verification_documents d2 where d2.user_id=p_user and d2.document_type='driving_license' order by d2.created_at desc limit 1) and d.status='approved') then
-    raise exception 'approbation bloquée : le dernier permis de conduire doit être approuvé pour un véhicule motorisé.';
-   end if;
    if v_motorized is null then raise exception 'approbation bloquée : le type de déplacement du livreur est absent.';end if;
   end if;
  end if;
