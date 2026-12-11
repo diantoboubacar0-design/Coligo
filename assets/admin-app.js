@@ -13,7 +13,7 @@ function roleLabel(role, kind){
   if(role==='commerce'){
     if(kind==='restaurant') return 'Restaurant';
     if(kind==='boutique') return 'Boutique';
-    return 'Boutique / Restaurant';
+    return 'Type à préciser';
   }
   return ({livreur:'Livreur',entreprise:'Entreprise',client:'Client',admin:'Administrateur'})[role] || role;
 }
