@@ -33,7 +33,10 @@ form.addEventListener('submit', async (e)=>{
   const { user, roles, profile } = await getProfile();
   if(!user){ setMsg(msg,'Session introuvable.','err'); btn.disabled=false; return; }
   if(profile?.suspended_at){ setMsg(msg,'Compte suspendu. Contactez le support.', 'err'); await supabase.auth.signOut(); btn.disabled=false; return; }
-  const approved = (roles||[]).find(r=>r.role==='admin' && r.status==='approved') || (roles||[]).find(r=>r.status==='approved');
+  // Priorité aux espaces professionnels : le rôle client de base ne doit jamais masquer le rôle métier.
+  const rolePriority = ['admin','livreur','commerce','entreprise','client'];
+  const approvedRoles = (roles||[]).filter(r=>r.status==='approved');
+  const approved = rolePriority.map(role=>approvedRoles.find(r=>r.role===role)).find(Boolean) || null;
   const pending = (roles||[]).find(r=>r.status==='pending');
   if(approved){
     let kind = user.user_metadata?.requested_establishment_kind || null;
