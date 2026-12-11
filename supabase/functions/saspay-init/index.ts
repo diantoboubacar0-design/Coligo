@@ -234,6 +234,9 @@ Deno.serve(async (req) => {
   if (existing && linkedEnterpriseRequest && !existing.metadata?.enterprise_request_id) return json({ success: false, error: "Référence de paiement déjà utilisée." }, 409);
   if (existing?.metadata?.enterprise_request_id && existing.metadata.enterprise_request_id !== enterpriseRequestId) return json({ success: false, error: "Référence de paiement déjà liée à une autre expédition." }, 409);
   if (existing?.status === "paid") return json({ success: false, error: "Cette expédition est déjà payée." }, 409);
+  if (existing && ["failed", "cancelled", "expired"].includes(existing.status)) {
+    return json({ success: false, error: "Le paiement précédent est terminé sans succès. Créez une nouvelle expédition pour relancer une demande de livraison." }, 409);
+  }
   if (existing?.order_id && linkedOrderId && existing.order_id !== linkedOrderId) {
     return json({ success: false, error: "R�f�rence paiement d�j� li�e � une autre commande." }, 409);
   }
