@@ -115,9 +115,9 @@ need_file('supabase/migrations/20261211206000_admin_approve_enterprise_couriers.
 need_file('compte/index.html', r'Livreur d’entreprise[\s\S]*?list_approved_enterprise_accounts', 'driver onboarding must allow linking to an approved enterprise');
 need_file('inscription/index.html', r"Nom de l'entreprise", 'enterprise signup must ask for the enterprise name');
 
-need_file('supabase/migrations/20261211207000_enterprise_paid_delivery_workflow.sql', r"request_type in \\('personal','marketplace','enterprise'\\)[\\s\\S]*?enterprise_paid_delivery_snapshot_mismatch[\\s\\S]*?driver_wallet_credit_completed_mission", 'enterprise deliveries must be isolated, paid before mission creation, and credited from verified SasPay settlement')
-need_file('supabase/functions/saspay-init/index.ts', r"enterprise_request_id[\\s\\S]*?accepted_fee_xof[\\s\\S]*?product_amount_xof = 0", 'SasPay init must derive enterprise delivery fee from the locked server-side request')
-need_file('supabase/functions/saspay-verify/index.ts', r"enterprise_request_id[\\s\\S]*?ownerUserId = enterpriseRequest.client_user_id", 'SasPay verify must authorize enterprise request owner')
+need_file('supabase/migrations/20261211207000_enterprise_paid_delivery_workflow.sql', r"request_type in \('personal','marketplace','enterprise'\)[\s\S]*?enterprise_paid_delivery_snapshot_mismatch[\s\S]*?driver_wallet_credit_completed_mission", 'enterprise deliveries must be isolated, paid before mission creation, and credited from verified SasPay settlement')
+need_file('supabase/functions/saspay-init/index.ts', r"enterprise_request_id[\s\S]*?accepted_fee_xof[\s\S]*?product_amount_xof = 0", 'SasPay init must derive enterprise delivery fee from the locked server-side request')
+need_file('supabase/functions/saspay-verify/index.ts', r"enterprise_request_id[\s\S]*?ownerUserId = enterpriseRequest.client_user_id", 'SasPay verify must authorize enterprise request owner')
 
 # no destructive migration patterns
 for dp,_,fns in os.walk(os.path.join(ROOT,'supabase','migrations')):
