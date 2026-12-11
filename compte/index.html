@@ -164,6 +164,7 @@ async function refresh(){
     const { profile, roles } = await withTimeout(getProfile());
     q('who').textContent = `${profile?.display_name || user.email || 'Utilisateur'} (${user.email||''})`;
     await loadProfileAvatar(user.id);
+    await loadIdentityDocuments(user.id);
     const emailConfirmed = !!user.email_confirmed_at;
     q('security-status').innerHTML = `
       <span class="pill ${emailConfirmed?'ok':'warn'}" style="margin-right:6px">E-mail: ${emailConfirmed?'confirmé':'non confirmé'}</span>
