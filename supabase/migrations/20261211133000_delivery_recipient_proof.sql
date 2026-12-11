@@ -108,12 +108,12 @@ begin
     raise exception 'mission_not_active';
   end if;
 
+  -- Rate-limit every issuance, including expired or exhausted codes, so
+  -- repeated renewals cannot bypass the per-code attempt limit.
   if exists (
     select 1 from public.delivery_mission_proofs p
     where p.mission_id = p_mission_id
       and p.code_issued_at > v_now - interval '30 seconds'
-      and p.code_expires_at > v_now
-      and p.failed_attempts < 5
   ) then
     raise exception 'please_wait_before_regenerating_code';
   end if;
