@@ -29,7 +29,10 @@
 <div class="panel"><div class="panel-h"><div><h2>Nouvelle expédition</h2><p>Le prix proposé peut être accepté ou faire l’objet d’une contre-proposition.</p></div></div>
 <form class="enterprise-form" id="shipment-form">
 <label class="field"><span>Adresse de récupération</span><input id="pickup-address" required maxlength="500" placeholder="Lieu de départ"></label>
-<label class="field"><span>Adresse du destinataire</span><input id="dropoff-address" required maxlength="500" placeholder="Lieu de livraison"></label>
+<label class="field"><span>Adresse de livraison</span><input id="dropoff-address" required maxlength="500" placeholder="Lieu de livraison"></label>
+<label class="field"><span>Nom du destinataire</span><input id="recipient-name" required maxlength="120" placeholder="Nom complet"></label>
+<label class="field"><span>Téléphone du destinataire</span><input id="recipient-phone" type="tel" required maxlength="32" placeholder="+226 ..."></label>
+<label class="field"><span>Description du colis</span><textarea id="package-description" required maxlength="500" placeholder="Nature du colis / consignes"></textarea></label>
 <label class="field"><span>Votre proposition de livraison (FCFA)</span><input id="proposed-fee" type="number" min="1" step="1" required placeholder="Ex. 1500"></label>
 <label style="display:flex;gap:9px;align-items:center"><input id="photo-requested" type="checkbox"> Demander une photo de preuve en plus du code destinataire</label>
 <button class="btn btn-primary" type="submit" id="create-shipment">Créer l’expédition</button>
@@ -60,7 +63,7 @@ function msg(el,text,kind=''){el.textContent=text;el.className='pay-msg '+kind;}
 async function loadShipments(){
   $('shipments-box').textContent='Chargement…';
   const {data:requests,error}=await supabase.from('delivery_requests')
-    .select('id,status,request_type,pickup_address,dropoff_address,proposed_fee_xof,current_offer_xof,current_offer_by,accepted_fee_xof,fee_locked,assigned_driver_user_id,payment_reference,photo_requested,created_at')
+    .select('id,status,request_type,pickup_address,dropoff_address,recipient_name,recipient_phone,package_description,proposed_fee_xof,current_offer_xof,current_offer_by,accepted_fee_xof,fee_locked,assigned_driver_user_id,payment_reference,photo_requested,created_at')
     .eq('client_user_id',user.id).eq('request_type','enterprise').order('created_at',{ascending:false}).limit(50);
   if(error){$('shipments-box').textContent='Impossible de charger les expéditions : '+error.message;return;}
   const ids=(requests||[]).map(x=>x.id);
@@ -84,7 +87,7 @@ async function loadShipments(){
     else if(m&&['picked_up','in_transit'].includes(m.status)) action='<button class="btn btn-outline btn-sm" data-code="'+m.id+'">Générer le code destinataire</button>';
     else if(m) action='<span class="enterprise-note">Mission confirmée</span>';
     const amount=r.fee_locked?r.accepted_fee_xof:r.current_offer_xof;
-    return '<tr><td><strong>'+esc(r.pickup_address||'Départ non indiqué')+'</strong><br>↓<br>'+esc(r.dropoff_address||'Arrivée non indiquée')+'<br><small>'+new Date(r.created_at).toLocaleString('fr-FR')+'</small></td><td>'+money(amount)+'<br><small>'+ (r.current_offer_by==='driver'&&!r.fee_locked?'Proposition du livreur':'Proposition entreprise')+'</small></td><td><span class="enterprise-status '+badge+'">'+esc(state)+'</span>'+(m?'<br><small>Paiement confirmé — mission créée</small>':'')+'</td><td>'+(r.assigned_driver_user_id?'Livreur rattaché':'En attente')+(m?'<br><small>'+esc(m.status)+'</small>':'')+(r.photo_requested?'<br><small>Photo demandée</small>':'')+'</td><td>'+action+'</td></tr>';
+    return '<tr><td><strong>'+esc(r.pickup_address||'Départ non indiqué')+'</strong><br>↓<br>'+esc(r.dropoff_address||'Arrivée non indiquée')+'<br><small>Destinataire : '+esc(r.recipient_name||'—')+' · '+esc(r.recipient_phone||'—')+'</small><br><small>Colis : '+esc(r.package_description||'—')+'</small><br><small>'+new Date(r.created_at).toLocaleString('fr-FR')+'</small></td><td>'+money(amount)+'<br><small>'+ (r.current_offer_by==='driver'&&!r.fee_locked?'Proposition du livreur':'Proposition entreprise')+'</small></td><td><span class="enterprise-status '+badge+'">'+esc(state)+'</span>'+(m?'<br><small>Paiement confirmé — mission créée</small>':'')+'</td><td>'+(r.assigned_driver_user_id?'Livreur rattaché':'En attente')+(m?'<br><small>'+esc(m.status)+'</small>':'')+(r.photo_requested?'<br><small>Photo demandée</small>':'')+'</td><td>'+action+'</td></tr>';
   }).join('')+'</tbody></table></div>';
   $('shipments-box').querySelectorAll('[data-accept]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await supabase.rpc('delivery_accept_offer',{p_request_id:b.dataset.accept});if(error)alert('Accord impossible : '+error.message);await loadShipments();});
   $('shipments-box').querySelectorAll('[data-counter]').forEach(b=>b.onclick=async()=>{
@@ -135,9 +138,13 @@ $('shipment-form').addEventListener('submit',async(e)=>{
   const fee=Number($('proposed-fee').value);
   try{
     if(!Number.isSafeInteger(fee)||fee<=0)throw new Error('Indiquez une proposition de livraison positive en FCFA.');
-    const {data,error}=await supabase.rpc('delivery_create_request',{
-      p_order_id:null,p_proposed_fee_xof:fee,p_pickup_address:$('pickup-address').value.trim(),
-      p_dropoff_address:$('dropoff-address').value.trim(),p_assigned_driver_user_id:null,
+    const {data,error}=await supabase.rpc('enterprise_create_delivery_request',{
+      p_pickup_address:$('pickup-address').value.trim(),
+      p_dropoff_address:$('dropoff-address').value.trim(),
+      p_recipient_name:$('recipient-name').value.trim(),
+      p_recipient_phone:$('recipient-phone').value.trim(),
+      p_package_description:$('package-description').value.trim(),
+      p_proposed_fee_xof:fee,
       p_photo_requested:$('photo-requested').checked
     });
     if(error)throw error;
