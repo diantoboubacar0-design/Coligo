@@ -60,7 +60,7 @@ need_sql(r'merchant_wallet_transactions_order_key', 'merchant earning ledger mus
 need_sql(r'merchant_wallet_credit_after_order_delivered', 'merchant wallet must credit after order delivery')
 need_sql(r'verified_paid_payment_required', 'merchant earnings must require a server-verified paid payment')
 need_sql(r'merchant_net_xof\s*<>\s*v_merchant_net', 'merchant net snapshot must be checked before wallet credit')
-need_sql(r'guard_order_delivery_completion[\\s\\S]*?verified_delivery_proof_required', 'orders must require completed delivery proof before delivered status')
+need_sql(r'guard_order_delivery_completion[\s\S]*?verified_delivery_proof_required', 'orders must require completed delivery proof before delivered status')
 need_sql(r'coligo_commission_percent', 'driver settlement must use paid commission snapshot')
 need_sql(r'status\s*=\s*''paid''|''paid''', 'missing paid status handling')
 need_sql(r'email_confirmed_at\s+is\s+not\s+null|email_confirmed', 'missing email-confirmed guard')
