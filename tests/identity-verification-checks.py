@@ -11,7 +11,7 @@ def require(condition, message):
         errors.append(message)
 
 account = read('compte/index.html')
-admin = read('assets/admin-identity.js')
+admin = read('assets/admin-identity.js')\nadmin_page = read('admin/index.html')
 private_storage = read('supabase/migrations/20261212100000_private_identity_verification.sql')
 request_gate = read('supabase/migrations/20261212110000_gate_professional_role_approval_on_identity.sql')
 latest_gate = read('supabase/migrations/20261212113000_harden_latest_identity_submission_gate.sql')
@@ -56,7 +56,7 @@ require("v_kind='boutique'" in latest_gate and "v_kind='restaurant'" in latest_g
 require("business_registration" not in latest_gate, "RCCM/business existence document must not be required for Boutique approval")
 require("private.audit(" in latest_gate, "Role approval decisions must be audit logged")
 
-# Admin interface is guarded by server-enforced admin RPCs and short-lived signed links.
+# Admin precheck summarizes the latest required documents for couriers and boutiques.\nrequire("requested_vehicle_motorized===true" in admin and "driving_license" in admin, "Courier precheck must include licence only for motorized vehicles")\nrequire("requested_establishment_kind==='boutique'" in admin, "Boutique precheck must be distinct")\nrequire("identity-precheck-body" in admin_page, "Admin page must display the automated identity precheck")\nrequire("mime_type" in admin and "file_size_bytes" in admin, "Precheck must validate file MIME and size metadata")\nrequire("ne certifie pas l’authenticité" in admin_page, "Admin must be warned that automated checks do not prove document authenticity")\n\n# Admin interface is guarded by server-enforced admin RPCs and short-lived signed links.
 require("requireAAL2:true" in admin, "Admin KYC review UI must require AAL2")
 require("guard?.approved?.includes('admin') && guard.aal === 'aal2'" in admin, "Admin KYC review UI must verify approved admin and AAL2 session")
 require("createSignedUrl(doc.storage_path,300)" in admin, "Admin document links must expire after five minutes")
