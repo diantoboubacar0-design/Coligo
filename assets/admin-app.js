@@ -159,7 +159,7 @@ async function decideEstablishment(id, decision){
 async function loadOrders(){
   const box=q('orders-body'); if(!box) return;
   const {data,error}=await supabase.from('orders')
-    .select('id,reference,user_id,status,product_total_xof,delivery_fee_xof,delivery_fee_locked,currency,created_at,paid_at,establishments(name,kind)')
+    .select('id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,delivery_fee_locked,currency,created_at,paid_at,establishments(name,kind)')
     .order('created_at',{ascending:false}).limit(100);
   if(error){box.innerHTML=`<tr><td colspan="8">Erreur: ${esc(error.message)}</td></tr>`;return;}
   if(!data?.length){box.innerHTML='<tr class="empty-row"><td colspan="8">Aucune commande enregistrée. (Données réelles uniquement)</td></tr>';return;}
