@@ -98,7 +98,7 @@
       <h3>Demander un rôle professionnel</h3>
       <p class="muted" style="font-size:12px">Requiert un e-mail confirmé (règle serveur). L'approbation est faite par un administrateur habilité. Les administrateurs doivent en plus activer la MFA (TOTP/AAL2).</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
-        <label class="field" style="min-width:260px"><span>Rôle</span><div class="input-affix"><select id="roleReq"><option value="livreur">Livreur</option><option value="commerce:boutique">Boutique</option><option value="commerce:restaurant">Restaurant</option><option value="entreprise">Entreprise</option></select></div></label>
+        <label class="field" style="min-width:260px"><span>Rôle</span><div class="input-affix"><select id="roleReq"><option value="">Choisir un rôle professionnel</option><option value="livreur">Livreur</option><option value="commerce:boutique">Boutique</option><option value="commerce:restaurant">Restaurant</option><option value="entreprise">Entreprise</option></select></div></label>
         <label class="field" id="driver-vehicle-class-wrap" style="min-width:260px"><span>Votre moyen de déplacement</span><div class="input-affix"><select id="driver-vehicle-class"><option value="">Choisir</option><option value="true">Véhicule motorisé (moto, voiture…)</option><option value="false">Non motorisé (vélo, marche…)</option></select></div></label>
         <button class="btn btn-outline btn-sm" id="askRole" type="button">Envoyer la demande</button>
       </div>
@@ -178,8 +178,10 @@ async function refresh(){
 
     const metaKind = user.user_metadata && user.user_metadata.requested_establishment_kind;
     const roleSel = q('roleReq');
+    const savedProfessionalRole=(roles||[]).find(r=>['livreur','commerce','entreprise'].includes(r.role)&&['pending','approved'].includes(r.status));
     if(roleSel && metaKind === 'restaurant') roleSel.value = 'commerce:restaurant';
     else if(roleSel && metaKind === 'boutique') roleSel.value = 'commerce:boutique';
+    else if(roleSel && savedProfessionalRole?.role) roleSel.value = savedProfessionalRole.role;
     updateIdentityOptions();
     updateVehicleClassVisibility();
 
@@ -401,6 +403,7 @@ q('askRole').onclick = async ()=>{
   const btn = q('askRole');
   if(btn.disabled) return;
   const raw=q('roleReq').value;
+  if(!raw){setMsg(msg,'Choisissez un rôle professionnel avant de continuer.','err');return;}
   let role = raw;
   let establishment_kind = null;
   if(raw.startsWith('commerce:')){
