@@ -188,6 +188,23 @@ begin
     raise exception 'SMOKE_FAIL: proof retrieval RPC grants are incorrect';
   end if;
 
+  if not has_function_privilege('authenticated','public.delivery_create_request(uuid,integer,text,text,uuid,boolean)','EXECUTE')
+     or has_function_privilege('anon','public.delivery_create_request(uuid,integer,text,text,uuid,boolean)','EXECUTE')
+     or not has_function_privilege('authenticated','public.delivery_cancel_request(uuid,text)','EXECUTE')
+     or has_function_privilege('anon','public.delivery_cancel_request(uuid,text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.expire_stale_pending_orders(integer)','EXECUTE')
+     or has_function_privilege('anon','public.expire_stale_pending_orders(integer)','EXECUTE') then
+    raise exception 'SMOKE_FAIL: delivery RPC grants are not authenticated-only';
+  end if;
+
+  perform set_config('request.jwt.claim.sub',v_other::text,true);
+  begin
+    perform public.expire_stale_pending_orders(30);
+    raise exception 'SMOKE_FAIL: non-admin user executed pending-order expiry';
+  exception when others then
+    if sqlerrm <> 'not_authorized' then raise; end if;
+  end;
+
   raise notice 'PHASE3_SQL_SMOKE_OK: private GPS+photo, public code-only, authorization, rate limit, and grants';
 end $phase3$;
 -- Exercise Storage RLS as the authenticated Postgres role, not as the table owner.
