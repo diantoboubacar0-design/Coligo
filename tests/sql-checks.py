@@ -46,6 +46,7 @@ for rel in [
  'supabase/migrations/20261211204000_enforce_private_driver_restaurant_match.sql',
  'supabase/migrations/20261211205000_link_enterprise_couriers.sql',
  'supabase/migrations/20261211206000_admin_approve_enterprise_couriers.sql',
+ 'supabase/migrations/20261211207000_enterprise_paid_delivery_workflow.sql',
 ]:
     if not os.path.exists(os.path.join(ROOT, rel.replace('/',os.sep))):
         errors.append(f'missing migration: {rel}')
