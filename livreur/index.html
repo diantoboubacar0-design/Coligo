@@ -270,6 +270,16 @@ async function verifyMissionProof(missionId,photoRequired){
       const upload=await supabase.storage.from('delivery-proofs').upload(photoPath,file,{contentType:file.type,upsert:false});
       if(upload.error)throw upload.error;
     }
+    // A private courier must provide fresh GPS at final handoff too.
+    const missionCheck=await supabase.from('delivery_missions')
+      .select('driver_type').eq('id',missionId).single();
+    if(missionCheck.error)throw missionCheck.error;
+    if(missionCheck.data.driver_type==='private'){
+      setMsg('Vérification de la position GPS récente...');
+      const gps=await getFreshDriverPosition();
+      const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
+      if(saved.error)throw saved.error;
+    }
     setMsg('Vérification serveur du code et de la preuve...');
     const {data,error}=await supabase.rpc('delivery_verify_recipient_proof',{
       p_mission_id:missionId,p_recipient_code:code,p_photo_path:photoPath
