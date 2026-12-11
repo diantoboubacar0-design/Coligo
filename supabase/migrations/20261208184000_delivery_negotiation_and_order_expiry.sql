@@ -212,9 +212,6 @@ declare
 begin
   -- This RPC is callable only by an authenticated admin.
   -- A null auth.uid() also describes anonymous callers, not just service-role jobs.
-  if v_order.id is not null then
-    null;
-  end if;
   if auth.uid() is null or not private.is_admin() then
     raise exception 'not_authorized';
   end if;
