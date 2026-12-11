@@ -8,7 +8,7 @@
   <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Créer un compte</h1><p>Inscription réelle via Supabase Auth. Les rôles professionnels nécessitent vérification et approbation admin.</p></div></div>
     <form id="signup-form" class="commission-box" novalidate>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-        <label class="field"><span>Nom complet</span><div class="input-affix"><input id="full_name" required></div></label>
+        <label class="field"><span id="signup-name-label">Nom complet</span><div class="input-affix"><input id="full_name" required></div></label>
         <label class="field"><span>Téléphone</span><div class="input-affix"><input id="phone" placeholder="+226..." ></div></label>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
@@ -35,6 +35,10 @@
 <script type="module">
 import { supabase, q, setMsg } from '../assets/supabase-client.js';
 const form=q('signup-form'), msg=q('msg'), btn=q('signup-btn');
+const nameLabel=q('signup-name-label');
+function updateNameLabel(){nameLabel.textContent=q('role').value==='entreprise'?"Nom de l'entreprise":"Nom complet";}
+q('role').addEventListener('change',updateNameLabel);
+updateNameLabel();
 function parseRoleSelection(raw){
   const v = String(raw||'');
   if(v.startsWith('commerce:')){
