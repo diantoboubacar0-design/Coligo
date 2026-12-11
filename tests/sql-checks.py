@@ -69,6 +69,7 @@ need_sql(r'delivery_issue_recipient_code', 'missing client-only recipient code i
 need_sql(r'delivery_verify_recipient_proof', 'missing server-side delivery proof verification RPC')
 need_sql(r'delivery_get_mission_proof', 'missing participant-scoped delivery proof retrieval RPC')
 need_sql(r'photo_required', 'missing conditional photo requirement')
+need_sql(r'photo_requested', 'missing optional private-courier photo request flag')
 need_sql(r"bucket_id\s*=\s*'delivery-proofs'", 'missing private delivery proof storage bucket policy')
 need_sql(r'public\s*=\s*false', 'delivery proof bucket must be private')
 need_sql(r'delivery_proof_photo_upload_driver', 'missing driver-scoped proof photo upload policy')
