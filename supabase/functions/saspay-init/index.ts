@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
     delivery_fee_xof = Math.max(0, Math.round(Number(linkedOrder.delivery_fee_xof || 0)));
     body.order_id = linkedOrder.id;
     body.order_type = 'marketplace';
-    body.merchant_space = linkedOrder.establishments?.name || body.merchant_space || 'general';
+    body.merchant_space = linkedOrder.establishments?.kind === 'restaurant' ? 'restaurant' : 'boutique';
     effectiveReference = linkedOrder.payment_reference || referenceInput || reference;
     if (referenceInput && linkedOrder.payment_reference && referenceInput !== linkedOrder.payment_reference) {
       return json({ success: false, error: "R�f�rence paiement incoh�rente pour cette commande." }, 409);
