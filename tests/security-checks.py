@@ -57,6 +57,8 @@ if not re.search(r"delivery_advance_mission[\s\S]*?v_mission\.driver_type\s*=\s*
 
 # Proof RPCs must be callable by authenticated users only (never PUBLIC/anon).
 proof_sql = read('supabase/migrations/20261211133000_delivery_recipient_proof.sql')
+if not re.search(r"code_issued_at\s*>\s*v_now\s*-\s*interval\s+'30 seconds'", proof_sql, re.I):
+    errors.append('recipient code re-issuance must be rate-limited')
 for signature, label in [
     (r'delivery_issue_recipient_code\(uuid\)', 'delivery_issue_recipient_code'),
     (r'delivery_verify_recipient_proof\(uuid,text,text\)', 'delivery_verify_recipient_proof'),
