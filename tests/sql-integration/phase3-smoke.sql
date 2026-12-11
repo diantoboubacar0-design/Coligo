@@ -3,7 +3,7 @@
 
 create temp table phase3_test_ids (private_mission uuid, private_driver uuid, client_user uuid, other_user uuid);
 
-do $
+do $phase3$
 declare
   v_client constant uuid := '00000000-0000-0000-0000-000000000001';
   v_public_driver constant uuid := '00000000-0000-0000-0000-000000000002';
@@ -172,7 +172,7 @@ begin
   end if;
 
   raise notice 'PHASE3_SQL_SMOKE_OK: private GPS+photo, public code-only, authorization, rate limit, and grants';
-end $$;
+end $phase3$;
 -- Exercise Storage RLS as the authenticated Postgres role, not as the table owner.
 update public.delivery_missions
 set status='in_transit'
@@ -185,32 +185,32 @@ select 'delivery-proofs', private_mission::text||'/'||private_driver::text||'/rl
 from phase3_test_ids;
 
 select set_config('request.jwt.claim.sub',(select client_user::text from phase3_test_ids),false);
-do $$
+do $storage_read$
 declare v_count integer;
 begin
   select count(*) into v_count
   from storage.objects
   where bucket_id='delivery-proofs' and name like '%/rls-upload.jpg';
   if v_count <> 1 then raise exception 'SMOKE_FAIL: client participant cannot read proof photo'; end if;
-end $$;
+end $storage_read$;
 
 select set_config('request.jwt.claim.sub',(select other_user::text from phase3_test_ids),false);
-do $$
+do $storage_unauth$
 declare v_count integer;
 begin
   select count(*) into v_count
   from storage.objects
   where bucket_id='delivery-proofs' and name like '%/rls-upload.jpg';
   if v_count <> 0 then raise exception 'SMOKE_FAIL: unrelated user can read proof photo'; end if;
-end $$;
+end $storage_unauth$;
 
 select set_config('request.jwt.claim.sub',(select private_driver::text from phase3_test_ids),false);
-do $$
+do $storage_delete$
 declare v_deleted integer;
 begin
   delete from storage.objects
   where bucket_id='delivery-proofs' and name like '%/rls-upload.jpg';
   get diagnostics v_deleted = row_count;
   if v_deleted <> 1 then raise exception 'SMOKE_FAIL: assigned driver cannot delete own pending proof photo'; end if;
-end $$;
+end $storage_delete$;
 reset role;
