@@ -44,6 +44,7 @@ for rel in [
  'supabase/migrations/20261211200000_require_delivery_proof_before_order_delivered.sql',
  'supabase/migrations/20261211203000_require_fresh_gps_for_private_delivery_proof.sql',
  'supabase/migrations/20261211204000_enforce_private_driver_restaurant_match.sql',
+ 'supabase/migrations/20261211205000_link_enterprise_couriers.sql',
 ]:
     if not os.path.exists(os.path.join(ROOT, rel.replace('/',os.sep))):
         errors.append(f'missing migration: {rel}')
@@ -107,6 +108,9 @@ need_file('supabase/functions/_shared/marketplace-payment-sync.ts', r'order_hist
 need_file('supabase/migrations/20261211203000_require_fresh_gps_for_private_delivery_proof.sql', r"delivery_verify_recipient_proof[\s\S]*?driver_type\s*=\s*'private'[\s\S]*?fresh_gps_position_required", 'private delivery proof must require fresh GPS at handoff');
 
 need_file('supabase/migrations/20261211204000_enforce_private_driver_restaurant_match.sql', r"driver_type\s*=\s*'private'[\s\S]*?kind\s+is\s+distinct\s+from\s+'restaurant'[\s\S]*?company_user_id", 'private couriers must be matched to their own approved restaurant');
+need_file('supabase/migrations/20261211205000_link_enterprise_couriers.sql', r"driver_type in \('public','private','enterprise'\)[\s\S]*?list_approved_enterprise_accounts[\s\S]*?driver_can_access_delivery_request[\s\S]*?enterprise_driver_company_mismatch", 'enterprise couriers must be linked to approved enterprise accounts and restricted to their own shipments');
+need_file('compte/index.html', r'Livreur d’entreprise[\s\S]*?list_approved_enterprise_accounts', 'driver onboarding must allow linking to an approved enterprise');
+need_file('inscription/index.html', r"Nom de l'entreprise", 'enterprise signup must ask for the enterprise name');
 
 # no destructive migration patterns
 for dp,_,fns in os.walk(os.path.join(ROOT,'supabase','migrations')):

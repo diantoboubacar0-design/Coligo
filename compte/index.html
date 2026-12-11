@@ -84,13 +84,13 @@
           <h4>Mon profil livreur</h4>
           <p id="driver-current" class="muted" style="font-size:12px"></p>
           <form id="driver-form" class="commission-box">
-            <label class="field"><span>Type de livreur</span><div class="input-affix"><select id="driver-type" required><option value="public">Livreur public</option><option value="private">Livreur privé (restaurant partenaire)</option></select></div></label>
-            <label class="field" id="driver-company-wrap" style="display:none"><span>Restaurant partenaire</span><div class="input-affix"><select id="driver-company"><option value="">Choisir un restaurant</option></select></div></label>
+            <label class="field"><span>Type de livreur</span><div class="input-affix"><select id="driver-type" required><option value="public">Livreur public</option><option value="private">Livreur privé (restaurant partenaire)</option><option value="enterprise">Livreur d’entreprise</option></select></div></label>
+            <label class="field" id="driver-company-wrap" style="display:none"><span id="driver-company-label">Restaurant partenaire</span><div class="input-affix"><select id="driver-company"><option value="">Choisir un restaurant</option></select></div></label>
             <label class="field"><span>Zone de travail (facultatif)</span><div class="input-affix"><input id="driver-zone" maxlength="120"></div></label>
             <label class="field"><span>Type de véhicule (facultatif)</span><div class="input-affix"><input id="driver-vehicle" maxlength="80" placeholder="Moto, vélo..."></div></label>
             <button class="btn btn-primary btn-sm" type="submit" id="driver-submit">Créer mon profil livreur</button>
             <p id="driver-msg" class="muted" role="status"></p>
-            <p id="driver-private-note" class="muted" style="font-size:12px;display:none"></p>
+            <p id="driver-company-note" class="muted" style="font-size:12px;display:none"></p>
           </form>
         </div>
         <p id="professional-profile-note" class="muted" style="font-size:12px"></p>
@@ -465,26 +465,56 @@ async function refreshProfessionalProfiles(user, roles){
     if(error){q('driver-current').textContent='Impossible de vérifier le profil : '+error.message;q('driver-form').style.display='none';return;}
     if(existing){
       q('driver-form').style.display='none';
-      q('driver-current').textContent='Profil déjà créé : '+(existing.driver_type==='private'?'Privé':'Public')+' · statut : '+existing.status+(existing.zone?' · zone : '+existing.zone:'')+(existing.vehicle_type?' · véhicule : '+existing.vehicle_type:'');
+      q('driver-current').textContent='Profil déjà créé : '+(existing.driver_type==='private'?'Privé':(existing.driver_type==='enterprise'?'Entreprise':'Public'))+' · statut : '+existing.status+(existing.zone?' · zone : '+existing.zone:'')+(existing.vehicle_type?' · véhicule : '+existing.vehicle_type:'');
       return;
     }
     q('driver-form').style.display='block';
-    const {data:restaurants,error:restaurantErr}=await withTimeout(supabase.from('establishments').select('owner_user_id,name').eq('kind','restaurant').eq('status','approved').order('name'),10000);
+    const [restaurantResult,enterpriseResult]=await Promise.all([
+      withTimeout(supabase.from('establishments').select('owner_user_id,name').eq('kind','restaurant').eq('status','approved').order('name'),10000),
+      withTimeout(supabase.rpc('list_approved_enterprise_accounts'),10000)
+    ]);
+    const restaurants=restaurantResult.data||[];
+    const enterprises=enterpriseResult.data||[];
     const companySelect=q('driver-company');
-    if(!restaurantErr && restaurants?.length){
-      companySelect.innerHTML='<option value="">Choisir un restaurant</option>'+restaurants.map(x=>'<option value="'+esc(x.owner_user_id)+'">'+esc(x.name)+'</option>').join('');
-    }else{
-      companySelect.innerHTML='<option value="">Aucun restaurant partenaire approuvé</option>';
-      q('driver-private-note').textContent='Le profil privé sera disponible lorsqu’un restaurant partenaire aura été approuvé.';
-      q('driver-type').querySelector('option[value="private"]').disabled=true;
+    const companyNote=q('driver-company-note');
+    const typeSelect=q('driver-type');
+    function renderCompanyChoices(){
+      const type=typeSelect.value;
+      const linked=type==='private'||type==='enterprise';
+      q('driver-company-wrap').style.display=linked?'block':'none';
+      q('driver-company-label').textContent=type==='enterprise'?'Entreprise partenaire':'Restaurant partenaire';
+      const rows=type==='enterprise'
+        ? enterprises.map(x=>({id:x.account_user_id,name:x.enterprise_name}))
+        : restaurants.map(x=>({id:x.owner_user_id,name:x.name}));
+      const noun=type==='enterprise'?'entreprise':'restaurant';
+      companySelect.innerHTML='<option value="">Choisir '+(type==='enterprise'?'une entreprise':'un restaurant')+'</option>'
+        +rows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
+      if(linked&&!rows.length){
+        companySelect.innerHTML='<option value="">Aucun '+noun+' partenaire approuvé</option>';
+        companyNote.textContent=type==='enterprise'
+          ? 'Le livreur d’entreprise sera disponible lorsqu’un compte Entreprise aura été approuvé et aura renseigné son nom.'
+          : 'Le profil privé sera disponible lorsqu’un restaurant partenaire aura été approuvé.';
+        companyNote.style.display='block';
+        typeSelect.querySelector('option[value="'+type+'"]').disabled=true;
+      }else{
+        companyNote.textContent='';
+        companyNote.style.display='none';
+      }
     }
-    q('driver-type').onchange=()=>{const priv=q('driver-type').value==='private';q('driver-company-wrap').style.display=priv?'block':'none';q('driver-private-note').style.display=priv && !!q('driver-private-note').textContent?'block':'none';};
-    q('driver-private-note').style.display=q('driver-type').value==='private' && !!q('driver-private-note').textContent?'block':'none';
+    if(restaurantResult.error) typeSelect.querySelector('option[value="private"]').disabled=true;
+    if(enterpriseResult.error){
+      typeSelect.querySelector('option[value="enterprise"]').disabled=true;
+      companyNote.textContent='Impossible de charger les entreprises approuvées. Réessayez plus tard.';
+      companyNote.style.display='block';
+    }
+    typeSelect.onchange=renderCompanyChoices;
+    renderCompanyChoices();
     q('driver-form').onsubmit=async(e)=>{
       e.preventDefault(); const btn=q('driver-submit'); btn.disabled=true; btn.textContent='Enregistrement...';
       try{
-        const type=q('driver-type').value, company=type==='private'?companySelect.value:null;
+        const type=typeSelect.value, company=(type==='private'||type==='enterprise')?companySelect.value:null;
         if(type==='private'&&!company) throw new Error('Choisissez un restaurant partenaire approuvé.');
+        if(type==='enterprise'&&!company) throw new Error('Choisissez une entreprise partenaire approuvée.');
         const {error:saveErr}=await withTimeout(supabase.from('driver_profiles').insert({user_id:user.id,driver_type:type,company_user_id:company,zone:q('driver-zone').value.trim()||null,vehicle_type:q('driver-vehicle').value.trim()||null,status:'pending'}),15000);
         if(saveErr) throw saveErr;
         setMsg(q('driver-msg'),'Profil créé. Il est maintenant en attente de vérification par l’administration.','ok');
