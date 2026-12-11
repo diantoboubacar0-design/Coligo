@@ -122,6 +122,7 @@
 import { supabase, getProfile, roleHome } from '../assets/supabase-client.js';
 const q=(id)=>document.getElementById(id);
 const msg=q('roleMsg');
+let currentIdentityDocuments=[];
 const phoneMsg=q('phone-msg');
 const params = new URLSearchParams(location.search);
 function esc(s){ return String(s??'').replace(/[&<>"']/g,(m)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
@@ -178,25 +179,18 @@ async function refresh(){
     if(input && !input.value && contact) input.value = contact;
 
     const metaKind = user.user_metadata && user.user_metadata.requested_establishment_kind;
+    const metaRole = user.user_metadata && user.user_metadata.requested_role;
     const roleSel = q('roleReq');
     const savedProfessionalRole=(roles||[]).find(r=>['livreur','commerce','entreprise'].includes(r.role)&&['pending','approved'].includes(r.status));
     if(roleSel && metaKind === 'restaurant') roleSel.value = 'commerce:restaurant';
     else if(roleSel && metaKind === 'boutique') roleSel.value = 'commerce:boutique';
+    else if(roleSel && metaRole === 'livreur') roleSel.value = 'livreur';
+    else if(roleSel && metaRole === 'entreprise') roleSel.value = 'entreprise';
     else if(roleSel && savedProfessionalRole?.role) roleSel.value = savedProfessionalRole.role;
     updateIdentityOptions();
-    // Reprendre la demande Boutique/Restaurant choisie à l'inscription si elle
-    // n'a pas été créée avant la confirmation de l'e-mail. L'approbation reste manuelle.
-    if(emailConfirmed && (metaKind === 'boutique' || metaKind === 'restaurant') && !savedProfessionalRole){
-      const { error: retryRequestError } = await withTimeout(supabase.rpc('request_role', {
-        p_role: 'commerce',
-        p_establishment_kind: metaKind,
-        p_vehicle_motorized: null
-      }), 15000);
-      if(!retryRequestError){
-        setMsg(q('msg'), 'Votre demande '+(metaKind==='boutique'?'Boutique':'Restaurant')+' est enregistrée et attend l’approbation de l’administration. Vous pouvez envoyer vos justificatifs ci-dessus.', 'ok');
-      } else {
-        setMsg(q('msg'), 'Votre choix '+(metaKind==='boutique'?'Boutique':'Restaurant')+' est conservé. Envoyez vos justificatifs ci-dessus et réessayez la demande si nécessaire.', 'warn');
-      }
+    updateIdentitySubmissionGate();
+    if(emailConfirmed && ['livreur','commerce'].includes(metaRole) && !savedProfessionalRole){
+      setMsg(q('msg'), 'Confirmez que vos justificatifs requis sont déposés ci-dessus, puis envoyez votre demande. Elle restera en attente de validation administrative.', 'warn');
     }
     updateVehicleClassVisibility();
 
@@ -239,7 +233,7 @@ async function refresh(){
     if(q('mfa-status').textContent.includes('Chargement')) q('mfa-status').innerHTML = `<span class="pill warn">MFA: non chargé</span> <span class="muted" style="font-size:12px">${esc(errText)}</span>`;
     setMsg(msg, `Chargement du compte impossible: ${errText}`, 'err');
   } finally {
-    if(askBtn) askBtn.disabled = false;
+    if(askBtn) updateIdentitySubmissionGate();
   }
 }
 
@@ -419,6 +413,10 @@ q('askRole').onclick = async ()=>{
   if(btn.disabled) return;
   const raw=q('roleReq').value;
   if(!raw){setMsg(msg,'Choisissez un rôle professionnel avant de continuer.','err');return;}
+  const requiredDocs=requiredIdentityTypesForRole();
+  const submittedDocs=new Set(currentIdentityDocuments.map(d=>d.document_type));
+  const missingDocs=requiredDocs.filter(type=>!submittedDocs.has(type));
+  if(missingDocs.length){setMsg(msg,'Avant de demander cet espace, envoyez : '+missingDocs.map(type=>identityTypes[type]||type).join(' et ')+'.','err');return;}
   let role = raw;
   let establishment_kind = null;
   if(raw.startsWith('commerce:')){
@@ -455,7 +453,7 @@ q('askRole').onclick = async ()=>{
   } catch(e) {
     setMsg(msg, (e && e.message) ? e.message : 'Erreur lors de la demande.', 'err');
   } finally {
-    btn.disabled = false;
+    updateIdentitySubmissionGate();
     btn.textContent = old;
   }
 };
@@ -602,14 +600,39 @@ function updateIdentityOptions(){
       : 'Livreur : selfie et CNIB ou passeport. Le permis de conduire est facultatif, quel que soit le véhicule utilisé.';
   q('identity-document-msg').textContent=note;
 }
+function requiredIdentityTypesForRole(){
+  const kind=selectedProfessionalKind();
+  if(kind==='livreur'||kind==='boutique') return ['selfie','identity_document'];
+  if(kind==='restaurant') return ['selfie'];
+  return [];
+}
+function updateIdentitySubmissionGate(){
+  const btn=q('askRole');
+  const role=q('roleReq')?.value||'';
+  if(!btn) return;
+  const required=requiredIdentityTypesForRole();
+  if(!role||!required.length){btn.disabled=false;return;}
+  const submitted=new Set(currentIdentityDocuments.map(d=>d.document_type));
+  const missing=required.filter(type=>!submitted.has(type));
+  btn.disabled=missing.length>0;
+  const labels=missing.map(type=>identityTypes[type]||type).join(' et ');
+  const note=q('identity-document-msg');
+  if(missing.length&&note){
+    note.textContent='Avant de demander cet espace, envoyez : '+labels+'. Votre demande ne sera créée qu’après le dépôt des justificatifs.';
+  } else if(note){
+    note.textContent='Tous les justificatifs requis sont déposés. Vous pouvez envoyer votre demande ; l’administration doit encore examiner les documents et approuver le rôle.';
+  }
+}
 async function loadIdentityDocuments(userId){
   const box=q('identity-document-list');
   const {data,error}=await supabase.from('identity_verification_documents')
     .select('id,document_type,status,review_reason,created_at')
     .eq('user_id',userId).order('created_at',{ascending:false}).limit(30);
-  if(error){box.textContent='Chargement impossible : '+error.message;return;}
-  if(!data?.length){box.textContent='Aucun justificatif envoyé.';return;}
+  if(error){box.textContent='Chargement impossible : '+error.message;currentIdentityDocuments=[];updateIdentitySubmissionGate();return;}
+  currentIdentityDocuments=data||[];
+  if(!data?.length){box.textContent='Aucun justificatif envoyé.';updateIdentitySubmissionGate();return;}
   box.innerHTML=data.map(d=>'<div style="padding:8px 0;border-bottom:1px solid #e5e7eb"><strong>'+esc(identityTypes[d.document_type]||d.document_type)+'</strong> — '+esc(d.status)+' · '+esc(new Date(d.created_at).toLocaleString('fr-FR'))+(d.review_reason?' · '+esc(d.review_reason):'')+'</div>').join('');
+  updateIdentitySubmissionGate();
 }
 async function uploadIdentityDocument(){
   const button=q('identity-document-upload');
@@ -644,7 +667,7 @@ function updateVehicleClassVisibility(){
   q('driver-vehicle-class-wrap').style.display=isDriver?'block':'none';
   q('driver-vehicle-class').required=isDriver;
 }
-q('roleReq')?.addEventListener('change',()=>{updateIdentityOptions();updateVehicleClassVisibility();});
+q('roleReq')?.addEventListener('change',()=>{updateIdentityOptions();updateVehicleClassVisibility();updateIdentitySubmissionGate();});
 q('identity-document-upload')?.addEventListener('click',uploadIdentityDocument);
 updateIdentityOptions();
 updateVehicleClassVisibility();

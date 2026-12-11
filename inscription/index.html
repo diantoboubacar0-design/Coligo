@@ -22,7 +22,7 @@
         <option value="commerce:restaurant">Restaurant (validation admin requise)</option>
         <option value="entreprise">Entreprise (validation admin requise)</option>
       </select></div></label>
-      <p class="muted" style="margin-top:10px;font-size:12px">Après inscription, vérifiez votre e-mail puis ouvrez « Mon compte » pour transmettre vos justificatifs professionnels. Pour une Boutique : selfie du responsable et CNIB ou passeport (RCCM non obligatoire). La demande reste en attente d’approbation administrateur.</p>
+      <p class="muted" style="margin-top:10px;font-size:12px">Après inscription, confirmez votre e-mail. Après confirmation de l’e-mail et connexion, ouvrez « Mon compte » pour transmettre les justificatifs requis avant l’envoi de votre demande professionnelle. Pour une Boutique : selfie du responsable et CNIB ou passeport (RCCM non obligatoire). La demande reste soumise à l’approbation administrative.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
         <button class="btn btn-primary btn-sm" id="signup-btn" type="submit">Créer mon compte</button>
         <a class="btn btn-outline btn-sm" href="../connexion/">J’ai déjà un compte</a>
@@ -67,7 +67,7 @@ form.addEventListener('submit', async (e)=>{
       if(reqErr){ /* non bloquant: la demande sera retentée après vérification */ }
     }
   }
-  setMsg(msg,'Compte créé. Vérifiez votre e-mail pour activer la connexion. Les rôles professionnels restent soumis à validation admin.','ok');
+  setMsg(msg,'Compte créé. Vérifiez votre e-mail, connectez-vous puis ouvrez « Mon compte » pour déposer les justificatifs requis avant d’envoyer la demande professionnelle. L’espace restera bloqué jusqu’à l’approbation administrative.','ok');
   form.reset(); btn.disabled=false;
 });
 </script></body></html>
