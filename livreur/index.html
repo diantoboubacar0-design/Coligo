@@ -292,7 +292,7 @@ async function loadDriverNotifications(){
   if(error){box.textContent='Notifications indisponibles : '+error.message;return;}
   if(!data?.length){box.textContent='Aucune notification.';return;}
   box.innerHTML=data.map(n=>{
-    const href=typeof n.deep_link==='string' && /^\/(client|livreur)\/$/.test(n.deep_link)?n.deep_link:'/livreur/';
+    const href=n.deep_link==='/livreur/'?'./':(n.deep_link==='/client/'?'../client/':'./');
     return `<div style="border-bottom:1px solid #e5e7eb;padding:10px 0"><div style="display:flex;gap:8px;align-items:center"><strong>${esc(n.title)}</strong>${n.read_at?'':'<span class="pill warn">Nouveau</span>'}</div><p class="muted" style="margin:4px 0;font-size:13px">${esc(n.body)}</p><div class="cell-sub">${fmtDate(n.created_at)} · <a href="${href}">Ouvrir</a></div></div>`;
   }).join('');
 }
