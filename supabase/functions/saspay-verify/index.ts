@@ -63,14 +63,19 @@ Deno.serve(async (req) => {
   const caller = userData?.user;
   if (userErr || !caller) return json({ success: false, error: "Session invalide." }, 401);
 
-  const { data: adminRole } = await supabase
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+  // getUser() above validates the session; use the verified JWT AAL claim for cross-account admin access.
+  const aal = claimsError ? "aal1" : String(claimsData?.claims?.aal || "aal1");
+  const { data: adminRole, error: adminRoleErr } = await supabase
     .from("user_roles")
     .select("role,status")
     .eq("user_id", caller.id)
     .eq("role", "admin")
     .eq("status", "approved")
     .maybeSingle();
-  const isAdmin = !!adminRole;
+  if (adminRoleErr) return json({ success: false, error: "Vérification des autorisations impossible." }, 500);
+  // Users may verify their own payments at AAL1; cross-account admin access requires AAL2.
+  const isAdmin = !!adminRole && aal === "aal2";
 
   const url = new URL(req.url);
   let reference = url.searchParams.get("reference") || "";
