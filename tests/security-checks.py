@@ -45,7 +45,7 @@ if not re.search(r"insert\s+into\s+storage\.buckets[\s\S]*?'delivery-proofs'[\s\
     errors.append('delivery proof storage bucket must be private')
 if not re.search(r'delivery_verify_recipient_proof[\s\S]*?v_mission\.driver_user_id\s*<>\s*v_uid', all_sql, re.I):
     errors.append('proof verification must be restricted to assigned driver')
-if not re.search(r'delivery_verify_recipient_proof[\s\S]*?v_mission\.status\s*<>\s*''in_transit''', all_sql, re.I):
+if not re.search(r"delivery_verify_recipient_proof[\s\S]*?v_mission\.status\s*<>\s*'in_transit'', all_sql, re.I):
     errors.append('proof verification must require in_transit status')
 if not re.search(r'delivery_verify_recipient_proof[\s\S]*?v_mission\.photo_required', all_sql, re.I):
     errors.append('proof verification must enforce conditional photo requirement')
