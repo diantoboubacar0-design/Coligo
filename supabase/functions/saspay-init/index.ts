@@ -85,6 +85,9 @@ Deno.serve(async (req) => {
   if (callerProfileErr) return json({ success: false, error: "Vérification du compte impossible." }, 500);
   if (!callerProfile || callerProfile.suspended_at) return json({ success: false, error: "Ce compte est suspendu ou indisponible." }, 403);
 
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+  // getUser() above validates the session; use the verified JWT AAL claim for admin-only paths.
+  const aal = claimsError ? "aal1" : String(claimsData?.claims?.aal || "aal1");
   const { data: adminRole, error: adminRoleErr } = await supabase
     .from("user_roles")
     .select("role,status")
@@ -93,7 +96,8 @@ Deno.serve(async (req) => {
     .eq("status", "approved")
     .maybeSingle();
   if (adminRoleErr) return json({ success: false, error: "Vérification des autorisations impossible." }, 500);
-  const isAdmin = !!adminRole;
+  // AAL1 users may pay their own orders; only AAL2 admins may use admin-only/manual payment paths.
+  const isAdmin = !!adminRole && aal === "aal2";
 
   let body: any;
   try { body = await req.json(); } catch { return json({ success: false, error: "JSON invalide." }, 400); }
