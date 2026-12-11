@@ -578,12 +578,13 @@ function selectedProfessionalKind(){
   if(v==='livreur') return 'livreur';
   if(v==='commerce:boutique') return 'boutique';
   if(v==='commerce:restaurant') return 'restaurant';
+  if(v==='entreprise') return 'enterprise';
   return 'entreprise';
 }
 function updateIdentityOptions(){
   const kind=selectedProfessionalKind();
   const section=q('identity-verification');
-  section.style.display='block';
+  section.style.display=kind==='entreprise'?'none':'block';
   const select=q('identity-document-type');
   const allowed=kind==='livreur'
     ? ['selfie','identity_document','driving_license']
