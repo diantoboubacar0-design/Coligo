@@ -10,6 +10,7 @@ checks=[
   [sys.executable, 'tests/html-script-checks.py'],
   ['node', 'tests/payment-authz-checks.mjs'],
   ['node', 'supabase/functions/_shared/saspay_test.ts'],
+  ['node', 'supabase/functions/_shared/finance_test.ts'],
 ]
 failed=0
 for cmd in checks:
