@@ -75,6 +75,17 @@
   </div>
 </section>
 <section class="panel-grid" style="margin-top:22px">
+  <div class="panel" id="suivi-livraison">
+    <div class="panel-h"><div><h2>Suivi de livraison & code destinataire</h2><p>Le code est communiqué au livreur au moment de la remise du colis. Ne le partagez pas avant la livraison.</p></div><button class="btn btn-outline btn-sm" id="delivery-refresh" type="button">Rafraîchir</button></div>
+    <p id="delivery-client-msg" class="muted" role="status"></p>
+    <div id="client-missions-box" class="muted">Chargement des missions...</div>
+  </div>
+  <div class="panel" id="notifications-client">
+    <div class="panel-h"><div><h2>Notifications</h2><p>Informations liées à vos commandes et livraisons.</p></div><button class="btn btn-outline btn-sm" id="notifications-refresh" type="button">Rafraîchir</button></div>
+    <div id="client-notifications-box" class="muted">Chargement...</div>
+  </div>
+</section>
+<section class="panel-grid" style="margin-top:22px">
   <div class="panel" id="historique"><div class="panel-h"><div><h2>Mes commandes (réelles)</h2><p>Statuts réels. “Payée” = vérification serveur SasPay confirmée.</p></div><button class="btn btn-outline btn-sm" id="orders-refresh" type="button">Rafraîchir</button></div><div id="orders-box" class="muted">Chargement...</div></div>
   <div class="panel" id="securite">
     <div class="panel-h"><div><h2>Sécurité</h2><p>Identité et accès selon statut réel.</p></div><a class="btn btn-outline btn-sm" href="../compte/">Ouvrir Mon compte</a></div>
@@ -464,9 +475,67 @@ async function loadOrders(){
   box.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>payOrder(b.getAttribute('data-pay')));
 }
 
+async function loadClientMissions(){
+  const box=q('client-missions-box');
+  const { data:{user} } = await supabase.auth.getUser();
+  if(!user){ box.textContent='Session expirée.'; return; }
+  const { data, error } = await supabase.from('delivery_missions')
+    .select('id,order_id,status,driver_type,photo_required,created_at,updated_at,completed_at')
+    .eq('client_user_id',user.id)
+    .order('created_at',{ascending:false}).limit(20);
+  if(error){ box.textContent='Suivi indisponible : '+error.message; return; }
+  if(!data?.length){ box.textContent='Aucune mission confirmée pour le moment.'; return; }
+  box.innerHTML=data.map(m=>{
+    const canCode=['picked_up','in_transit'].includes(m.status);
+    return `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <strong>Mission #${esc(m.id.slice(0,8))}</strong>
+        <span class="pill ${m.status==='completed'?'ok':(m.status==='cancelled'?'bad':'warn')}">${esc(m.status)}</span>
+        ${m.photo_required?'<span class="pill neutral">Photo requise</span>':''}
+      </div>
+      <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)}</p>
+      ${canCode?`<button class="btn btn-primary btn-sm" data-issue-code="${m.id}">Afficher / renouveler le code destinataire</button><div id="recipient-code-${m.id}" style="margin-top:8px"></div>`:''}
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-issue-code]').forEach(b=>b.onclick=()=>issueRecipientCode(b.getAttribute('data-issue-code')));
+}
+async function issueRecipientCode(missionId){
+  const target=q('recipient-code-'+missionId);
+  const btn=document.querySelector('[data-issue-code="'+missionId+'"]');
+  if(btn){btn.disabled=true;btn.textContent='Génération...';}
+  setMsg(q('delivery-client-msg'),'Génération du code destinataire...', 'info');
+  try{
+    const {data,error}=await supabase.rpc('delivery_issue_recipient_code',{p_mission_id:missionId});
+    if(error) throw error;
+    target.innerHTML='<div class="pill ok" style="font-size:18px;letter-spacing:3px;padding:8px 12px">'+esc(data.recipient_code)+'</div><p class="muted" style="font-size:12px">Valable jusqu’au '+fmtDate(data.expires_at)+'. Donnez ce code uniquement au livreur à la remise.</p>';
+    setMsg(q('delivery-client-msg'),'Code généré. Présentez-le au livreur lors de la remise.', 'ok');
+  }catch(e){setMsg(q('delivery-client-msg'),e.message||String(e),'err');}
+  finally{if(btn){btn.disabled=false;btn.textContent='Afficher / renouveler le code destinataire';}}
+}
+async function loadClientNotifications(){
+  const box=q('client-notifications-box');
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user){box.textContent='Session expirée.';return;}
+  const {data,error}=await supabase.from('user_notifications')
+    .select('id,title,body,deep_link,read_at,created_at')
+    .eq('user_id',user.id).order('created_at',{ascending:false}).limit(20);
+  if(error){box.textContent='Notifications indisponibles : '+error.message;return;}
+  if(!data?.length){box.textContent='Aucune notification.';return;}
+  box.innerHTML=data.map(n=>{
+    const href=typeof n.deep_link==='string' && /^\/(client|livreur)\/$/.test(n.deep_link)?n.deep_link:'/client/';
+    return `<div style="border-bottom:1px solid #e5e7eb;padding:10px 0">
+      <div style="display:flex;gap:8px;align-items:center"><strong>${esc(n.title)}</strong>${n.read_at?'':'<span class="pill warn">Nouveau</span>'}</div>
+      <p class="muted" style="margin:4px 0;font-size:13px">${esc(n.body)}</p>
+      <div class="cell-sub">${fmtDate(n.created_at)} · <a href="${href}">Ouvrir</a></div>
+    </div>`;
+  }).join('');
+}
+
 q('shop-select').addEventListener('change', async (e)=>{ await loadProducts(e.target.value); await loadCart(e.target.value); });
 q('cart-refresh').onclick = ()=> currentShop && loadCart(currentShop);
 q('orders-refresh').onclick = ()=> loadOrders();
+q('delivery-refresh').onclick = ()=> { loadClientMissions(); loadClientNotifications(); };
+q('notifications-refresh').onclick = ()=> loadClientNotifications();
 q('nego-order-select').addEventListener('change', (e)=> loadNegotiationForOrder(e.target.value));
 q('nego-refresh').onclick = ()=> { const id=q('nego-order-select').value; if(id) loadNegotiationForOrder(id); };
 q('nego-propose').onclick = ()=> proposeOrCounterOffer();
@@ -475,6 +544,8 @@ q('nego-cancel').onclick = ()=> refuseNegotiation();
 
 await loadShops();
 await loadOrders();
+await loadClientMissions();
+await loadClientNotifications();
 const firstNego = (lastOrders||[]).find(o=>['pending_payment','payment_failed'].includes(o.status));
 if(firstNego){ q('nego-order-select').value = firstNego.id; await loadNegotiationForOrder(firstNego.id); }
 </script>
