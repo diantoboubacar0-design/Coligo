@@ -369,7 +369,7 @@ function fillNegoOrderSelect(orders){
 
 async function loadNegotiationForOrder(orderId){
   const box=q('nego-box'); const pill=q('nego-status-pill');
-  if(!orderId){ currentNegoRequest=null; if(box) box.textContent='S?lectionnez une commande pour voir la n?gociation.'; if(pill){pill.className='pill warn';pill.textContent='Non verrouill?';} return; }
+  if(!orderId){ currentNegoRequest=null; if(q('nego-photo-required')){q('nego-photo-required').checked=false;q('nego-photo-required').disabled=false;} if(box) box.textContent='S?lectionnez une commande pour voir la n?gociation.'; if(pill){pill.className='pill warn';pill.textContent='Non verrouill?';} return; }
   const { data: req, error } = await supabase.from('delivery_requests').select('*').eq('order_id', orderId).order('created_at',{ascending:false}).limit(1).maybeSingle();
   if(error){ box.innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   currentNegoRequest = req || null;
