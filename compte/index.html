@@ -5,7 +5,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/styles.css">
 </head><body class="admin-body"><div class="admin-main" style="max-width:980px;margin:40px auto;padding:0 16px">
-  <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Mon compte</h1><p id="who" class="muted">Chargement...</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-primary btn-sm" href="#documents">Déposer mes documents</a><a class="btn btn-outline btn-sm" href="../index.html">Accueil</a><button class="btn btn-primary btn-sm" id="logout" type="button">Se déconnecter</button></div></div>
+  <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Mon compte</h1><p id="who" class="muted">Chargement...</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline btn-sm" href="../index.html">Accueil</a><button class="btn btn-primary btn-sm" id="logout" type="button">Se déconnecter</button></div></div>
     <section class="commission-box" style="margin-bottom:16px">
       <h3 style="margin-top:0">Photo de profil</h3>
       <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
@@ -21,7 +21,7 @@
         </div>
       </div>
     </section>
-      <section id="identity-verification" style="margin-top:16px;scroll-margin-top:24px"><div id="documents" style="position:relative;top:-12px"></div><div class="commission-box" style="border:2px solid #ff6b00;margin-bottom:12px"><p class="eyebrow" style="margin:0;color:#ff6b00">ESPACE DOCUMENTS</p><h2 style="margin:6px 0">Déposer mes justificatifs</h2><p class="muted" style="margin:0;font-size:13px">Choisissez le type de document, sélectionnez votre fichier puis appuyez sur « Envoyer le justificatif privé ». Vos documents restent confidentiels.</p></div>
+      <section id="identity-verification" style="margin-top:16px;scroll-margin-top:24px"><div id="documents" style="position:relative;top:-12px"></div><div class="commission-box" style="border:2px solid #ff6b00;margin-bottom:12px"><p class="eyebrow" style="margin:0;color:#ff6b00">SUIVI DES JUSTIFICATIFS</p><h2 style="margin:6px 0">État de mes documents</h2><p class="muted" style="margin:0;font-size:13px">Les nouveaux comptes fournissent leurs justificatifs directement pendant la création du compte. Cet espace permet de consulter leur état et de compléter un dossier déjà créé si nécessaire. Les documents restent confidentiels.</p></div>
         <h3>Vérification d’identité professionnelle</h3>
         <p class="muted" style="font-size:12px">Les justificatifs sont privés et visibles uniquement par vous et les administrateurs autorisés. Ils ne sont jamais utilisés comme photo de profil publique.</p>
         <label class="field"><span>Type de justificatif</span><div class="input-affix"><select id="identity-document-type"><option value="selfie">Selfie (photo de vous)</option><option value="identity_document">CNIB ou passeport</option><option value="driving_license">Permis de conduire (facultatif)</option></select></div></label>
@@ -155,12 +155,41 @@ try {
 
 q('logout').onclick=async()=>{ try{ await withTimeout(supabase.auth.signOut(), 8000); }catch(_){} location.href='../connexion/'; };
 
+async function flushSignupIdentityDocuments(user){
+  if(!('indexedDB' in window)) return;
+  const db=await new Promise((resolve,reject)=>{
+    const req=indexedDB.open('coligo-signup-documents',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('pending',{keyPath:'id'});
+    req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+  });
+  const items=await new Promise((resolve,reject)=>{
+    const tx=db.transaction('pending','readonly'), req=tx.objectStore('pending').getAll();
+    req.onsuccess=()=>resolve(req.result||[]); req.onerror=()=>reject(req.error);
+  });
+  if(!items.length){db.close();return;}
+  for(const item of items){
+    const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'})[item.file?.type];
+    if(!ext||item.file.size<=0||item.file.size>10*1024*1024) throw new Error('Un fichier de justificatif conservé à l’inscription est invalide.');
+    const path=user.id+'/'+item.type+'/'+crypto.randomUUID()+'.'+ext;
+    const up=await supabase.storage.from('identity-verification').upload(path,item.file,{contentType:item.file.type,upsert:false});
+    if(up.error) throw up.error;
+    const ins=await supabase.from('identity_verification_documents').insert({user_id:user.id,document_type:item.type,storage_path:path,mime_type:item.file.type,file_size_bytes:item.file.size});
+    if(ins.error){await supabase.storage.from('identity-verification').remove([path]);throw ins.error;}
+  }
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction('pending','readwrite'); tx.objectStore('pending').clear();
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+  });
+  db.close();
+  setMsg(q('identity-document-msg'),'Les justificatifs choisis pendant votre inscription viennent d’être transmis en privé. Ils restent en attente de vérification administrative.','ok');
+}
 async function refresh(){
   const askBtn = q('askRole');
   try {
     const { data: { user }, error: userErr } = await withTimeout(supabase.auth.getUser());
     if(userErr) throw userErr;
     if(!user){ location.href='../connexion/'; return; }
+    try { await flushSignupIdentityDocuments(user); } catch(pendingError) { setMsg(q('identity-document-msg'),'Transmission automatique des justificatifs à terminer : '+(pendingError.message||String(pendingError))+'. Vos fichiers restent conservés dans ce navigateur.','warn'); }
 
     if(params.get('mfa')==='required'){ setMsg(q('mfa-msg'),'Action admin bloquée: session AAL2 requise. Validez votre code TOTP pour élever cette session.', 'err'); q('mfa-challenge-block').style.display='block'; }
 

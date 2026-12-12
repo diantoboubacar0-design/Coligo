@@ -22,7 +22,15 @@
         <option value="commerce:restaurant">Restaurant (validation admin requise)</option>
         <option value="entreprise">Entreprise (validation admin requise)</option>
       </select></div></label>
-      <p class="muted" style="margin-top:10px;font-size:12px">Après inscription, confirmez votre e-mail. Après confirmation de l’e-mail et connexion, ouvrez « Mon compte » pour transmettre les justificatifs requis avant l’envoi de votre demande professionnelle. Pour une Boutique : selfie du responsable et CNIB ou passeport (RCCM non obligatoire). La demande reste soumise à l’approbation administrative.</p>
+      <section id="signup-identity-documents" class="commission-box" style="margin-top:14px;display:none;border:2px solid #ff6b00">
+        <h3 style="margin-top:0">Vérification d’identité — à fournir pendant l’inscription</h3>
+        <p id="signup-doc-note" class="muted" style="font-size:12px">Les justificatifs sont privés et examinés par l’administration. Formats JPG, PNG, WebP ou PDF — 10 Mo maximum par fichier.</p>
+        <div id="signup-selfie-wrap" class="field" style="margin-top:10px"><label for="signup-selfie"><span>Selfie du responsable / candidat *</span></label><div class="input-affix"><input id="signup-selfie" type="file" accept="image/jpeg,image/png,image/webp"></div></div>
+        <div id="signup-id-wrap" class="field" style="margin-top:10px"><label for="signup-id-document"><span>CNIB ou passeport *</span></label><div class="input-affix"><input id="signup-id-document" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div></div>
+        <div id="signup-license-wrap" class="field" style="margin-top:10px;display:none"><label for="signup-driving-license"><span>Permis de conduire (facultatif)</span></label><div class="input-affix"><input id="signup-driving-license" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div></div>
+        <p class="muted" style="font-size:12px;margin-bottom:0">Boutique : RCCM ou document officiel d’existence non obligatoire. Les documents ne seront pas publiés.</p>
+      </section>
+      <p class="muted" style="margin-top:10px;font-size:12px">Client : aucun document. Livreur : selfie et CNIB ou passeport ; permis facultatif. Boutique : selfie du responsable et CNIB ou passeport, sans RCCM obligatoire. Restaurant : selfie obligatoire. Toute demande professionnelle reste soumise à l’approbation administrative. Après inscription, confirmez votre e-mail ; si Supabase exige cette confirmation avant l’envoi sécurisé, les fichiers seront conservés temporairement dans ce navigateur puis transmis après votre première connexion.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
         <button class="btn btn-primary btn-sm" id="signup-btn" type="submit">Créer mon compte</button>
         <a class="btn btn-outline btn-sm" href="../connexion/">J’ai déjà un compte</a>
@@ -37,8 +45,54 @@ import { supabase, q, setMsg } from '../assets/supabase-client.js';
 const form=q('signup-form'), msg=q('msg'), btn=q('signup-btn');
 const nameLabel=q('signup-name-label');
 function updateNameLabel(){nameLabel.textContent=q('role').value==='entreprise'?"Nom de l'entreprise":"Nom complet";}
-q('role').addEventListener('change',updateNameLabel);
-updateNameLabel();
+function updateSignupDocuments(){
+  const role=q('role').value, box=q('signup-identity-documents');
+  const selfie=q('signup-selfie-wrap'), identity=q('signup-id-wrap'), license=q('signup-license-wrap');
+  const known=['livreur','commerce:boutique','commerce:restaurant'];
+  box.style.display=known.includes(role)?'block':'none';
+  selfie.style.display=known.includes(role)?'block':'none';
+  identity.style.display=(role==='livreur'||role==='commerce:boutique')?'block':'none';
+  license.style.display=role==='livreur'?'block':'none';
+  q('signup-selfie').required=known.includes(role);
+  q('signup-id-document').required=(role==='livreur'||role==='commerce:boutique');
+  q('signup-doc-note').textContent=role==='commerce:restaurant'
+    ? 'Restaurant : selfie obligatoire. Les autres exigences documentaires existantes restent inchangées.'
+    : role==='commerce:boutique'
+      ? 'Boutique : selfie du responsable et CNIB ou passeport obligatoires. Aucun RCCM ni document officiel d’existence n’est obligatoire.'
+      : 'Livreur : selfie et CNIB ou passeport obligatoires. Le permis est facultatif, même avec un véhicule motorisé.';
+}
+q('role').addEventListener('change',()=>{updateNameLabel();updateSignupDocuments();});
+updateNameLabel(); updateSignupDocuments();
+function openPendingDb(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open('coligo-signup-documents',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('pending',{keyPath:'id'});
+    req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+  });
+}
+async function savePendingDocuments(items){
+  const db=await openPendingDb();
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction('pending','readwrite'), store=tx.objectStore('pending');
+    items.forEach(item=>store.put(item)); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error);
+  });
+  db.close();
+}
+// La demande de rôle est créée seulement après confirmation de l'e-mail et dépôt des justificatifs.
+async function submitSignupRoleRequest(role, establishment_kind, vehicleMotorized=null){
+  return supabase.rpc('request_role',{p_role:role,p_establishment_kind:establishment_kind,p_vehicle_motorized:vehicleMotorized});
+}
+async function uploadSignupDocuments(user, items){
+  for(const item of items){
+    const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'})[item.file.type];
+    if(!ext||item.file.size<=0||item.file.size>10*1024*1024) throw new Error('Un fichier est invalide ou dépasse 10 Mo.');
+    const path=user.id+'/'+item.type+'/'+crypto.randomUUID()+'.'+ext;
+    const up=await supabase.storage.from('identity-verification').upload(path,item.file,{contentType:item.file.type,upsert:false});
+    if(up.error) throw up.error;
+    const ins=await supabase.from('identity_verification_documents').insert({user_id:user.id,document_type:item.type,storage_path:path,mime_type:item.file.type,file_size_bytes:item.file.size});
+    if(ins.error){await supabase.storage.from('identity-verification').remove([path]);throw ins.error;}
+  }
+}
 function parseRoleSelection(raw){
   const v = String(raw||'');
   if(v.startsWith('commerce:')){
@@ -52,20 +106,45 @@ form.addEventListener('submit', async (e)=>{
   e.preventDefault(); btn.disabled=true; setMsg(msg,'Création du compte...','info');
   const email=q('email').value.trim(); const password=q('password').value;
   const full_name=q('full_name').value.trim(); const phone=q('phone').value.trim();
-  const sel = parseRoleSelection(q('role').value);
+  const rawRole=q('role').value;
+  const sel = parseRoleSelection(rawRole);
   const role = sel.role;
   const establishment_kind = sel.establishment_kind;
+  const items=[];
+  if(rawRole==='livreur'||rawRole==='commerce:boutique'||rawRole==='commerce:restaurant'){
+    const selfie=q('signup-selfie').files?.[0];
+    if(!selfie){setMsg(msg,'Ajoutez votre selfie pour continuer.','err');btn.disabled=false;return;}
+    items.push({id:'selfie',type:'selfie',file:selfie});
+    if(rawRole==='livreur'||rawRole==='commerce:boutique'){
+      const idFile=q('signup-id-document').files?.[0];
+      if(!idFile){setMsg(msg,'Ajoutez votre CNIB ou passeport pour continuer.','err');btn.disabled=false;return;}
+      items.push({id:'identity_document',type:'identity_document',file:idFile});
+    }
+    if(rawRole==='livreur'&&q('signup-driving-license').files?.[0]) items.push({id:'driving_license',type:'driving_license',file:q('signup-driving-license').files[0]});
+  }
+  for(const item of items){
+    if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(item.file.type)||item.file.size<=0||item.file.size>10*1024*1024){
+      setMsg(msg,'Format non accepté ou fichier supérieur à 10 Mo.','err');btn.disabled=false;return;
+    }
+  }
   const redirectTo = new URL('../connexion/?verified=1', location.href).toString();
   const { data, error } = await supabase.auth.signUp({ email, password, options:{ emailRedirectTo: redirectTo, data:{ full_name, phone_contact: phone || null, requested_role: role, requested_establishment_kind: establishment_kind } } });
   if(error){ setMsg(msg,error.message||'Inscription impossible.','err'); btn.disabled=false; return; }
   const user = data?.user;
   if(user){
     await supabase.from('profiles').update({ display_name: full_name }).eq('id', user.id);
-    // La RPC request_role (p_role: role) est volontairement appelée plus tard dans Mon compte,
-    // après dépôt des justificatifs : aucun rôle professionnel n'est demandé pendant l'inscription.
-    // dans Mon compte avant l'envoi explicite de la demande.
+    if(items.length){
+      if(data.session){
+        try{ await uploadSignupDocuments(user,items); }
+        catch(uploadError){ await savePendingDocuments(items); setMsg(msg,'Compte créé, mais un justificatif n’a pas pu être transmis. Il est conservé dans ce navigateur et sera envoyé après votre première connexion : '+(uploadError.message||''),'warn'); btn.disabled=false; return; }
+      }else{
+        await savePendingDocuments(items);
+      }
+    }
   }
-  setMsg(msg,'Compte créé. Vérifiez votre e-mail, connectez-vous puis ouvrez « Mon compte » pour déposer les justificatifs requis avant d’envoyer la demande professionnelle. L’espace restera bloqué jusqu’à l’approbation administrative.','ok');
-  form.reset(); btn.disabled=false;
+  setMsg(msg,items.length
+    ? (data.session?'Compte créé et justificatifs transmis en privé. La demande professionnelle reste soumise à validation administrative.':'Compte créé. Confirmez votre e-mail puis connectez-vous sur cet appareil : les justificatifs choisis seront transmis automatiquement après connexion.')
+    : 'Compte créé. Vérifiez votre e-mail pour activer votre compte.', 'ok');
+  form.reset(); updateNameLabel(); updateSignupDocuments(); btn.disabled=false;
 });
 </script></body></html>
