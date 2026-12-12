@@ -79,6 +79,7 @@ require("admin_review_identity_document" in admin, "Admin UI must use the protec
 require("reason.length < 3" in admin, "Admin review must require a reason")
 require("identity-account" in admin and "identity-document-grid" in admin, "Admin identity documents must be grouped by applicant")
 require("Approuver cette photo" in admin and "Refuser cette photo" in admin, "Each document must have separate approve/reject actions")
+require("backType" in admin and "Pièce — verso (même document)" in admin, "Admin precheck must pair recto and verso from the same identity document")
 require("Échec : " in admin, "Admin review errors must be visible next to the document")
 
 if errors:
