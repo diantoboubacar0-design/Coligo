@@ -29,7 +29,7 @@ require("['selfie','identity_document','driving_license']" in account, "Professi
 require("une pièce au choix (CNIB, passeport ou permis)" in account, "Account UI must allow CNIB, passport or driving licence as the identity proof")
 require("kind==='boutique'" in account and "kind==='restaurant'" in account, "Boutique and Restaurant UI must be distinguished")
 require("return ['livreur','boutique','restaurant'].includes(selectedProfessionalKind())" in account, "Courier, Boutique and Restaurant must all require identity verification")
-require("Aucun RCCM ni document d’existence n’est obligatoire." in account, "Boutique UI must explicitly say RCCM is not mandatory")
+require("Aucun RCCM n’est obligatoire." in account, "Boutique UI must explicitly say RCCM is not mandatory")
 require("vehicleMotorized" in account or "driver-vehicle-class" in account, "Driver UI must collect motorized/non-motorized vehicle status")
 require("file.size>10*1024*1024" in account, "Browser upload must enforce 10 MiB file limit")
 require("identity-verification').upload" in account, "Documents must upload to the private identity bucket")
