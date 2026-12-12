@@ -16,6 +16,7 @@ admin_page = read('admin/index.html')
 private_storage = read('supabase/migrations/20261212100000_private_identity_verification.sql')
 request_gate = read('supabase/migrations/20261212110000_gate_professional_role_approval_on_identity.sql')
 latest_gate = read('supabase/migrations/20261212113000_harden_latest_identity_submission_gate.sql')
+front_back_gate = read('supabase/migrations/20261212150000_require_identity_document_front_back.sql')
 
 # Account-only clients must not see the professional KYC upload section.
 require("function selectedProfessionalKind()" in account, "Account UI: professional-kind selector helper missing")
@@ -59,7 +60,12 @@ require("business_registration" not in latest_gate, "RCCM/business existence doc
 require("private.audit(" in latest_gate, "Role approval decisions must be audit logged")
 
 # Admin precheck summarizes the latest required documents for couriers and boutiques.
-require("types:['identity_document','driving_license']" in admin, "Admin precheck must accept either CNIB/passport or driving licence")
+require("types:['identity_document_front','driving_license_front']" in admin, "Admin precheck must accept either identity recto")
+require("types:['identity_document_back','driving_license_back']" in admin, "Admin precheck must accept either identity verso")
+require("signup-id-front" in read('inscription/index.html') and "signup-id-back" in read('inscription/index.html'), "Signup must show recto and verso fields")
+require("identity-document-front" in account and "identity-document-back" in account, "Account page must show recto and verso fields")
+require("identity_document_front" in front_back_gate and "identity_document_back" in front_back_gate, "Server migration must support both sides")
+require("v_latest_front.status<>'approved' or v_latest_back.status<>'approved'" in front_back_gate, "Both sides must be approved before professional approval")
 require("restaurant" in admin and "requested_establishment_kind" in admin, "Admin precheck must include Restaurants")
 require("identity-precheck-body" in admin_page, "Admin page must display the automated identity precheck")
 require("mime_type" in admin and "file_size_bytes" in admin, "Precheck must validate file MIME and size metadata")
