@@ -38,7 +38,7 @@ async function loadRoleRequests(){
   const box = q('role-requests-body'); if(!box) return;
   const { data, error } = await supabase
     .from('user_roles')
-    .select('user_id,role,status,requested_at,decision_reason')
+    .select('user_id,role,status,requested_at')
     .neq('role','admin')
     .order('requested_at',{ascending:false}).limit(100);
   if(error){ box.innerHTML = `<tr><td colspan="5">Erreur: ${esc(error.message)}</td></tr>`; return; }
