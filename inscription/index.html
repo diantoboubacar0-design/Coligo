@@ -28,7 +28,7 @@
         <div id="signup-selfie-wrap" class="field" style="margin-top:10px"><label for="signup-selfie"><span>Selfie du responsable / candidat *</span></label><div class="input-affix"><input id="signup-selfie" type="file" accept="image/jpeg,image/png,image/webp"></div></div>
         <div id="signup-id-wrap" style="margin-top:10px">
           <label class="field"><span>Type de pièce d’identité *</span><div class="input-affix"><select id="signup-id-kind"><option value="identity_document">CNIB ou passeport</option><option value="driving_license">Permis de conduire</option></select></div></label>
-          <label class="field" style="margin-top:10px"><span>Photo ou scan de la pièce *</span><div class="input-affix"><input id="signup-id-document" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div></label>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px"><label class="field"><span>Photo du RECTO *</span><div class="input-affix"><input id="signup-id-front" type="file" accept="image/jpeg,image/png,image/webp" required></div></label><label class="field"><span>Photo du VERSO *</span><div class="input-affix"><input id="signup-id-back" type="file" accept="image/jpeg,image/png,image/webp" required></div></label></div>
         </div>
         <p class="muted" style="font-size:12px;margin-bottom:0">Pour Livreur, Boutique et Restaurant : selfie du responsable/candidat + une pièce au choix (CNIB, passeport ou permis). Boutique : RCCM non obligatoire. Les documents ne seront pas publiés.</p>
       </section>
@@ -55,7 +55,8 @@ function updateSignupDocuments(){
   selfie.style.display=known.includes(role)?'block':'none';
   identity.style.display=known.includes(role)?'block':'none';
   q('signup-selfie').required=known.includes(role);
-  q('signup-id-document').required=known.includes(role);
+  q('signup-id-front').required=known.includes(role);
+  q('signup-id-back').required=known.includes(role);
   q('signup-doc-note').textContent=role==='commerce:boutique'
     ? 'Boutique : selfie du responsable et une pièce au choix (CNIB, passeport ou permis). Aucun RCCM n’est obligatoire.'
     : role==='commerce:restaurant'
@@ -116,10 +117,11 @@ form.addEventListener('submit', async (e)=>{
     const selfie=q('signup-selfie').files?.[0];
     if(!selfie){setMsg(msg,'Ajoutez votre selfie pour continuer.','err');btn.disabled=false;return;}
     items.push({id:'selfie',type:'selfie',file:selfie});
-    const idFile=q('signup-id-document').files?.[0];
-    if(!idFile){setMsg(msg,'Ajoutez une CNIB, un passeport ou un permis de conduire.','err');btn.disabled=false;return;}
+    const front=q('signup-id-front').files?.[0], back=q('signup-id-back').files?.[0];
+    if(!front||!back){setMsg(msg,'Ajoutez les deux photos de votre pièce : recto et verso.','err');btn.disabled=false;return;}
     const identityType=q('signup-id-kind').value;
-    items.push({id:identityType,type:identityType,file:idFile});
+    items.push({id:identityType+'_front',type:identityType+'_front',file:front});
+    items.push({id:identityType+'_back',type:identityType+'_back',file:back});
   }
   for(const item of items){
     if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(item.file.type)||item.file.size<=0||item.file.size>10*1024*1024){
