@@ -60,8 +60,8 @@ require("business_registration" not in latest_gate, "RCCM/business existence doc
 require("private.audit(" in latest_gate, "Role approval decisions must be audit logged")
 
 # Admin precheck summarizes the latest required documents for couriers and boutiques.
-require("types:['identity_document_front','driving_license_front']" in admin, "Admin precheck must accept either identity recto")
-require("types:['identity_document_back','driving_license_back']" in admin, "Admin precheck must accept either identity verso")
+require("types: ['identity_document_front', 'driving_license_front']" in admin, "Admin precheck must accept either identity recto")
+require("types: ['identity_document_back', 'driving_license_back']" in admin, "Admin precheck must accept either identity verso")
 require("signup-id-front" in read('inscription/index.html') and "signup-id-back" in read('inscription/index.html'), "Signup must show recto and verso fields")
 require("identity-document-front" in account and "identity-document-back" in account, "Account page must show recto and verso fields")
 require("identity_document_front" in front_back_gate and "identity_document_back" in front_back_gate, "Server migration must support both sides")
@@ -76,7 +76,10 @@ require("requireAAL2:true" in admin, "Admin KYC review UI must require AAL2")
 require("guard?.approved?.includes('admin') && guard.aal === 'aal2'" in admin, "Admin KYC review UI must verify approved admin and AAL2 session")
 require("createSignedUrl(doc.storage_path,300)" in admin, "Admin document links must expire after five minutes")
 require("admin_review_identity_document" in admin, "Admin UI must use the protected review RPC")
-require("reason.trim().length<3" in admin, "Admin review must require a reason")
+require("reason.length < 3" in admin, "Admin review must require a reason")
+require("identity-account" in admin and "identity-document-grid" in admin, "Admin identity documents must be grouped by applicant")
+require("Approuver cette photo" in admin and "Refuser cette photo" in admin, "Each document must have separate approve/reject actions")
+require("Échec : " in admin, "Admin review errors must be visible next to the document")
 
 if errors:
     print("IDENTITY VERIFICATION AUTOMATED CHECKS: FAIL")
