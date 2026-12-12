@@ -72,7 +72,7 @@ require("mime_type" in admin and "file_size_bytes" in admin, "Precheck must vali
 require("ne certifie pas l’authenticité" in admin_page, "Admin must be warned that automated checks do not prove document authenticity")
 
 # Admin interface is guarded by server-enforced admin RPCs and short-lived signed links.
-require("requireAAL2:true" in admin, "Admin KYC review UI must require AAL2")
+require("requireAAL2: true" in admin, "Admin KYC review UI must require AAL2")
 require("guard?.approved?.includes('admin') && guard.aal === 'aal2'" in admin, "Admin KYC review UI must verify approved admin and AAL2 session")
 require("createSignedUrl(doc.storage_path, 300)" in admin, "Admin document links must expire after five minutes")
 require("admin_review_identity_document" in admin, "Admin UI must use the protected review RPC")
