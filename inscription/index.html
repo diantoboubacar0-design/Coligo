@@ -116,12 +116,10 @@ form.addEventListener('submit', async (e)=>{
     const selfie=q('signup-selfie').files?.[0];
     if(!selfie){setMsg(msg,'Ajoutez votre selfie pour continuer.','err');btn.disabled=false;return;}
     items.push({id:'selfie',type:'selfie',file:selfie});
-    if(rawRole==='livreur'||rawRole==='commerce:boutique'){
-      const idFile=q('signup-id-document').files?.[0];
-      if(!idFile){setMsg(msg,'Ajoutez votre CNIB ou passeport pour continuer.','err');btn.disabled=false;return;}
-      items.push({id:'identity_document',type:'identity_document',file:idFile});
-    }
-    if(rawRole==='livreur'&&q('signup-driving-license').files?.[0]) items.push({id:'driving_license',type:'driving_license',file:q('signup-driving-license').files[0]});
+    const idFile=q('signup-id-document').files?.[0];
+    if(!idFile){setMsg(msg,'Ajoutez une CNIB, un passeport ou un permis de conduire.','err');btn.disabled=false;return;}
+    const identityType=q('signup-id-kind').value;
+    items.push({id:identityType,type:identityType,file:idFile});
   }
   for(const item of items){
     if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(item.file.type)||item.file.size<=0||item.file.size>10*1024*1024){
