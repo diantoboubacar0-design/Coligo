@@ -105,6 +105,7 @@
         <p id="professional-profile-note" class="muted" style="font-size:12px"></p>
       </section>
       <h3>Demander un rôle professionnel</h3>
+      <p id="role-reapply-note" class="muted" style="font-size:12px;display:none" role="status"></p>
       <p class="muted" style="font-size:12px">Requiert un e-mail confirmé (règle serveur). L'approbation est faite par un administrateur habilité. Les administrateurs doivent en plus activer la MFA (TOTP/AAL2).</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
         <label class="field" style="min-width:260px"><span>Rôle</span><div class="input-affix"><select id="roleReq"><option value="">Choisir un rôle professionnel</option><option value="livreur">Livreur</option><option value="commerce:boutique">Boutique</option><option value="commerce:restaurant">Restaurant</option><option value="entreprise">Entreprise</option></select></div></label>
@@ -223,11 +224,33 @@ async function refresh(){
     const metaRole = user.user_metadata && user.user_metadata.requested_role;
     const roleSel = q('roleReq');
     const savedProfessionalRole=(roles||[]).find(r=>['livreur','commerce','entreprise'].includes(r.role)&&['pending','approved'].includes(r.status));
-    if(roleSel && metaKind === 'restaurant') roleSel.value = 'commerce:restaurant';
-    else if(roleSel && metaKind === 'boutique') roleSel.value = 'commerce:boutique';
-    else if(roleSel && metaRole === 'livreur') roleSel.value = 'livreur';
-    else if(roleSel && metaRole === 'entreprise') roleSel.value = 'entreprise';
-    else if(roleSel && savedProfessionalRole?.role) roleSel.value = savedProfessionalRole.role;
+    const rejectedProfessionalRole=(roles||[]).find(r=>['livreur','commerce','entreprise'].includes(r.role)&&r.status==='rejected');
+    const reapplyNote=q('role-reapply-note');
+    if(reapplyNote){
+      if(rejectedProfessionalRole){
+        const rejectedKind=rejectedProfessionalRole.requested_establishment_kind||metaKind;
+        const rejectedLabel=rejectedProfessionalRole.role==='commerce'
+          ? (rejectedKind==='restaurant'?'Restaurant':'Boutique')
+          : ({livreur:'Livreur',entreprise:'Entreprise'}[rejectedProfessionalRole.role]||rejectedProfessionalRole.role);
+        reapplyNote.textContent='Votre précédente demande « '+rejectedLabel+' » a été refusée. Vous pouvez refaire une demande avec cette même adresse e-mail : sélectionnez le rôle, mettez à jour vos justificatifs si nécessaire, puis cliquez sur « Envoyer la demande ». La nouvelle demande sera examinée à nouveau par l’administration.';
+        reapplyNote.style.display='block';
+        if(roleSel && !savedProfessionalRole){
+          roleSel.value=rejectedProfessionalRole.role==='commerce'
+            ? 'commerce:'+(rejectedKind==='restaurant'?'restaurant':'boutique')
+            : rejectedProfessionalRole.role;
+        }
+      } else {
+        reapplyNote.textContent='';
+        reapplyNote.style.display='none';
+      }
+    }
+    if(!rejectedProfessionalRole){
+      if(roleSel && metaKind === 'restaurant') roleSel.value = 'commerce:restaurant';
+      else if(roleSel && metaKind === 'boutique') roleSel.value = 'commerce:boutique';
+      else if(roleSel && metaRole === 'livreur') roleSel.value = 'livreur';
+      else if(roleSel && metaRole === 'entreprise') roleSel.value = 'entreprise';
+      else if(roleSel && savedProfessionalRole?.role) roleSel.value = savedProfessionalRole.role;
+    }
     updateIdentityOptions();
     updateIdentitySubmissionGate();
     if(emailConfirmed && ['livreur','commerce'].includes(metaRole) && !savedProfessionalRole){
