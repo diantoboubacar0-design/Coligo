@@ -11,6 +11,8 @@
         <label class="field"><span id="signup-name-label">Nom complet</span><div class="input-affix"><input id="full_name" required></div></label>
         <label class="field"><span>Téléphone (indicatif international)</span><div class="input-affix"><input id="phone" type="tel" autocomplete="tel" placeholder="+ indicatif pays + numéro" ></div></label>
       </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><label class="field"><span>Pays de résidence *</span><div class="input-affix"><select id="coligo-country" required aria-label="Pays"></select></div></label><label class="field"><span>Ville / localité *</span><div class="input-affix"><input id="coligo-city" required autocomplete="address-level2" placeholder="Votre ville ou localité"></div></label></div>
+      <label class="field" style="margin-top:8px"><span>Langue préférée</span><div class="input-affix"><select id="coligo-language"><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option><option value="es">Español</option><option value="pt">Português</option></select></div></label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
         <label class="field"><span>E-mail</span><div class="input-affix"><input id="email" type="email" autocomplete="email" required></div></label>
         <label class="field"><span>Mot de passe</span><div class="input-affix"><input id="password" type="password" autocomplete="new-password" minlength="8" required></div></label>
