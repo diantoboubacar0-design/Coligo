@@ -38,4 +38,4 @@ jobs:
           # Secret GitHub Actions; ne jamais inscrire la clé dans le dépôt.
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         with:
-          model: google/gemini-2.5-flash
+          model: google/gemini-2.5-flash-lite
