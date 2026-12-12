@@ -33,6 +33,7 @@ for rel in [
  'supabase/migrations/20261208181000_phase2_hardening_orders_stock.sql',
  'supabase/migrations/20261208150000_email_only_verification_admin_aal2.sql',
  'supabase/migrations/20261212150000_require_admin_approval_for_all_accounts.sql',
+ 'supabase/migrations/20261212180000_signup_requested_commerce_role.sql',
  'supabase/migrations/20261208160000_admin_phase1_ops.sql',
  'supabase/migrations/20261208182000_harden_orders_rls.sql',
  'supabase/migrations/20261208184000_delivery_negotiation_and_order_expiry.sql',
