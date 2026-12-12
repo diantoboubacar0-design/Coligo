@@ -25,7 +25,7 @@
         <h3>Vérification d’identité professionnelle</h3>
         <p class="muted" style="font-size:12px">Les justificatifs sont privés et visibles uniquement par vous et les administrateurs autorisés. Ils ne sont jamais utilisés comme photo de profil publique.</p>
         <label class="field"><span>Type de justificatif</span><div class="input-affix"><select id="identity-document-type"><option value="selfie">Selfie du responsable/candidat</option><option value="identity_document">CNIB ou passeport</option><option value="driving_license">Permis de conduire</option></select></div></label>
-        <label class="field" style="margin-top:10px"><span>Fichier (JPG, PNG, WebP ou PDF — 10 Mo maximum)</span><div class="input-affix"><input id="identity-document-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div></label>
+        <div id="identity-selfie-upload"><label class="field" style="margin-top:10px"><span>Photo du selfie</span><div class="input-affix"><input id="identity-document-file" type="file" accept="image/jpeg,image/png,image/webp"></div></label></div><div id="identity-sides-upload" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px"><label class="field"><span>Photo du RECTO *</span><div class="input-affix"><input id="identity-document-front" type="file" accept="image/jpeg,image/png,image/webp"></div></label><label class="field"><span>Photo du VERSO *</span><div class="input-affix"><input id="identity-document-back" type="file" accept="image/jpeg,image/png,image/webp"></div></label></div>
         <button class="btn btn-primary btn-sm" id="identity-document-upload" type="button" style="margin-top:10px">Envoyer le justificatif privé</button>
         <p id="identity-document-msg" class="muted" role="status" style="font-size:12px;margin-top:8px"></p>
         <div id="identity-document-list" class="muted" style="font-size:12px;margin-top:8px">Chargement des justificatifs…</div>
@@ -598,8 +598,10 @@ async function refreshProfessionalProfiles(user, roles){
 
 const identityTypes = {
   selfie: 'Selfie',
-  identity_document: 'CNIB / passeport',
-  driving_license: 'Permis de conduire',
+  identity_document_front: 'CNIB / passeport — recto',
+  identity_document_back: 'CNIB / passeport — verso',
+  driving_license_front: 'Permis de conduire — recto',
+  driving_license_back: 'Permis de conduire — verso',
   business_registration: 'Document officiel d’existence'
 };
 function selectedProfessionalKind(){
@@ -619,8 +621,11 @@ function updateIdentityOptions(){
     ? ['selfie','identity_document','driving_license']
     : [];
   const previous=select.value;
-  select.innerHTML=allowed.map(v=>'<option value="'+v+'">'+identityTypes[v]+'</option>').join('');
+  select.innerHTML=allowed.map(v=>'<option value="'+v+'">'+(v==='selfie'?'Selfie':v==='identity_document'?'CNIB ou passeport':'Permis de conduire')+'</option>').join('');
   if(allowed.includes(previous)) select.value=previous;
+  const isSelfie=select.value==='selfie';
+  q('identity-selfie-upload').style.display=isSelfie?'block':'none';
+  q('identity-sides-upload').style.display=isSelfie?'none':'grid';
   const note=kind==='boutique'
     ? 'Boutique : selfie du responsable + une pièce au choix (CNIB, passeport ou permis). Aucun RCCM n’est obligatoire.'
     : kind==='restaurant'
@@ -642,7 +647,8 @@ function updateIdentitySubmissionGate(){
   const submitted=new Set(currentIdentityDocuments.map(d=>d.document_type));
   const missing=[];
   if(!submitted.has('selfie')) missing.push('Selfie du responsable/candidat');
-  if(!submitted.has('identity_document')&&!submitted.has('driving_license')) missing.push('CNIB, passeport ou permis de conduire');
+  if(!(submitted.has('identity_document_front')||submitted.has('driving_license_front'))) missing.push('photo du recto');
+  if(!(submitted.has('identity_document_back')||submitted.has('driving_license_back'))) missing.push('photo du verso');
   btn.disabled=missing.length>0;
   const note=q('identity-document-msg');
   if(missing.length&&note){
@@ -663,29 +669,26 @@ async function loadIdentityDocuments(userId){
   updateIdentitySubmissionGate();
 }
 async function uploadIdentityDocument(){
-  const button=q('identity-document-upload');
-  const file=q('identity-document-file').files?.[0];
-  if(!file){setMsg(q('identity-document-msg'),'Choisissez un fichier.','err');return;}
-  const allowed=['image/jpeg','image/png','image/webp','application/pdf'];
-  if(!allowed.includes(file.type)||file.size<=0||file.size>10*1024*1024){setMsg(q('identity-document-msg'),'Format non accepté ou fichier supérieur à 10 Mo.','err');return;}
+  const button=q('identity-document-upload'), baseType=q('identity-document-type').value;
+  const files=baseType==='selfie'
+    ? [{type:'selfie',file:q('identity-document-file').files?.[0]}]
+    : [{type:baseType+'_front',file:q('identity-document-front').files?.[0]},{type:baseType+'_back',file:q('identity-document-back').files?.[0]}];
+  if(files.some(x=>!x.file)){setMsg(q('identity-document-msg'),baseType==='selfie'?'Choisissez votre selfie.':'Ajoutez les deux photos : recto et verso.','err');return;}
+  if(files.some(x=>!['image/jpeg','image/png','image/webp'].includes(x.file.type)||x.file.size<=0||x.file.size>10*1024*1024)){setMsg(q('identity-document-msg'),'Format non accepté ou fichier supérieur à 10 Mo.','err');return;}
   button.disabled=true;
   try{
     const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError||!user)throw userError||new Error('Session expirée.');
-    const type=q('identity-document-type').value;
-    const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf' })[file.type];
-    const path=user.id+'/'+type+'/'+crypto.randomUUID()+'.'+ext;
-    const uploaded=await supabase.storage.from('identity-verification').upload(path,file,{contentType:file.type,upsert:false});
-    if(uploaded.error)throw uploaded.error;
-    const {error:insertError}=await supabase.from('identity_verification_documents').insert({
-      user_id:user.id,document_type:type,storage_path:path,mime_type:file.type,file_size_bytes:file.size
-    });
-    if(insertError){
-      await supabase.storage.from('identity-verification').remove([path]);
-      throw insertError;
+    for(const item of files){
+      const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[item.file.type];
+      const path=user.id+'/'+item.type+'/'+crypto.randomUUID()+'.'+ext;
+      const up=await supabase.storage.from('identity-verification').upload(path,item.file,{contentType:item.file.type,upsert:false});
+      if(up.error)throw up.error;
+      const ins=await supabase.from('identity_verification_documents').insert({user_id:user.id,document_type:item.type,storage_path:path,mime_type:item.file.type,file_size_bytes:item.file.size});
+      if(ins.error)throw ins.error;
     }
-    q('identity-document-file').value='';
-    setMsg(q('identity-document-msg'),'Justificatif envoyé en privé. Il reste à examiner par l’administration.','ok');
+    q('identity-document-file').value='';q('identity-document-front').value='';q('identity-document-back').value='';
+    setMsg(q('identity-document-msg'),'Justificatifs envoyés en privé. Recto et verso seront examinés par l’administration.','ok');
     await loadIdentityDocuments(user.id);
   }catch(e){setMsg(q('identity-document-msg'),'Envoi impossible : '+(e.message||String(e)),'err');}
   finally{button.disabled=false;}
