@@ -1,52 +1,188 @@
 import { supabase } from './supabase-client.js';
 import { guardPage } from './guard.js';
 
-const guard = await guardPage({loginPath:'../connexion/',rolesAllowed:['admin'],requireApprovedRole:true,requireAAL2:true});
+const guard = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['admin'], requireApprovedRole: true, requireAAL2: true });
+
 if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
-  const box=document.getElementById('identity-documents-body');
-  const precheck=document.getElementById('identity-precheck-body');
-  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const labels={selfie:'Selfie',identity_document_front:'CNIB / passeport — recto',identity_document_back:'CNIB / passeport — verso',driving_license_front:'Permis de conduire — recto',driving_license_back:'Permis de conduire — verso',identity_document:'Ancienne pièce à remplacer',driving_license:'Ancien permis à remplacer',business_registration:'Document d’existence'};
-  const requiredFor=role=>{
-    if(role.role==='livreur' || (role.role==='commerce' && ['boutique','restaurant'].includes(role.requested_establishment_kind))) return [
-      {type:'selfie',label:'Selfie du responsable/candidat'},
-      {types:['identity_document_front','driving_license_front'],label:'Pièce d’identité — recto'},
-      {types:['identity_document_back','driving_license_back'],label:'Pièce d’identité — verso'}
-    ];
-    return null;
+  const box = document.getElementById('identity-documents-body');
+  const precheck = document.getElementById('identity-precheck-body');
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+
+  const labels = {
+    selfie: 'Selfie du responsable / candidat',
+    identity_document_front: 'CNIB / passeport — RECTO',
+    identity_document_back: 'CNIB / passeport — VERSO',
+    driving_license_front: 'Permis de conduire — RECTO',
+    driving_license_back: 'Permis de conduire — VERSO',
+    identity_document: 'Ancienne pièce (format précédent)',
+    driving_license: 'Ancien permis (format précédent)',
+    business_registration: 'Document d’existence'
   };
-  async function load(){
-    if(!box)return;
-    const [docsResult,rolesResult]=await Promise.all([
-      supabase.from('identity_verification_documents').select('id,user_id,document_type,storage_path,status,review_reason,created_at,mime_type,file_size_bytes').order('created_at',{ascending:false}).limit(200),
-      supabase.from('user_roles').select('user_id,role,status,requested_establishment_kind,requested_vehicle_motorized,requested_at').in('role',['livreur','commerce']).in('status',['pending','approved']).order('requested_at',{ascending:false}).limit(200)
+
+  const roleLabel = role => role.role === 'livreur'
+    ? 'Livreur'
+    : role.requested_establishment_kind === 'restaurant' ? 'Restaurant' : 'Boutique';
+
+  const statusLabel = status => ({
+    pending: 'En attente',
+    approved: 'Approuvé',
+    rejected: 'Refusé'
+  }[status] || status || 'Inconnu');
+
+  const statusClass = status => ({
+    pending: 'pending',
+    approved: 'approved',
+    rejected: 'rejected'
+  }[status] || 'unknown');
+
+  const requiredFor = role => {
+    if (role.role !== 'livreur' && !(role.role === 'commerce' && ['boutique', 'restaurant'].includes(role.requested_establishment_kind))) return null;
+    return [
+      { types: ['selfie'], label: 'Selfie' },
+      { types: ['identity_document_front', 'driving_license_front'], label: 'Pièce — recto' },
+      { types: ['identity_document_back', 'driving_license_back'], label: 'Pièce — verso' }
+    ];
+  };
+
+  async function load() {
+    if (!box) return;
+    box.innerHTML = '<p class="identity-loading">Chargement des dossiers privés…</p>';
+
+    const [docsResult, rolesResult] = await Promise.all([
+      supabase.from('identity_verification_documents')
+        .select('id,user_id,document_type,storage_path,status,review_reason,created_at,mime_type,file_size_bytes')
+        .order('created_at', { ascending: false }).limit(200),
+      supabase.from('user_roles')
+        .select('user_id,role,status,requested_establishment_kind,requested_vehicle_motorized,requested_at')
+        .in('role', ['livreur', 'commerce']).in('status', ['pending', 'approved'])
+        .order('requested_at', { ascending: false }).limit(200)
     ]);
-    if(docsResult.error){box.innerHTML='<tr><td colspan="5">Erreur : '+esc(docsResult.error.message)+'</td></tr>';return;}
-    const data=docsResult.data||[];
-    const roles=rolesResult.error?[]:(rolesResult.data||[]);
-    const ids=[...new Set([...data.map(d=>d.user_id),...roles.map(r=>r.user_id)])];
-    const {data:profiles}=ids.length?await supabase.from('profiles').select('id,display_name').in('id',ids):{data:[]};
-    const names=new Map((profiles||[]).map(p=>[p.id,p.display_name]));
-    const latestByUserType=new Map();
-    for(const d of data){const k=d.user_id+':'+d.document_type;if(!latestByUserType.has(k))latestByUserType.set(k,d);}
-    if(precheck){
-      const applicable=roles.map(role=>({role,required:requiredFor(role)})).filter(x=>x.required);
-      precheck.innerHTML=applicable.length?applicable.map(({role,required})=>{
-        const docs=required.map(req=>{
-          const candidates=(req.types||[req.type]).map(type=>latestByUserType.get(role.user_id+':'+type)).filter(Boolean).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-          return {req,doc:candidates[0]||null};
-        });
-        const ready=docs.every(x=>x.doc?.status==='approved' && x.doc.file_size_bytes>0 && x.doc.file_size_bytes<=10485760 && ['image/jpeg','image/png','image/webp','application/pdf'].includes(x.doc.mime_type));
-        const pending=docs.some(x=>!x.doc||x.doc.status==='pending');
-        const state=ready?'Pièces approuvées — dossier prêt':pending?'Pièces manquantes ou en attente':'Dossier à corriger';
-        return '<tr><td>'+esc(names.get(role.user_id)||role.user_id)+'</td><td>'+esc(role.role==='livreur'?'Livreur':(role.requested_establishment_kind==='restaurant'?'Restaurant':'Boutique'))+'</td><td>'+docs.map(x=>'<div>'+esc(x.req.label)+' : <strong>'+esc(x.doc?.status||'manquant')+'</strong></div>').join('')+'</td><td><strong>'+esc(state)+'</strong><div class="cell-sub">Précontrôle automatique des exigences et fichiers</div></td><td><a href="#identity-documents">Examiner les pièces</a></td></tr>';
-      }).join(''):'<tr><td colspan="5">Aucune demande professionnelle à contrôler.</td></tr>';
+
+    if (docsResult.error) {
+      box.innerHTML = '<div class="identity-error">Chargement impossible : ' + esc(docsResult.error.message) + '</div>';
+      if (precheck) precheck.innerHTML = '<tr><td colspan="5">Précontrôle indisponible.</td></tr>';
+      return;
     }
-    if(!data.length){box.innerHTML='<tr><td colspan="5">Aucun justificatif envoyé.</td></tr>';return;}
-    box.innerHTML=data.map(d=>'<tr><td>'+esc(names.get(d.user_id)||d.user_id)+'<div class="cell-sub">'+esc(d.user_id)+'</div></td><td>'+esc(labels[d.document_type]||d.document_type)+'</td><td>'+esc(d.status)+(d.review_reason?' · '+esc(d.review_reason):'')+'</td><td>'+esc(new Date(d.created_at).toLocaleString('fr-FR'))+'</td><td class="actions"><button class="btn-xs ghost" data-open="'+esc(d.id)+'">Voir</button>'+(d.status==='pending'?'<button class="btn-xs ok" data-review="'+esc(d.id)+'" data-decision="approved">Valider</button><button class="btn-xs ghost" data-review="'+esc(d.id)+'" data-decision="rejected">Refuser</button>':'')+'</td></tr>').join('');
-    box.querySelectorAll('[data-open]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const doc=data.find(d=>d.id===b.dataset.open);const {data:signed,error}=await supabase.storage.from('identity-verification').createSignedUrl(doc.storage_path,300);if(error)throw error;window.open(signed.signedUrl,'_blank','noopener');}catch(e){alert('Ouverture impossible : '+e.message);}finally{b.disabled=false;}});
-    box.querySelectorAll('[data-review]').forEach(b=>b.onclick=async()=>{const decision=b.dataset.decision;const reason=prompt(decision==='approved'?'Motif de validation obligatoire :':'Motif du refus obligatoire :','');if(!reason||reason.trim().length<3)return;b.disabled=true;const {error}=await supabase.rpc('admin_review_identity_document',{p_document_id:b.dataset.review,p_decision:decision,p_reason:reason.trim()});if(error){alert('Décision impossible : '+error.message);b.disabled=false;return;}await load();});
+
+    const docs = docsResult.data || [];
+    const roles = rolesResult.error ? [] : (rolesResult.data || []);
+    const ids = [...new Set([...docs.map(doc => doc.user_id), ...roles.map(role => role.user_id)])];
+    const profilesResult = ids.length
+      ? await supabase.from('profiles').select('id,display_name').in('id', ids)
+      : { data: [], error: null };
+    const names = new Map((profilesResult.data || []).map(profile => [profile.id, profile.display_name]));
+    const latestByUserType = new Map();
+    for (const doc of docs) {
+      const key = doc.user_id + ':' + doc.document_type;
+      if (!latestByUserType.has(key)) latestByUserType.set(key, doc);
+    }
+
+    if (precheck) {
+      const applicable = roles.map(role => ({ role, required: requiredFor(role) })).filter(item => item.required);
+      precheck.innerHTML = applicable.length ? applicable.map(({ role, required }) => {
+        const checks = required.map(item => {
+          const candidates = item.types.map(type => latestByUserType.get(role.user_id + ':' + type))
+            .filter(Boolean).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+          return { label: item.label, doc: candidates[0] || null };
+        });
+        const ready = checks.every(item => item.doc?.status === 'approved');
+        const waiting = checks.some(item => !item.doc || item.doc.status === 'pending');
+        const state = ready ? 'Dossier prêt pour décision du rôle' : waiting ? 'Pièces en attente / manquantes' : 'Dossier à corriger';
+        return '<tr><td>' + esc(names.get(role.user_id) || role.user_id) + '<div class="cell-sub">' + esc(role.user_id) + '</div></td>' +
+          '<td>' + esc(roleLabel(role)) + '</td>' +
+          '<td>' + checks.map(item => '<div>' + esc(item.label) + ' : <strong>' + esc(statusLabel(item.doc?.status || 'missing')) + '</strong></div>').join('') + '</td>' +
+          '<td><strong>' + esc(state) + '</strong></td><td><a href="#identity-documents">Examiner le dossier</a></td></tr>';
+      }).join('') : '<tr><td colspan="5">Aucune demande professionnelle à contrôler.</td></tr>';
+    }
+
+    if (!docs.length) {
+      box.innerHTML = '<div class="identity-empty">Aucun justificatif envoyé.</div>';
+      return;
+    }
+
+    const grouped = new Map();
+    for (const doc of docs) {
+      if (!grouped.has(doc.user_id)) grouped.set(doc.user_id, []);
+      grouped.get(doc.user_id).push(doc);
+    }
+
+    const signedResults = await Promise.all(docs.map(async doc => {
+      const result = await supabase.storage.from('identity-verification').createSignedUrl(doc.storage_path, 300);
+      return [doc.id, result.error ? null : result.data?.signedUrl || null];
+    }));
+    const signedUrls = new Map(signedResults);
+
+    box.innerHTML = [...grouped.entries()].map(([userId, userDocs]) => {
+      const role = roles.find(item => item.user_id === userId);
+      const latestIds = new Set();
+      for (const doc of userDocs) {
+        const key = userId + ':' + doc.document_type;
+        if (!latestIds.has(key)) latestIds.add(key);
+      }
+      const documentCards = userDocs.map(doc => {
+        const isLatest = latestByUserType.get(userId + ':' + doc.document_type)?.id === doc.id;
+        const url = signedUrls.get(doc.id);
+        const preview = url
+          ? '<a class="identity-open" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Voir le fichier sécurisé</a>'
+          : '<span class="identity-file-unavailable">Aperçu privé indisponible</span>';
+        const actions = doc.status === 'pending'
+          ? '<div class="identity-review"><label for="reason-' + esc(doc.id) + '">Motif de décision (obligatoire)</label>' +
+            '<input id="reason-' + esc(doc.id) + '" class="identity-reason" type="text" maxlength="500" minlength="3" placeholder="Ex. Photo lisible et conforme">' +
+            '<div class="identity-buttons"><button class="btn-xs ok" data-review="' + esc(doc.id) + '" data-decision="approved">Approuver cette photo</button>' +
+            '<button class="btn-xs ghost" data-review="' + esc(doc.id) + '" data-decision="rejected">Refuser cette photo</button></div>' +
+            '<p class="identity-action-message" data-message-for="' + esc(doc.id) + '" role="status"></p></div>'
+          : '<p class="identity-review-result">Examiné le ' + esc(doc.reviewed_at ? new Date(doc.reviewed_at).toLocaleString('fr-FR') : '—') +
+            (doc.review_reason ? ' · Motif : ' + esc(doc.review_reason) : '') + '</p>';
+        return '<article class="identity-document">' +
+          '<div class="identity-document-heading"><strong>' + esc(labels[doc.document_type] || doc.document_type) + '</strong>' +
+          '<span class="identity-status ' + statusClass(doc.status) + '">' + esc(statusLabel(doc.status)) + '</span></div>' +
+          '<div class="identity-document-meta">' + esc(new Date(doc.created_at).toLocaleString('fr-FR')) +
+          ' · ' + esc(doc.mime_type) + ' · ' + esc(Math.max(1, Math.round((doc.file_size_bytes || 0) / 1024))) + ' Ko' +
+          (isLatest ? ' · Dernier dépôt de ce type' : ' · Ancien dépôt') + '</div>' +
+          preview + actions + '</article>';
+      }).join('');
+      return '<section class="identity-account">' +
+        '<header class="identity-account-heading"><div><h3>' + esc(names.get(userId) || 'Compte sans nom renseigné') + '</h3>' +
+        '<p>' + esc(role ? roleLabel(role) + ' · ' : '') + esc(userId) + '</p></div>' +
+        '<span class="identity-count">' + userDocs.length + ' justificatif(s)</span></header>' +
+        '<div class="identity-document-grid">' + documentCards + '</div></section>';
+    }).join('');
+
+    box.querySelectorAll('[data-review]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const id = button.dataset.review;
+        const decision = button.dataset.decision;
+        const input = box.querySelector('#reason-' + CSS.escape(id));
+        const message = box.querySelector('[data-message-for="' + CSS.escape(id) + '"]');
+        const reason = input?.value.trim() || '';
+        if (reason.length < 3) {
+          if (message) message.textContent = 'Saisissez un motif d’au moins 3 caractères.';
+          input?.focus();
+          return;
+        }
+        button.disabled = true;
+        const siblingButtons = box.querySelectorAll('[data-review="' + CSS.escape(id) + '"]');
+        siblingButtons.forEach(item => item.disabled = true);
+        if (message) message.textContent = 'Enregistrement de la décision…';
+        const { error } = await supabase.rpc('admin_review_identity_document', {
+          p_document_id: id,
+          p_decision: decision,
+          p_reason: reason
+        });
+        if (error) {
+          if (message) message.textContent = 'Échec : ' + error.message;
+          siblingButtons.forEach(item => item.disabled = false);
+          return;
+        }
+        await load();
+      });
+    });
   }
-  document.getElementById('identity-refresh')?.addEventListener('click',load);
+
+  document.getElementById('identity-refresh')?.addEventListener('click', () => load().catch(error => {
+    box.innerHTML = '<div class="identity-error">Erreur : ' + esc(error.message) + '</div>';
+  }));
   await load();
 }
