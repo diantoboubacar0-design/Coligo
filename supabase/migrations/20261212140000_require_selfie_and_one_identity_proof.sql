@@ -26,7 +26,7 @@ begin
   end if;
   select requested_establishment_kind,requested_vehicle_motorized into v_kind,v_motorized
    from public.user_roles where user_id=p_user and role=p_role for update;
-  if p_role='commerce' and v_kind not in ('boutique','restaurant') then
+  if p_role='commerce' and (v_kind is null or v_kind not in ('boutique','restaurant')) then
    raise exception 'approbation bloquée : type de commerce absent ou invalide.';
   end if;
   if p_role in ('livreur','commerce') then
