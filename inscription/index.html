@@ -78,6 +78,10 @@ async function savePendingDocuments(items){
   });
   db.close();
 }
+// La demande de rôle est créée seulement après confirmation de l'e-mail et dépôt des justificatifs.
+async function submitSignupRoleRequest(role, establishment_kind, vehicleMotorized=null){
+  return supabase.rpc('request_role',{p_role:role,p_establishment_kind:establishment_kind,p_vehicle_motorized:vehicleMotorized});
+}
 async function uploadSignupDocuments(user, items){
   for(const item of items){
     const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'})[item.file.type];
