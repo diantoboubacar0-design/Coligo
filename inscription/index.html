@@ -136,8 +136,18 @@ form.addEventListener('submit', async (e)=>{
   if(duplicateAccount){
     // The Edge Function only sends an email when this exact account has a rejected
     // professional role. Its response intentionally does not reveal account status.
-    try { await supabase.functions.invoke('notify-rejected-signup', { body:{ email } }); } catch(_) {}
-    setMsg(msg,'Cette adresse e-mail possède déjà un compte. Connectez-vous avec « J’ai déjà un compte ». Si une demande professionnelle précédente a été refusée, consultez votre boîte e-mail pour les instructions de renouvellement.','warn');
+    let noticeData = null, noticeError = null;
+    try {
+      const result = await supabase.functions.invoke('notify-rejected-signup', { body:{ email } });
+      noticeData = result.data;
+      noticeError = result.error;
+    } catch(err) { noticeError = err; }
+    const duplicateMessage = noticeError
+      ? 'Cette adresse e-mail possède déjà un compte. Connectez-vous avec « J’ai déjà un compte » pour renouveler votre demande. L’envoi automatique des instructions est momentanément indisponible.'
+      : noticeData?.sent
+        ? 'Cette adresse e-mail possède déjà un compte. Un message vient d’être envoyé pour expliquer comment renouveler votre demande avec cette même adresse.'
+        : 'Cette adresse e-mail possède déjà un compte. Connectez-vous avec « J’ai déjà un compte ». Si votre demande professionnelle a été refusée, vous pourrez la renouveler depuis votre compte.';
+    setMsg(msg,duplicateMessage,'warn');
     btn.disabled=false; return;
   }
   if(error){ setMsg(msg,error.message||'Inscription impossible.','err'); btn.disabled=false; return; }
