@@ -155,12 +155,41 @@ try {
 
 q('logout').onclick=async()=>{ try{ await withTimeout(supabase.auth.signOut(), 8000); }catch(_){} location.href='../connexion/'; };
 
+async function flushSignupIdentityDocuments(user){
+  if(!('indexedDB' in window)) return;
+  const db=await new Promise((resolve,reject)=>{
+    const req=indexedDB.open('coligo-signup-documents',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('pending',{keyPath:'id'});
+    req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+  });
+  const items=await new Promise((resolve,reject)=>{
+    const tx=db.transaction('pending','readonly'), req=tx.objectStore('pending').getAll();
+    req.onsuccess=()=>resolve(req.result||[]); req.onerror=()=>reject(req.error);
+  });
+  if(!items.length){db.close();return;}
+  for(const item of items){
+    const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'})[item.file?.type];
+    if(!ext||item.file.size<=0||item.file.size>10*1024*1024) throw new Error('Un fichier de justificatif conservé à l’inscription est invalide.');
+    const path=user.id+'/'+item.type+'/'+crypto.randomUUID()+'.'+ext;
+    const up=await supabase.storage.from('identity-verification').upload(path,item.file,{contentType:item.file.type,upsert:false});
+    if(up.error) throw up.error;
+    const ins=await supabase.from('identity_verification_documents').insert({user_id:user.id,document_type:item.type,storage_path:path,mime_type:item.file.type,file_size_bytes:item.file.size});
+    if(ins.error){await supabase.storage.from('identity-verification').remove([path]);throw ins.error;}
+  }
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction('pending','readwrite'); tx.objectStore('pending').clear();
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+  });
+  db.close();
+  setMsg(q('identity-document-msg'),'Les justificatifs choisis pendant votre inscription viennent d’être transmis en privé. Ils restent en attente de vérification administrative.','ok');
+}
 async function refresh(){
   const askBtn = q('askRole');
   try {
     const { data: { user }, error: userErr } = await withTimeout(supabase.auth.getUser());
     if(userErr) throw userErr;
     if(!user){ location.href='../connexion/'; return; }
+    try { await flushSignupIdentityDocuments(user); } catch(pendingError) { setMsg(q('identity-document-msg'),'Transmission automatique des justificatifs à terminer : '+(pendingError.message||String(pendingError))+'. Vos fichiers restent conservés dans ce navigateur.','warn'); }
 
     if(params.get('mfa')==='required'){ setMsg(q('mfa-msg'),'Action admin bloquée: session AAL2 requise. Validez votre code TOTP pour élever cette session.', 'err'); q('mfa-challenge-block').style.display='block'; }
 
