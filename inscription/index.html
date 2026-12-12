@@ -72,11 +72,12 @@ function openPendingDb(){
     req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
   });
 }
-async function savePendingDocuments(items){
+async function savePendingDocuments(items,user){
+  if(!user?.id) throw new Error('Impossible de sécuriser les justificatifs sans identifiant de compte.');
   const db=await openPendingDb();
   await new Promise((resolve,reject)=>{
     const tx=db.transaction('pending','readwrite'), store=tx.objectStore('pending');
-    items.forEach(item=>store.put(item)); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error);
+    items.forEach(item=>store.put({...item,userId:user.id})); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error);
   });
   db.close();
 }
@@ -128,7 +129,7 @@ form.addEventListener('submit', async (e)=>{
       setMsg(msg,'Format non accepté ou fichier supérieur à 10 Mo.','err');btn.disabled=false;return;
     }
   }
-  const redirectTo = new URL('../connexion/?verified=1', location.href).toString();
+  const redirectTo = new URL('../compte/?complete_identity=1', location.href).toString();
   const { data, error } = await supabase.auth.signUp({ email, password, options:{ emailRedirectTo: redirectTo, data:{ full_name, phone_contact: phone || null, requested_role: role, requested_establishment_kind: establishment_kind } } });
   if(error){ setMsg(msg,error.message||'Inscription impossible.','err'); btn.disabled=false; return; }
   const user = data?.user;
@@ -137,9 +138,9 @@ form.addEventListener('submit', async (e)=>{
     if(items.length){
       if(data.session){
         try{ await uploadSignupDocuments(user,items); }
-        catch(uploadError){ await savePendingDocuments(items); setMsg(msg,'Compte créé, mais un justificatif n’a pas pu être transmis. Il est conservé dans ce navigateur et sera envoyé après votre première connexion : '+(uploadError.message||''),'warn'); btn.disabled=false; return; }
+        catch(uploadError){ await savePendingDocuments(items,user); setMsg(msg,'Compte créé, mais le transfert des justificatifs est en attente. Confirmez votre e-mail depuis ce navigateur : vous serez redirigé vers votre compte et les fichiers seront transmis automatiquement à l’administration. '+(uploadError.message||''),'warn'); btn.disabled=false; return; }
       }else{
-        await savePendingDocuments(items);
+        await savePendingDocuments(items,user);
       }
     }
   }
