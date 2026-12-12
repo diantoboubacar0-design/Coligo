@@ -132,9 +132,7 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
           ? '<a class="identity-open" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Voir le fichier sécurisé</a>'
           : '<span class="identity-file-unavailable">Aperçu privé indisponible</span>';
         const actions = doc.status === 'pending'
-          ? '<div class="identity-review"><label for="reason-' + esc(doc.id) + '">Motif de décision (obligatoire)</label>' +
-            '<input id="reason-' + esc(doc.id) + '" class="identity-reason" type="text" maxlength="500" minlength="3" placeholder="Ex. Photo lisible et conforme">' +
-            '<div class="identity-buttons"><button class="btn-xs ok" data-review="' + esc(doc.id) + '" data-decision="approved">Approuver cette photo</button>' +
+          ? '<div class="identity-review"><div class="identity-buttons"><button class="btn-xs ok" data-review="' + esc(doc.id) + '" data-decision="approved">Approuver cette photo</button>' +
             '<button class="btn-xs ghost" data-review="' + esc(doc.id) + '" data-decision="rejected">Refuser cette photo</button></div>' +
             '<p class="identity-action-message" data-message-for="' + esc(doc.id) + '" role="status"></p></div>'
           : '<p class="identity-review-result">Examiné le ' + esc(doc.reviewed_at ? new Date(doc.reviewed_at).toLocaleString('fr-FR') : '—') +
@@ -158,14 +156,10 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
       button.addEventListener('click', async () => {
         const id = button.dataset.review;
         const decision = button.dataset.decision;
-        const input = box.querySelector('#reason-' + CSS.escape(id));
         const message = box.querySelector('[data-message-for="' + CSS.escape(id) + '"]');
-        const reason = input?.value.trim() || '';
-        if (reason.length < 3) {
-          if (message) message.textContent = 'Saisissez un motif d’au moins 3 caractères.';
-          input?.focus();
-          return;
-        }
+        const reason = decision === 'approved'
+          ? 'Justificatif vérifié et approuvé par un administrateur.'
+          : 'Justificatif refusé après examen par un administrateur.';
         button.disabled = true;
         const siblingButtons = box.querySelectorAll('[data-review="' + CSS.escape(id) + '"]');
         siblingButtons.forEach(item => item.disabled = true);
