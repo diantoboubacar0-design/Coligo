@@ -131,6 +131,15 @@ form.addEventListener('submit', async (e)=>{
   }
   const redirectTo = new URL('../compte/?complete_identity=1', location.href).toString();
   const { data, error } = await supabase.auth.signUp({ email, password, options:{ emailRedirectTo: redirectTo, data:{ full_name, phone_contact: phone || null, requested_role: role, requested_establishment_kind: establishment_kind } } });
+  const duplicateAccount = (!error && data?.user && !data?.session && Array.isArray(data.user.identities) && data.user.identities.length === 0)
+    || (error && /already registered|already been registered|user exists/i.test(error.message || ''));
+  if(duplicateAccount){
+    // The Edge Function only sends an email when this exact account has a rejected
+    // professional role. Its response intentionally does not reveal account status.
+    try { await supabase.functions.invoke('notify-rejected-signup', { body:{ email } }); } catch(_) {}
+    setMsg(msg,'Cette adresse e-mail possède déjà un compte. Connectez-vous avec « J’ai déjà un compte ». Si une demande professionnelle précédente a été refusée, consultez votre boîte e-mail pour les instructions de renouvellement.','warn');
+    btn.disabled=false; return;
+  }
   if(error){ setMsg(msg,error.message||'Inscription impossible.','err'); btn.disabled=false; return; }
   const user = data?.user;
   if(user){
