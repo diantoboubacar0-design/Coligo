@@ -74,7 +74,7 @@ require("ne certifie pas l’authenticité" in admin_page, "Admin must be warned
 # Admin interface is guarded by server-enforced admin RPCs and short-lived signed links.
 require("requireAAL2:true" in admin, "Admin KYC review UI must require AAL2")
 require("guard?.approved?.includes('admin') && guard.aal === 'aal2'" in admin, "Admin KYC review UI must verify approved admin and AAL2 session")
-require("createSignedUrl(doc.storage_path,300)" in admin, "Admin document links must expire after five minutes")
+require("createSignedUrl(doc.storage_path, 300)" in admin, "Admin document links must expire after five minutes")
 require("admin_review_identity_document" in admin, "Admin UI must use the protected review RPC")
 require("reason.length < 3" in admin, "Admin review must require a reason")
 require("identity-account" in admin and "identity-document-grid" in admin, "Admin identity documents must be grouped by applicant")
