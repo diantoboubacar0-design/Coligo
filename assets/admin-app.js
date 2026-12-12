@@ -70,9 +70,11 @@ async function loadRoleRequests(){
 }
 
 async function decideRole(userId, role, decision){
-  const reason = prompt(decision==='approved' ? "Motif d'approbation (obligatoire):" : "Motif de refus (obligatoire):", decision==='approved' ? 'Dossier vérifié' : '');
-  if(!reason || reason.trim().length < 3) return;
-  const { error } = await supabase.rpc('admin_decide_role', { p_user: userId, p_role: role, p_decision: decision, p_reason: reason.trim() });
+  const label = decision === 'approved' ? 'approuver' : 'refuser';
+  if(!confirm(`Confirmer la décision : ${label} cette demande de rôle ?`)) return;
+  const { error } = await supabase.rpc('admin_decide_role', {
+    p_user: userId, p_role: role, p_decision: decision, p_reason: null
+  });
   if(error){ alert('Erreur: '+error.message); return; }
   await refreshAll();
 }
