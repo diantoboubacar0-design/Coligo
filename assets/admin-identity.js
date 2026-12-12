@@ -6,11 +6,12 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
   const box=document.getElementById('identity-documents-body');
   const precheck=document.getElementById('identity-precheck-body');
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const labels={selfie:'Selfie',identity_document:'CNIB / passeport',driving_license:'Permis de conduire',business_registration:'Document d’existence'};
+  const labels={selfie:'Selfie',identity_document_front:'CNIB / passeport — recto',identity_document_back:'CNIB / passeport — verso',driving_license_front:'Permis de conduire — recto',driving_license_back:'Permis de conduire — verso',identity_document:'Ancienne pièce à remplacer',driving_license:'Ancien permis à remplacer',business_registration:'Document d’existence'};
   const requiredFor=role=>{
     if(role.role==='livreur' || (role.role==='commerce' && ['boutique','restaurant'].includes(role.requested_establishment_kind))) return [
       {type:'selfie',label:'Selfie du responsable/candidat'},
-      {types:['identity_document','driving_license'],label:'CNIB, passeport ou permis'}
+      {types:['identity_document_front','driving_license_front'],label:'Pièce d’identité — recto'},
+      {types:['identity_document_back','driving_license_back'],label:'Pièce d’identité — verso'}
     ];
     return null;
   };
