@@ -82,11 +82,20 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
     if (precheck) {
       const applicable = roles.map(role => ({ role, required: requiredFor(role) })).filter(item => item.required);
       precheck.innerHTML = applicable.length ? applicable.map(({ role, required }) => {
-        const checks = required.map(item => {
-          const candidates = item.types.map(type => latestByUserType.get(role.user_id + ':' + type))
-            .filter(Boolean).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-          return { label: item.label, doc: candidates[0] || null };
-        });
+        const selfie = latestByUserType.get(role.user_id + ':selfie') || null;
+        const frontCandidates = ['identity_document_front', 'driving_license_front']
+          .map(type => latestByUserType.get(role.user_id + ':' + type))
+          .filter(Boolean).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        const front = frontCandidates[0] || null;
+        const backType = front?.document_type === 'driving_license_front'
+          ? 'driving_license_back'
+          : 'identity_document_back';
+        const back = front ? latestByUserType.get(role.user_id + ':' + backType) || null : null;
+        const checks = [
+          { label: 'Selfie', doc: selfie },
+          { label: 'Pièce — recto', doc: front },
+          { label: 'Pièce — verso (même document)', doc: back }
+        ];
         const ready = checks.every(item => item.doc?.status === 'approved');
         const waiting = checks.some(item => !item.doc || item.doc.status === 'pending');
         const state = ready ? 'Dossier prêt pour décision du rôle' : waiting ? 'Pièces en attente / manquantes' : 'Dossier à corriger';
@@ -116,11 +125,6 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
 
     box.innerHTML = [...grouped.entries()].map(([userId, userDocs]) => {
       const role = roles.find(item => item.user_id === userId);
-      const latestIds = new Set();
-      for (const doc of userDocs) {
-        const key = userId + ':' + doc.document_type;
-        if (!latestIds.has(key)) latestIds.add(key);
-      }
       const documentCards = userDocs.map(doc => {
         const isLatest = latestByUserType.get(userId + ':' + doc.document_type)?.id === doc.id;
         const url = signedUrls.get(doc.id);
