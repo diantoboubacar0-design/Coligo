@@ -9,8 +9,10 @@
     <form id="signup-form" class="commission-box" novalidate>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <label class="field"><span id="signup-name-label">Nom complet</span><div class="input-affix"><input id="full_name" required></div></label>
-        <label class="field"><span>Téléphone</span><div class="input-affix"><input id="phone" placeholder="+226..." ></div></label>
+        <label class="field"><span>Téléphone (indicatif international)</span><div class="input-affix"><input id="phone" type="tel" autocomplete="tel" placeholder="+ indicatif pays + numéro" ></div></label>
       </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><label class="field"><span>Pays de résidence *</span><div class="input-affix"><select id="coligo-country" required aria-label="Pays"></select></div></label><label class="field"><span>Ville / localité *</span><div class="input-affix"><input id="coligo-city" required autocomplete="address-level2" placeholder="Votre ville ou localité"></div></label></div>
+      <label class="field" style="margin-top:8px"><span>Langue préférée</span><div class="input-affix"><select id="coligo-language"><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option><option value="es">Español</option><option value="pt">Português</option></select></div></label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
         <label class="field"><span>E-mail</span><div class="input-affix"><input id="email" type="email" autocomplete="email" required></div></label>
         <label class="field"><span>Mot de passe</span><div class="input-affix"><input id="password" type="password" autocomplete="new-password" minlength="8" required></div></label>
@@ -130,7 +132,7 @@ form.addEventListener('submit', async (e)=>{
     }
   }
   const redirectTo = new URL('../compte/?complete_identity=1', location.href).toString();
-  const { data, error } = await supabase.auth.signUp({ email, password, options:{ emailRedirectTo: redirectTo, data:{ full_name, phone_contact: phone || null, requested_role: role, requested_establishment_kind: establishment_kind } } });
+  const { data, error } = await supabase.auth.signUp({ email, password, options:{ emailRedirectTo: redirectTo, data:{ full_name, phone_contact: phone || null, country_code: q("coligo-country").value, country_name: q("coligo-country").selectedOptions[0]?.textContent || null, city: q("coligo-city").value.trim(), preferred_language: q("coligo-language").value, requested_role: role, requested_establishment_kind: establishment_kind } } });
   const duplicateAccount = (!error && data?.user && !data?.session && Array.isArray(data.user.identities) && data.user.identities.length === 0)
     || (error && /already registered|already been registered|user exists/i.test(error.message || ''));
   if(duplicateAccount){
@@ -158,4 +160,4 @@ form.addEventListener('submit', async (e)=>{
     : 'Compte créé. Vérifiez votre e-mail pour activer votre compte.', 'ok');
   form.reset(); updateNameLabel(); updateSignupDocuments(); btn.disabled=false;
 });
-</script></body></html>
+</script><script src="../assets/global-locality.js" defer></script></body></html>
