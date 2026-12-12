@@ -25,11 +25,11 @@ require("updateIdentityOptions();" in account, "Account UI: identity options are
 require("roleReq')?.addEventListener('change'" in account, "Account UI: role changes must refresh document requirements")
 
 # Exactly the confirmed documents are offered for each role.
-require("? ['selfie','identity_document','driving_license']" in account, "Driver UI may offer an optional licence alongside mandatory identity documents")
-require("Le permis de conduire est facultatif, quel que soit le véhicule utilisé." in account, "Driver UI must state that licence is optional for every vehicle")
-require("? ['selfie','identity_document']" in account, "Boutique UI must request selfie and manager identity only")
-require(": ['selfie'];" in account, "Restaurant UI must request the selfie without adding new document types")
-require("Aucun RCCM ni document d’existence n’est obligatoire." in account, "Boutique UI must explicitly say RCCM is not mandatory")
+require("['selfie','identity_document','driving_license']" in account, "Professional account UI must offer selfie, CNIB/passport and licence choices")
+require("une pièce au choix (CNIB, passeport ou permis)" in account, "Account UI must allow CNIB, passport or driving licence as the identity proof")
+require("kind==='boutique'" in account and "kind==='restaurant'" in account, "Boutique and Restaurant UI must be distinguished")
+require("return ['livreur','boutique','restaurant'].includes(selectedProfessionalKind())" in account, "Courier, Boutique and Restaurant must all require identity verification")
+require("Aucun RCCM n’est obligatoire." in account, "Boutique UI must explicitly say RCCM is not mandatory")
 require("vehicleMotorized" in account or "driver-vehicle-class" in account, "Driver UI must collect motorized/non-motorized vehicle status")
 require("file.size>10*1024*1024" in account, "Browser upload must enforce 10 MiB file limit")
 require("identity-verification').upload" in account, "Documents must upload to the private identity bucket")
@@ -54,13 +54,13 @@ for doc in ["'selfie'", "'identity_document'"]:
     require(doc in latest_gate, f"Role approval gate is missing document type {doc}")
 require("order by d2.created_at desc limit 1" in latest_gate, "Approval must check the latest document submission, not an older approved copy")
 require("v_motorized is true" not in latest_gate and "dernier permis de conduire doit être approuvé" not in latest_gate, "Driving licence must never block courier approval")
-require("v_kind='boutique'" in latest_gate and "v_kind='restaurant'" in latest_gate, "Boutique and Restaurant must have distinct requirements")
+require("requested_establishment_kind" in latest_gate and "v_kind" in read('supabase/migrations/20261212140000_require_selfie_and_one_identity_proof.sql'), "Boutique and Restaurant must keep distinct establishment kinds")
 require("business_registration" not in latest_gate, "RCCM/business existence document must not be required for Boutique approval")
 require("private.audit(" in latest_gate, "Role approval decisions must be audit logged")
 
 # Admin precheck summarizes the latest required documents for couriers and boutiques.
-require("driving_license" not in admin.split("const requiredFor=")[1].split("async function load")[0], "Courier precheck must not require a driving licence")
-require("requested_establishment_kind==='boutique'" in admin, "Boutique precheck must be distinct")
+require("types:['identity_document','driving_license']" in admin, "Admin precheck must accept either CNIB/passport or driving licence")
+require("restaurant" in admin and "requested_establishment_kind" in admin, "Admin precheck must include Restaurants")
 require("identity-precheck-body" in admin_page, "Admin page must display the automated identity precheck")
 require("mime_type" in admin and "file_size_bytes" in admin, "Precheck must validate file MIME and size metadata")
 require("ne certifie pas l’authenticité" in admin_page, "Admin must be warned that automated checks do not prove document authenticity")

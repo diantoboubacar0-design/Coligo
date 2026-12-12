@@ -8,13 +8,9 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const labels={selfie:'Selfie',identity_document:'CNIB / passeport',driving_license:'Permis de conduire',business_registration:'Document d’existence'};
   const requiredFor=role=>{
-    if(role.role==='livreur') return [
-      {type:'selfie',label:'Selfie'},
-      {type:'identity_document',label:'CNIB / passeport'},
-    ];
-    if(role.role==='commerce' && role.requested_establishment_kind==='boutique') return [
-      {type:'selfie',label:'Selfie du responsable'},
-      {type:'identity_document',label:'CNIB / passeport du responsable'}
+    if(role.role==='livreur' || (role.role==='commerce' && ['boutique','restaurant'].includes(role.requested_establishment_kind))) return [
+      {type:'selfie',label:'Selfie du responsable/candidat'},
+      {types:['identity_document','driving_license'],label:'CNIB, passeport ou permis'}
     ];
     return null;
   };
@@ -35,12 +31,15 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
     if(precheck){
       const applicable=roles.map(role=>({role,required:requiredFor(role)})).filter(x=>x.required);
       precheck.innerHTML=applicable.length?applicable.map(({role,required})=>{
-        const docs=required.map(req=>({req,doc:latestByUserType.get(role.user_id+':'+req.type)}));
+        const docs=required.map(req=>{
+          const candidates=(req.types||[req.type]).map(type=>latestByUserType.get(role.user_id+':'+type)).filter(Boolean).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+          return {req,doc:candidates[0]||null};
+        });
         const ready=docs.every(x=>x.doc?.status==='approved' && x.doc.file_size_bytes>0 && x.doc.file_size_bytes<=10485760 && ['image/jpeg','image/png','image/webp','application/pdf'].includes(x.doc.mime_type));
         const pending=docs.some(x=>!x.doc||x.doc.status==='pending');
         const state=ready?'Pièces approuvées — dossier prêt':pending?'Pièces manquantes ou en attente':'Dossier à corriger';
-        return '<tr><td>'+esc(names.get(role.user_id)||role.user_id)+'</td><td>'+esc(role.role==='livreur'?'Livreur':'Boutique')+'</td><td>'+docs.map(x=>'<div>'+esc(x.req.label)+' : <strong>'+esc(x.doc?.status||'manquant')+'</strong></div>').join('')+'</td><td><strong>'+esc(state)+'</strong><div class="cell-sub">Précontrôle automatique des exigences et fichiers</div></td><td><a href="#identity-documents">Examiner les pièces</a></td></tr>';
-      }).join(''):'<tr><td colspan="5">Aucune demande de Livreur ou Boutique à contrôler.</td></tr>';
+        return '<tr><td>'+esc(names.get(role.user_id)||role.user_id)+'</td><td>'+esc(role.role==='livreur'?'Livreur':(role.requested_establishment_kind==='restaurant'?'Restaurant':'Boutique'))+'</td><td>'+docs.map(x=>'<div>'+esc(x.req.label)+' : <strong>'+esc(x.doc?.status||'manquant')+'</strong></div>').join('')+'</td><td><strong>'+esc(state)+'</strong><div class="cell-sub">Précontrôle automatique des exigences et fichiers</div></td><td><a href="#identity-documents">Examiner les pièces</a></td></tr>';
+      }).join(''):'<tr><td colspan="5">Aucune demande professionnelle à contrôler.</td></tr>';
     }
     if(!data.length){box.innerHTML='<tr><td colspan="5">Aucun justificatif envoyé.</td></tr>';return;}
     box.innerHTML=data.map(d=>'<tr><td>'+esc(names.get(d.user_id)||d.user_id)+'<div class="cell-sub">'+esc(d.user_id)+'</div></td><td>'+esc(labels[d.document_type]||d.document_type)+'</td><td>'+esc(d.status)+(d.review_reason?' · '+esc(d.review_reason):'')+'</td><td>'+esc(new Date(d.created_at).toLocaleString('fr-FR'))+'</td><td class="actions"><button class="btn-xs ghost" data-open="'+esc(d.id)+'">Voir</button>'+(d.status==='pending'?'<button class="btn-xs ok" data-review="'+esc(d.id)+'" data-decision="approved">Valider</button><button class="btn-xs ghost" data-review="'+esc(d.id)+'" data-decision="rejected">Refuser</button>':'')+'</td></tr>').join('');
