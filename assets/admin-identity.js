@@ -52,7 +52,7 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
 
     const [docsResult, rolesResult] = await Promise.all([
       supabase.from('identity_verification_documents')
-        .select('id,user_id,document_type,storage_path,status,review_reason,created_at,mime_type,file_size_bytes')
+        .select('id,user_id,document_type,storage_path,status,review_reason,created_at,reviewed_at,mime_type,file_size_bytes')
         .order('created_at', { ascending: false }).limit(200),
       supabase.from('user_roles')
         .select('user_id,role,status,requested_establishment_kind,requested_vehicle_motorized,requested_at')
