@@ -166,22 +166,34 @@ async function flushSignupIdentityDocuments(user){
     const tx=db.transaction('pending','readonly'), req=tx.objectStore('pending').getAll();
     req.onsuccess=()=>resolve(req.result||[]); req.onerror=()=>reject(req.error);
   });
-  if(!items.length){db.close();return;}
-  for(const item of items){
+  const owned=items.filter(item=>item.userId===user.id);
+  const legacy=items.some(item=>!item.userId);
+  if(!owned.length){
+    db.close();
+    if(legacy) setMsg(q('identity-document-msg'),'Des fichiers d’une ancienne inscription sont conservés sans identifiant de compte vérifiable. Par sécurité, ils ne seront pas associés automatiquement : veuillez les sélectionner à nouveau ci-dessous.','warn');
+    return;
+  }
+  const {data:existing,error:existingError}=await supabase.from('identity_verification_documents').select('document_type').eq('user_id',user.id);
+  if(existingError){db.close();throw existingError;}
+  const already=new Set((existing||[]).map(x=>x.document_type));
+  for(const item of owned){
+    if(already.has(item.type)) continue;
     const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'})[item.file?.type];
-    if(!ext||item.file.size<=0||item.file.size>10*1024*1024) throw new Error('Un fichier de justificatif conservé à l’inscription est invalide.');
+    if(!ext||item.file.size<=0||item.file.size>10*1024*1024) {db.close();throw new Error('Un fichier de justificatif conservé à l’inscription est invalide.');}
     const path=user.id+'/'+item.type+'/'+crypto.randomUUID()+'.'+ext;
     const up=await supabase.storage.from('identity-verification').upload(path,item.file,{contentType:item.file.type,upsert:false});
-    if(up.error) throw up.error;
+    if(up.error){db.close();throw up.error;}
     const ins=await supabase.from('identity_verification_documents').insert({user_id:user.id,document_type:item.type,storage_path:path,mime_type:item.file.type,file_size_bytes:item.file.size});
-    if(ins.error){await supabase.storage.from('identity-verification').remove([path]);throw ins.error;}
+    if(ins.error){await supabase.storage.from('identity-verification').remove([path]);db.close();throw ins.error;}
+    already.add(item.type);
   }
   await new Promise((resolve,reject)=>{
-    const tx=db.transaction('pending','readwrite'); tx.objectStore('pending').clear();
+    const tx=db.transaction('pending','readwrite'), store=tx.objectStore('pending');
+    owned.forEach(item=>store.delete(item.id));
     tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
   });
   db.close();
-  setMsg(q('identity-document-msg'),'Les justificatifs choisis pendant votre inscription viennent d’être transmis en privé. Ils restent en attente de vérification administrative.','ok');
+  setMsg(q('identity-document-msg'),'Tous les justificatifs conservés pour ce compte ont été transmis en privé à l’administration. Ils restent en attente de vérification.','ok');
 }
 async function refresh(){
   const askBtn = q('askRole');
