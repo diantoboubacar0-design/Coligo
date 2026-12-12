@@ -32,10 +32,10 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Run OpenCode with Hugging Face Inference
+      - name: Run OpenCode with Google Gemini
         uses: sst/opencode/github@latest
         env:
-          # Accept either secret name; never place the token in the workflow.
-          HF_TOKEN: ${{ secrets.HF_TOKEN || secrets.HUGGINGFACE_TOKEN }}
+          # Secret GitHub Actions; ne jamais inscrire la clé dans le dépôt.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         with:
-          model: huggingface/zai-org/GLM-4.6
+          model: google/gemini-2.5-flash
