@@ -52,7 +52,7 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
 
     const [docsResult, rolesResult] = await Promise.all([
       supabase.from('identity_verification_documents')
-        .select('id,user_id,document_type,storage_path,status,review_reason,created_at,reviewed_at,mime_type,file_size_bytes')
+        .select('id,user_id,document_type,storage_path,status,created_at,reviewed_at,mime_type,file_size_bytes')
         .order('created_at', { ascending: false }).limit(200),
       supabase.from('user_roles')
         .select('user_id,role,status,requested_establishment_kind,requested_vehicle_motorized,requested_at')
@@ -135,8 +135,7 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
           ? '<div class="identity-review"><div class="identity-buttons"><button class="btn-xs ok" data-review="' + esc(doc.id) + '" data-decision="approved">Approuver cette photo</button>' +
             '<button class="btn-xs ghost" data-review="' + esc(doc.id) + '" data-decision="rejected">Refuser cette photo</button></div>' +
             '<p class="identity-action-message" data-message-for="' + esc(doc.id) + '" role="status"></p></div>'
-          : '<p class="identity-review-result">Examiné le ' + esc(doc.reviewed_at ? new Date(doc.reviewed_at).toLocaleString('fr-FR') : '—') +
-            (doc.review_reason ? ' · Motif : ' + esc(doc.review_reason) : '') + '</p>';
+          : '<p class="identity-review-result">Examiné le ' + esc(doc.reviewed_at ? new Date(doc.reviewed_at).toLocaleString('fr-FR') : '—') + '</p>';
         return '<article class="identity-document">' +
           '<div class="identity-document-heading"><strong>' + esc(labels[doc.document_type] || doc.document_type) + '</strong>' +
           '<span class="identity-status ' + statusClass(doc.status) + '">' + esc(statusLabel(doc.status)) + '</span></div>' +
@@ -153,13 +152,11 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
     }).join('');
 
     box.querySelectorAll('[data-review]').forEach(button => {
-      button.addEventListener('click', async () => {
+      button.addEventListener('click', async event => {
+        event.preventDefault();
         const id = button.dataset.review;
         const decision = button.dataset.decision;
         const message = box.querySelector('[data-message-for="' + CSS.escape(id) + '"]');
-        const reason = decision === 'approved'
-          ? 'Justificatif vérifié et approuvé par un administrateur.'
-          : 'Justificatif refusé après examen par un administrateur.';
         button.disabled = true;
         const siblingButtons = box.querySelectorAll('[data-review="' + CSS.escape(id) + '"]');
         siblingButtons.forEach(item => item.disabled = true);
@@ -167,14 +164,16 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
         const { error } = await supabase.rpc('admin_review_identity_document', {
           p_document_id: id,
           p_decision: decision,
-          p_reason: reason
+          p_reason: null
         });
         if (error) {
           if (message) message.textContent = 'Échec : ' + error.message;
           siblingButtons.forEach(item => item.disabled = false);
           return;
         }
-        await load();
+        await load().catch(loadError => {
+          if (message) message.textContent = 'Décision enregistrée, actualisation impossible : ' + loadError.message;
+        });
       });
     });
   }
