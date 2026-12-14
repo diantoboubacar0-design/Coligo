@@ -142,6 +142,25 @@ const q=(id)=>document.getElementById(id);
 function setMsg(el,t,type='info'){ if(!el) return; el.style.color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); el.textContent=t; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function fmtDate(s){ if(!s) return '-'; try{return new Date(s).toLocaleString('fr-FR');}catch{return String(s);} }
+function packagePhotoAttachment(url,path,fallbackDate){
+  const parts=String(path||'').split('/');
+  const storedName=parts[parts.length-1]||'photo-colis';
+  const match=storedName.match(/^(\\d{13})_[0-9a-f-]{36}_(.+)$/i);
+  const fileName=match?match[2]:storedName;
+  const uploadedAt=match?new Date(Number(match[1])).toISOString():fallbackDate;
+  const extension=(fileName.split('.').pop()||'image').toUpperCase();
+  return `<div style="display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;max-width:520px">
+    <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Agrandir la photo du colis" style="display:block;flex:0 0 76px;width:76px;height:76px;border-radius:9px;overflow:hidden;background:#e2e8f0">
+      <img src="${esc(url)}" alt="Aperçu du colis" style="width:100%;height:100%;object-fit:cover;display:block">
+    </a>
+    <div style="min-width:0;flex:1">
+      <div style="font-weight:700;font-size:13px;overflow-wrap:anywhere">${esc(fileName)}</div>
+      <div class="muted" style="font-size:11px;margin-top:5px">${esc(extension)} · Photo du colis</div>
+      <div class="muted" style="font-size:11px;margin-top:3px">Ajoutée le : ${esc(fmtDate(uploadedAt))}</div>
+      <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:5px;font-size:12px">Voir en grand</a>
+    </div>
+  </div>`;
+}
 function fmtMoney(n){ return new Intl.NumberFormat('fr-FR').format(Number(n||0)) + ' FCFA'; }
 let mfaEnrollState=null;
 
@@ -489,7 +508,7 @@ async function loadNegotiationForOrder(orderId){
   if(req.package_photo_path){
     const {data:signed,error:signedError}=await supabase.storage.from('delivery-packages').createSignedUrl(req.package_photo_path,600);
     if(!signedError&&signed?.signedUrl){
-      box.innerHTML+=`<div style="margin-top:10px"><strong>Photo du colis</strong><div><a href="${esc(signed.signedUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir la photo</a></div><img src="${esc(signed.signedUrl)}" alt="Photo du colis" style="display:block;width:auto;max-width:min(100%,360px);max-height:300px;height:auto;object-fit:contain;border-radius:12px;margin-top:8px"></div>`;
+      box.innerHTML+=packagePhotoAttachment(signed.signedUrl,req.package_photo_path,req.updated_at||req.created_at);
     }
   }
   if(locked){
@@ -514,7 +533,8 @@ async function savePackageDetails(requestId){
     const {data:{user}}=await supabase.auth.getUser();
     if(!user) throw new Error('Session expirée.');
     const ext=file.type==='image/png'?'png':(file.type==='image/webp'?'webp':'jpg');
-    photoPath=`${requestId}/${user.id}/${crypto.randomUUID()}.${ext}`;
+    const safeName=(file.name||('photo-colis.'+ext)).normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-90)||('photo-colis.'+ext);
+    photoPath=`${requestId}/${user.id}/${Date.now()}_${crypto.randomUUID()}_${safeName}`;
     const {error:uploadError}=await supabase.storage.from('delivery-packages').upload(photoPath,file,{contentType:file.type,upsert:false});
     if(uploadError) throw uploadError;
   }
