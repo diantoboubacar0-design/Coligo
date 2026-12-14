@@ -73,8 +73,8 @@ Deno.serve(async (req) => {
     if (url.port && url.port !== "443") return { ok: false as const, value: "" };
     const path = url.pathname.replace(/\/+$/, "");
     if (path !== "/api/v1") return { ok: false as const, value: "" };
+    if (url.hostname !== "sandbox-api.saspay.me" && url.hostname !== "api.saspay.me") return { ok: false as const, value: "" };
     const host = url.hostname.toLowerCase();
-    if (host !== "sandbox-api.saspay.me" && host !== "api.saspay.me") return { ok: false as const, value: "" };
     const isSandbox = host === "sandbox-api.saspay.me" && secretKey.startsWith("sk_test_");
     const isLive = host === "api.saspay.me" && secretKey.startsWith("sk_live_");
     if (!isSandbox && !isLive) return { ok: false as const, value: "" };
