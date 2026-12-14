@@ -1,5 +1,6 @@
 <!doctype html><html lang="fr"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bonjour [Pr?nom] - ColiGo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -160,6 +161,7 @@
 <script src="../assets/config.js"></script>
 <script type="module">
 import { supabase } from '../assets/supabase-client.js';
+import L from 'https://esm.sh/leaflet@1.9.4';
 import { guardPage, bindLogout } from '../assets/guard.js';
 const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['client','admin'], requireApprovedRole: true });
 if(g) bindLogout('#logout-btn');
@@ -168,6 +170,52 @@ const q=(id)=>document.getElementById(id);
 function setMsg(el,t,type='info'){ if(!el) return; el.style.color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); el.textContent=t; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function fmtDate(s){ if(!s) return '-'; try{return new Date(s).toLocaleString('fr-FR');}catch{return String(s);} }
+const clientLiveMaps=new Map();
+let clientLivePollTimer=null;
+function clearClientLiveMaps(){
+  for(const entry of clientLiveMaps.values()){try{entry.map.remove();}catch{}}
+  clientLiveMaps.clear();
+}
+async function refreshClientLivePositions(){
+  const missions=[...clientLiveMaps.keys()];
+  await Promise.all(missions.map(async missionId=>{
+    const statusEl=q('live-gps-status-'+missionId);
+    const mapEl=q('live-gps-map-'+missionId);
+    if(!mapEl||!statusEl)return;
+    try{
+      const {data,error}=await supabase.rpc('delivery_get_live_position',{p_mission_id:missionId});
+      if(error)throw error;
+      if(!data?.active){statusEl.textContent='Le suivi GPS est terminé.';return;}
+      if(!data.available){statusEl.textContent='En attente du signal GPS du livreur…';return;}
+      const lat=Number(data.latitude),lng=Number(data.longitude);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng))throw new Error('Position GPS invalide.');
+      let entry=clientLiveMaps.get(missionId);
+      if(!entry.map){
+        const map=L.map(mapEl,{scrollWheelZoom:false}).setView([lat,lng],15);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+          maxZoom:19,
+          attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+        const marker=L.circleMarker([lat,lng],{radius:9,weight:3,fillOpacity:0.9}).addTo(map);
+        marker.bindPopup('Position actuelle du livreur');
+        entry={map,marker,lastRecordedAt:null};
+        clientLiveMaps.set(missionId,entry);
+        setTimeout(()=>map.invalidateSize(),100);
+      }else{
+        entry.marker.setLatLng([lat,lng]);
+        entry.map.panTo([lat,lng],{animate:true,duration:0.5});
+      }
+      entry.lastRecordedAt=data.recorded_at;
+      statusEl.textContent='Livreur localisé · dernière position : '+new Date(data.recorded_at).toLocaleTimeString('fr-FR');
+    }catch(error){
+      statusEl.textContent='Suivi GPS momentanément indisponible : '+(error.message||'réessayez');
+    }
+  }));
+}
+function startClientLivePolling(){
+  if(clientLivePollTimer)return;
+  clientLivePollTimer=setInterval(refreshClientLivePositions,5000);
+}
 function packagePhotoAttachment(url,path,fallbackDate){
   const parts=String(path||'').split('/');
   const storedName=parts[parts.length-1]||'photo-colis';
@@ -804,6 +852,7 @@ async function loadClientMissions(){
     .eq('client_user_id',user.id)
     .order('created_at',{ascending:false}).limit(20);
   if(error){ box.textContent='Suivi indisponible : '+error.message; return; }
+  clearClientLiveMaps();
   if(!data?.length){ box.textContent='Aucune mission confirmée pour le moment.'; return; }
 
   // Charger le type et l'accord de chaque demande depuis la base : ne jamais
@@ -852,12 +901,15 @@ async function loadClientMissions(){
       </div>
       <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)}</p>
       <button class="btn btn-outline btn-sm" data-coligo-chat-kind="courier" data-coligo-chat-target="${m.id}">Contacter le livreur</button>
+      ${['pickup_started','picked_up','in_transit'].includes(m.status)?'<div id="live-gps-status-'+m.id+'" class="muted" style="font-size:12px;margin:10px 0">Connexion au GPS du livreur…</div><div id="live-gps-map-'+m.id+'" role="img" aria-label="Position GPS du livreur" style="height:260px;width:100%;border-radius:12px;overflow:hidden;background:#e5e7eb"></div>':''}
       ${paymentState==='paid'?'<span class="pill ok">Paiement confirmé</span>':paymentState==='unknown'?'<span class="pill warn">Vérification du paiement en cours</span>':''}
       ${canPayPersonal?`<button class="btn btn-primary btn-sm" data-pay-personal="${m.id}">Payer cette livraison</button>`:''}
       ${canCode?`<button class="btn btn-outline btn-sm" data-issue-code="${m.id}">Afficher / renouveler le code destinataire</button><div id="recipient-code-${m.id}" style="margin-top:8px">${recipientCodeMarkup(recipientCodeByMission.get(m.id))}</div>`:''}
       ${m.status==='completed'&&m.photo_required?`<button class="btn btn-outline btn-sm" data-view-proof="${m.id}">Voir la photo de remise</button><div id="delivery-proof-${m.id}" style="margin-top:8px"></div>`:''}
     </div>`;
   }).join('');
+  data.filter(m=>['pickup_started','picked_up','in_transit'].includes(m.status)).forEach(m=>clientLiveMaps.set(m.id,{map:null,marker:null,lastRecordedAt:null}));
+  if(clientLiveMaps.size){startClientLivePolling();await refreshClientLivePositions();}
   box.querySelectorAll('[data-pay-personal]').forEach(b=>b.onclick=()=>payPersonalDelivery(b.getAttribute('data-pay-personal')));
   box.querySelectorAll('[data-issue-code]').forEach(b=>b.onclick=()=>issueRecipientCode(b.getAttribute('data-issue-code')));
   box.querySelectorAll('[data-view-proof]').forEach(b=>b.onclick=()=>loadClientProofPhoto(b.getAttribute('data-view-proof')));
