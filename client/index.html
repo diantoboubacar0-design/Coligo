@@ -428,7 +428,6 @@ async function loadCart(shopId){
   }).join('') + `</tbody></table><p style="margin-top:8px"><strong>Total produits (indicatif): ${money(total)}</strong> <span class="muted" style="font-size:12px">(frais livraison négociés séparément, total final confirmé serveur)</span></p>`;
   box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>removeCartItem(b.getAttribute('data-rm'), shopId));
   q('btn-create-order').disabled=false;
-  q('btn-create-order').onclick=()=>createOrder(shopId);
 }
 
 async function removeCartItem(itemId, shopId){
