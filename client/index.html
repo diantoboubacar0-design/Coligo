@@ -1121,4 +1121,10 @@ const firstNego = (lastOrders||[]).find(o=>['pending_payment','payment_failed'].
 if(firstNego){ q('nego-order-select').value = firstNego.id; await loadNegotiationForOrder(firstNego.id); }
 </script>
 <script type="module" src="../assets/chat.js"></script>
+<nav class="admin-mobile-bottom-nav" aria-label="Navigation client mobile">
+  <a class="admin-mobile-tab" href="#dashboard"><span aria-hidden="true">⌂</span><small>Accueil</small></a>
+  <a class="admin-mobile-tab is-active" href="#available-couriers-map" aria-label="Ouvrir la carte GPS des livreurs"><span aria-hidden="true">⌖</span><small>GPS</small></a>
+  <a class="admin-mobile-tab" href="#historique"><span aria-hidden="true">▤</span><small>Commandes</small></a>
+  <a class="admin-mobile-tab" href="../compte/"><span aria-hidden="true">◉</span><small>Compte</small></a>
+ </nav>
 </body></html>
