@@ -499,7 +499,7 @@ async function payOrder(orderId){
     if(!resp.ok || !j?.success) throw new Error(j?.error || 'Init paiement impossible');
     const checkout = j.data?.checkout_url;
     setMsg(q('market-msg'),`Paiement initialis? (${row.reference}). Redirection SasPay...`, 'ok');
-    if(checkout) window.open(checkout, '_blank');
+    if(checkout) window.location.assign(checkout);
     await loadOrders();
   }catch(e){ setMsg(q('market-msg'), e.message||String(e), 'err'); }
 }
@@ -735,6 +735,8 @@ async function acceptCurrentOffer(){
     setMsg(q('nego-msg'),'Accord confirm?. Frais de livraison verrouill?s.', 'ok');
     await loadOrders();
     await loadNegotiationForOrder(orderId);
+    // L'accord verrouille le prix, mais ne valide pas la commande : lancer SasPay et attendre la confirmation serveur.
+    await payOrder(orderId);
   }catch(e){ setMsg(q('nego-msg'), e.message||String(e), 'err'); }
 }
 
