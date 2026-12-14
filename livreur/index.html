@@ -267,7 +267,8 @@ async function refuseMission(id){
 
 const liveGpsWatchers = new Map();
 const liveGpsLastSentAt = new Map();
-let publicDriverGpsWatch=null;\nlet publicGpsRequested=false;
+let publicDriverGpsWatch=null;
+let publicGpsRequested=false;
 let publicDriverGpsLastSentAt=0;
 function stopPublicDriverGpsWatch(){
   if(publicDriverGpsWatch!==null&&navigator.geolocation) navigator.geolocation.clearWatch(publicDriverGpsWatch);
@@ -292,6 +293,15 @@ function syncPublicDriverGps(missions){
   }
   if(!navigator.geolocation){
     setPublicDriverGpsStatus('GPS indisponible','Votre navigateur ne prend pas en charge la géolocalisation.');
+    return;
+  }
+  if(driverType!=='public'){
+    stopPublicDriverGpsWatch();
+    setPublicDriverGpsStatus('GPS privé','Votre position sera partagée uniquement avec le client pendant une mission.','ok');
+    return;
+  }
+  if(!publicGpsRequested){
+    setPublicDriverGpsStatus('GPS désactivé','Appuyez sur le bouton GPS en bas de l’écran pour partager votre position.');
     return;
   }
   if(publicDriverGpsWatch!==null)return;
