@@ -1,0 +1,26 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Paiements — ColiGo Admin</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="../assets/admin.css"></head><body class="admin-body"><div class="admin-app"><aside class="sidebar">
+    <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+    <div class="side-group"><p class="side-label">Administration</p><a class="side-link" href="./index.html">Vue d’ensemble</a><a class="side-link" href="./users.html">Utilisateurs & rôles</a><a class="side-link" href="./verifications.html">Vérifications</a><a class="side-link" href="./establishments.html">Boutiques / Restaurants</a><a class="side-link" href="./orders.html">Commandes</a><a class="side-link" href="./drivers.html">Livreurs</a><a class="side-link" href="./withdrawals.html">Retraits</a><a class="side-link" href="./commission.html">Commission</a><a class="side-link active" href="./payments.html">Paiements SasPay</a><a class="side-link" href="./audit.html">Journal d’audit</a></div><div class="side-foot">
+      <div class="admin-id"><span class="admin-avatar">A</span><div><strong>Administrateur</strong><span>MFA AAL2 requis</span></div></div>
+      <a class="side-back" href="../compte/">Mon compte</a>
+      <a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a>
+    </div>
+  </aside><div class="admin-main"><header class="admin-top">
+      <div>
+        <p class="eyebrow">Administration</p>
+        <h1>Paiements</h1>
+        <p class="muted" style="margin-top:6px;font-size:13px">Données réelles uniquement. Actions sensibles auditables serveur. Admin = MFA AAL2 + rôle approuvé.</p>
+      </div>
+      <div class="admin-top-actions">
+        <span class="mfa-pill"><span class="dot ok"></span><span id="admin-who">Admin</span> · <span id="admin-aal">AAL?</span></span>
+        <button class="btn btn-outline btn-sm" id="admin-refresh" type="button">Actualiser</button>
+      </div>
+    </header><main class="admin-page-content"><div class="panel" id="paiements">
+        <div class="panel-h"><div><h2>Paiements (SasPay)</h2><p>Burkina Faso · XOF · Mobile Money/carte selon compte. Vérification serveur obligatoire.</p></div><span class="pill warn">Sandbox / config requise</span></div>
+        <div class="empty-state" style="text-align:left;max-width:none">
+          <h3 style="margin-top:0">Intégration SasPay (sandbox)</h3>
+          <p style="max-width:none">Endpoints: <code>saspay-init</code>, <code>saspay-verify</code>, <code>saspay-webhook</code> (Supabase Edge Functions) + page <code>/paiement</code>. Aucun paiement réel. Statut payé uniquement après vérification serveur SasPay.</p>
+          <p style="max-width:none;margin-top:10px"><strong>Règles:</strong> SasPay uniquement. Orange Money exclu. Secrets serveur uniquement. Webhook HMAC signé.</p>
+          <a class="btn btn-outline btn-sm" href="../paiement/index.html">Ouvrir la page paiement</a>
+        </div>
+      </div></main><footer class="admin-footer"><span>ColiGo Admin — données réelles uniquement.</span><span>SasPay · MFA AAL2 · audit serveur</span></footer></div></div><script src="../assets/config.js"></script><script type="module" src="../assets/admin-app.js?v=admin-pages-v1"></script></body></html>

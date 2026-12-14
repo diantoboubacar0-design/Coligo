@@ -1,0 +1,37 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Commission — ColiGo Admin</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="../assets/admin.css"></head><body class="admin-body"><div class="admin-app"><aside class="sidebar">
+    <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+    <div class="side-group"><p class="side-label">Administration</p><a class="side-link" href="./index.html">Vue d’ensemble</a><a class="side-link" href="./users.html">Utilisateurs & rôles</a><a class="side-link" href="./verifications.html">Vérifications</a><a class="side-link" href="./establishments.html">Boutiques / Restaurants</a><a class="side-link" href="./orders.html">Commandes</a><a class="side-link" href="./drivers.html">Livreurs</a><a class="side-link" href="./withdrawals.html">Retraits</a><a class="side-link active" href="./commission.html">Commission</a><a class="side-link" href="./payments.html">Paiements SasPay</a><a class="side-link" href="./audit.html">Journal d’audit</a></div><div class="side-foot">
+      <div class="admin-id"><span class="admin-avatar">A</span><div><strong>Administrateur</strong><span>MFA AAL2 requis</span></div></div>
+      <a class="side-back" href="../compte/">Mon compte</a>
+      <a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a>
+    </div>
+  </aside><div class="admin-main"><header class="admin-top">
+      <div>
+        <p class="eyebrow">Administration</p>
+        <h1>Commission</h1>
+        <p class="muted" style="margin-top:6px;font-size:13px">Données réelles uniquement. Actions sensibles auditables serveur. Admin = MFA AAL2 + rôle approuvé.</p>
+      </div>
+      <div class="admin-top-actions">
+        <span class="mfa-pill"><span class="dot ok"></span><span id="admin-who">Admin</span> · <span id="admin-aal">AAL?</span></span>
+        <button class="btn btn-outline btn-sm" id="admin-refresh" type="button">Actualiser</button>
+      </div>
+    </header><main class="admin-page-content"><div class="panel" id="commission">
+        <div class="panel-h"><div><h2>Commission &amp; frais SasPay</h2><p>Commission ColiGo sur les <strong>frais de livraison uniquement</strong> (jamais sur les produits). Répartition frais SasPay configurable. Modifications auditées.</p></div><span class="pill neutral">RPC admin (AAL2)</span></div>
+        <div class="commission-box">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px">
+            <label class="field"><span>Commission ColiGo (livraison)</span><div class="input-affix"><input id="fin-commission" type="number" min="0" max="100" step="0.01" placeholder="20"><span>%</span></div></label>
+            <label class="field"><span>Mode frais SasPay</span><div class="input-affix"><select id="fin-mode"><option value="reported_by_saspay">Frais réels SasPay (si reportés)</option><option value="fixed_amount">Montant fixe</option></select></div></label>
+            <label class="field"><span>Part client frais SasPay</span><div class="input-affix"><input id="fin-client" type="number" min="0" max="100" step="0.01" placeholder="50"><span>%</span></div></label>
+            <label class="field"><span>Part commerçant frais SasPay</span><div class="input-affix"><input id="fin-merchant" type="number" min="0" max="100" step="0.01" placeholder="50"><span>%</span></div></label>
+            <label class="field"><span>Frais SasPay fixes</span><div class="input-affix"><input id="fin-fixed" type="number" min="0" step="1" placeholder="0"><span>XOF</span></div></label>
+            <label class="field"><span>Plafond frais client</span><div class="input-affix"><input id="fin-max" type="number" min="0" step="1" placeholder="(optionnel)"><span>XOF</span></div></label>
+          </div>
+          <p class="commission-note">La configuration est lue/enregistrée via RPC admin (AAL2). Chaque modification exige un motif et est auditée. Les frais SasPay réels ne sont appliqués que si reportés par l'API SasPay.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn btn-outline btn-sm" id="fin-load" type="button">Charger la config</button>
+            <button class="btn btn-primary btn-sm" id="fin-save" type="button">Enregistrer</button>
+            <a class="btn btn-outline btn-sm" href="../paiement/index.html">Page paiement (sandbox)</a>
+          </div>
+          <p id="fin-status" style="margin-top:10px" role="status"></p>
+        </div>
+      </div></main><footer class="admin-footer"><span>ColiGo Admin — données réelles uniquement.</span><span>SasPay · MFA AAL2 · audit serveur</span></footer></div></div><script src="../assets/config.js"></script><script type="module" src="../assets/admin-app.js?v=admin-pages-v1"></script></body></html>

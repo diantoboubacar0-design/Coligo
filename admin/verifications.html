@@ -1,0 +1,28 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vérifications — ColiGo Admin</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="../assets/admin.css"></head><body class="admin-body"><div class="admin-app"><aside class="sidebar">
+    <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+    <div class="side-group"><p class="side-label">Administration</p><a class="side-link" href="./index.html">Vue d’ensemble</a><a class="side-link" href="./users.html">Utilisateurs & rôles</a><a class="side-link active" href="./verifications.html">Vérifications</a><a class="side-link" href="./establishments.html">Boutiques / Restaurants</a><a class="side-link" href="./orders.html">Commandes</a><a class="side-link" href="./drivers.html">Livreurs</a><a class="side-link" href="./withdrawals.html">Retraits</a><a class="side-link" href="./commission.html">Commission</a><a class="side-link" href="./payments.html">Paiements SasPay</a><a class="side-link" href="./audit.html">Journal d’audit</a></div><div class="side-foot">
+      <div class="admin-id"><span class="admin-avatar">A</span><div><strong>Administrateur</strong><span>MFA AAL2 requis</span></div></div>
+      <a class="side-back" href="../compte/">Mon compte</a>
+      <a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a>
+    </div>
+  </aside><div class="admin-main"><header class="admin-top">
+      <div>
+        <p class="eyebrow">Administration</p>
+        <h1>Vérifications</h1>
+        <p class="muted" style="margin-top:6px;font-size:13px">Données réelles uniquement. Actions sensibles auditables serveur. Admin = MFA AAL2 + rôle approuvé.</p>
+      </div>
+      <div class="admin-top-actions">
+        <span class="mfa-pill"><span class="dot ok"></span><span id="admin-who">Admin</span> · <span id="admin-aal">AAL?</span></span>
+        <button class="btn btn-outline btn-sm" id="admin-refresh" type="button">Actualiser</button>
+      </div>
+    </header><main class="admin-page-content"><div class="panel" id="verifications">
+        <div class="panel-h"><div><h2>Demandes de rôle en attente</h2><p>Décision humaine, journalisée côté serveur (RPC admin).</p></div><span class="pill warn">Action requise</span></div>
+        <p id="admin-msg" class="muted" style="padding:0 16px"></p>
+        <table class="table">
+          <thead><tr><th>Compte</th><th>Rôle demandé</th><th>Statut</th><th>Demandé le</th><th>Action</th></tr></thead>
+          <tbody id="role-requests-body"><tr class="empty-row"><td colspan="5">Chargement...</td></tr></tbody>
+        </table>
+      </div><div class="panel" id="identity-precheck" style="margin-top:22px"><div class="panel-h"><div><h2>Précontrôle automatique — Livreurs et Boutiques</h2><p>Le système vérifie les pièces obligatoires, leur dernier statut et le format du fichier.</p></div><span class="pill neutral">Aide à la décision</span></div><p class="muted" style="padding:0 16px;font-size:12px">Ce contrôle ne certifie pas l’authenticité d’une CNIB, d’un passeport ou d’un permis. Ouvrez les pièces et vérifiez leur concordance avant de les valider. L’approbation finale du rôle reste une action admin distincte.</p><table class="table"><thead><tr><th>Compte</th><th>Rôle</th><th>Pièces exigées</th><th>Résultat du précontrôle</th><th>Suite</th></tr></thead><tbody id="identity-precheck-body"><tr><td colspan="5">Chargement...</td></tr></tbody></table></div><div class="panel" id="identity-documents" style="margin-top:22px">
+        <div class="panel-h"><div><h2>Justificatifs d’identité privés</h2><p>Documents accessibles uniquement aux administrateurs autorisés. Toute décision est auditée.</p></div><button class="btn btn-outline btn-sm" id="identity-refresh" type="button">Actualiser</button></div>
+        <div class="identity-legend"><span><i class="identity-dot selfie"></i> Selfie</span><span><i class="identity-dot front"></i> Recto</span><span><i class="identity-dot back"></i> Verso</span><span>Chaque photo est examinée séparément. Le dossier professionnel reste bloqué tant que les pièces requises ne sont pas toutes approuvées.</span></div><div id="identity-documents-body" class="identity-groups"><p class="identity-loading">Chargement des dossiers privés…</p></div>
+      </div></main><footer class="admin-footer"><span>ColiGo Admin — données réelles uniquement.</span><span>SasPay · MFA AAL2 · audit serveur</span></footer></div></div><script src="../assets/config.js"></script><script type="module" src="../assets/admin-app.js?v=admin-pages-v1"></script><script type="module" src="../assets/admin-identity.js"></script></body></html>
