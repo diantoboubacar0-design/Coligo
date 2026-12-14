@@ -50,7 +50,16 @@ export async function guardPage({ rolesAllowed = null, requireApprovedRole = fal
     location.href = '../compte/?mfa=required';
     return null;
   }
-  return { user, profile, roles, approved, aal };
+  // Accueil personnalisé commun à tous les espaces privés ColiGo.
+  const metadata = user.user_metadata || {};
+  const rawName = profile.display_name || metadata.first_name || metadata.given_name || metadata.prenom || metadata.full_name || metadata.name || '';
+  const firstName = String(rawName).trim().split(/\\s+/)[0] || '';
+  const greeting = firstName ? 'Bonjour ' + firstName : 'Bonjour';
+  const heading = document.querySelector('.admin-top h1');
+  if (heading) heading.textContent = greeting;
+  if (heading) document.title = greeting + ' - ColiGo';
+
+  return { user, profile, roles, approved, aal, firstName, greeting };
 }
 
 export async function bindLogout(selector = '#logout-btn') {
