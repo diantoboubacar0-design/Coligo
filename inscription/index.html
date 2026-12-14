@@ -39,7 +39,6 @@ import { supabase, q, setMsg } from '../assets/supabase-client.js';
 const form=q('signup-form'), msg=q('msg'), btn=q('signup-btn');
 const nameLabel=q('signup-name-label');
 function updateNameLabel(){nameLabel.textContent=q('role').value==='entreprise'?"Nom de l'entreprise":"Nom complet";}
-function updateNameLabel(){nameLabel.textContent=q('role').value==='entreprise'?"Nom de l'entreprise":"Nom complet";}
 updateNameLabel();
 function parseRoleSelection(raw){
   const v = String(raw||'');
@@ -73,7 +72,6 @@ form.addEventListener('submit', async (e)=>{
   const user = data?.user;
   if(user){
     await supabase.from('profiles').update({ display_name: full_name }).eq('id', user.id);
-
   }
   setMsg(msg,data.session
     ? 'Compte créé. Pour un compte professionnel, ouvrez « Mon compte » puis « Vérification d’identité » afin de transmettre vos justificatifs. La demande reste soumise à validation administrative.'
