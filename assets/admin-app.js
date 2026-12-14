@@ -386,7 +386,7 @@ async function requestColigoCommissionWithdrawal(){
   const amount=Number(q('commission-withdrawal-amount')?.value);
   const phone=q('commission-withdrawal-phone')?.value?.trim()||'';
   if(!Number.isInteger(amount)||amount<=0){setMsg('commission-withdrawal-status','Saisis un montant entier positif en XOF.',false);return;}
-  if(!/^\\+?[0-9 () .-]{8,24}$/.test(phone)){setMsg('commission-withdrawal-status','Vérifie le numéro Mobile Money.',false);return;}
+  if(!/^\+?[0-9 () .-]{8,24}$/.test(phone)){setMsg('commission-withdrawal-status','Vérifie le numéro Mobile Money.',false);return;}
   if(!confirm('Envoyer cette demande de retrait de commission pour validation administrative ?'))return;
   const {data,error}=await supabase.rpc('admin_request_coligo_commission_withdrawal',{p_amount_xof:amount,p_payout_phone:phone});
   if(error){setMsg('commission-withdrawal-status','Erreur: '+error.message,false);return;}
