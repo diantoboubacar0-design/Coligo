@@ -59,6 +59,9 @@
   <div class="panel" id="negociation-livraison">
     <div class="panel-h"><div><h2>Négociation livraison</h2><p>Proposez un montant, contre-proposez, acceptez ou refusez. Le frais est verrouillé uniquement après accord mutuel.</p></div><span class="pill warn" id="nego-status-pill">Non verrouillé</span></div>
     <label class="field"><span>Commande concernée</span><select id="nego-order-select"><option value="">Choisir une commande...</option></select></label>
+    <label class="field" style="margin-top:8px"><span>Type de colis</span><select id="package-type"><option value="">Choisir le type de colis...</option><option value="Documents">Documents</option><option value="Vêtements / chaussures">Vêtements / chaussures</option><option value="Aliments">Aliments</option><option value="Électronique">Électronique</option><option value="Colis fragile">Colis fragile</option><option value="Colis volumineux">Colis volumineux</option><option value="Autre">Autre</option></select></label>
+    <label class="field" style="margin-top:8px"><span>Précisions sur le colis (facultatif)</span><textarea id="package-details" rows="2" maxlength="400" placeholder="Ex. carton moyen, emballage fragile..."></textarea></label>
+    <label class="field" style="margin-top:8px"><span>Photo du colis (facultatif, JPG/PNG/WebP, 5 Mo max.)</span><input id="package-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
     <label class="field" style="margin-top:8px"><span>Montant livraison proposé (FCFA)</span><input id="nego-amount" type="number" min="0" step="1" placeholder="Ex: 1000"></label>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input id="nego-photo-required" type="checkbox"> Demander une photo de remise (livreur privé uniquement)</label>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
@@ -452,6 +455,9 @@ async function loadNegotiationForOrder(orderId){
   const ord = (lastOrders||[]).find(o=>o.id===orderId);
   if(!req){
     if(q('nego-photo-required')){q('nego-photo-required').checked=false;q('nego-photo-required').disabled=false;}
+    if(q('package-type')){q('package-type').value='';q('package-type').disabled=false;}
+    if(q('package-details')){q('package-details').value='';q('package-details').disabled=false;}
+    if(q('package-photo')){q('package-photo').value='';q('package-photo').disabled=false;}
     if(pill){ pill.className = ord?.delivery_fee_locked ? 'pill ok' : 'pill warn'; pill.textContent = ord?.delivery_fee_locked ? 'Verrouill?' : 'Aucune demande'; }
     box.innerHTML = `<p class="muted">Aucune demande de n?gociation pour cette commande.</p><p class="muted" style="font-size:12px">Proposez un montant pour cr?er la demande. Le paiement sera possible seulement apr?s accord mutuel verrouill?.</p>`;
     return;
@@ -474,36 +480,78 @@ async function loadNegotiationForOrder(orderId){
     <div style="font-size:13px"><strong>Historique r?cent</strong></div>
     ${(offers&&offers.length)?`<ul style="margin:6px 0 0 18px;padding:0">${offers.map(o=>`<li style="margin:4px 0"><span class="muted">${fmtDate(o.created_at)}</span> ? <strong>${esc(o.actor_role)}</strong> ${esc(o.kind)} ${o.amount_xof!=null?`<strong>${money(o.amount_xof)}</strong>`:''} ${o.note?`<span class="muted">(${esc(o.note)})</span>`:''}</li>`).join('')}</ul>`:'<p class="muted" style="margin:6px 0 0">Aucune offre.</p>'}
   `;
-  if(locked) q('nego-amount').value = Number(req.accepted_fee_xof ?? req.current_offer_xof ?? 0);
+  if(req.package_description){
+    const typeMatch=req.package_description.match(/^Type\\s*:\\s*([^—]+)/i);
+    if(typeMatch&&q('package-type')) q('package-type').value=typeMatch[1].trim();
+    const detailMatch=req.package_description.match(/Détails\\s*:\\s*(.*)$/i);
+    if(q('package-details')) q('package-details').value=detailMatch?.[1]||'';
+  }
+  if(req.package_photo_path){
+    const {data:signed,error:signedError}=await supabase.storage.from('delivery-packages').createSignedUrl(req.package_photo_path,600);
+    if(!signedError&&signed?.signedUrl){
+      box.innerHTML+=`<div style="margin-top:10px"><strong>Photo du colis</strong><div><a href="${esc(signed.signedUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir la photo</a></div><img src="${esc(signed.signedUrl)}" alt="Photo du colis" style="max-width:220px;max-height:180px;border-radius:10px;margin-top:6px"></div>`;
+    }
+  }
+  if(locked){
+    q('nego-amount').value=Number(req.accepted_fee_xof ?? req.current_offer_xof ?? 0);
+    if(q('package-type')) q('package-type').disabled=true;
+    if(q('package-details')) q('package-details').disabled=true;
+    if(q('package-photo')) q('package-photo').disabled=true;
+  }
 }
 
+async function savePackageDetails(requestId){
+  const type=String(q('package-type')?.value||'').trim();
+  const details=String(q('package-details')?.value||'').trim();
+  if(!type) throw new Error('Choisissez le type de colis avant d’envoyer la demande.');
+  const description=`Type : ${type}${details?' — Détails : '+details:''}`;
+  if(description.length>500) throw new Error('La description du colis est trop longue.');
+  let photoPath=null;
+  const file=q('package-photo')?.files?.[0];
+  if(file){
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Format photo non accepté. Utilisez JPG, PNG ou WebP.');
+    if(file.size>5*1024*1024) throw new Error('La photo doit faire 5 Mo maximum.');
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user) throw new Error('Session expirée.');
+    const ext=file.type==='image/png'?'png':(file.type==='image/webp'?'webp':'jpg');
+    photoPath=`${requestId}/${user.id}/${crypto.randomUUID()}.${ext}`;
+    const {error:uploadError}=await supabase.storage.from('delivery-packages').upload(photoPath,file,{contentType:file.type,upsert:false});
+    if(uploadError) throw uploadError;
+  }
+  const {error}=await supabase.rpc('delivery_update_package_details',{
+    p_request_id:requestId,p_package_description:description,p_package_photo_path:photoPath
+  });
+  if(error) throw error;
+  q('package-photo').value='';
+}
 async function proposeOrCounterOffer(){
-  const orderId = q('nego-order-select').value;
-  const amount = Math.max(0, parseInt(q('nego-amount').value||'0',10));
-  if(!orderId){ setMsg(q('nego-msg'),'Choisissez une commande.', 'err'); return; }
-  const ord = (lastOrders||[]).find(o=>o.id===orderId);
-  if(!ord){ setMsg(q('nego-msg'),'Commande introuvable.', 'err'); return; }
-  if(ord.delivery_fee_locked){ setMsg(q('nego-msg'),'Frais d?j? verrouill?s pour cette commande.', 'err'); return; }
+  const orderId=q('nego-order-select').value;
+  const amount=Math.max(0,parseInt(q('nego-amount').value||'0',10));
+  if(!orderId){setMsg(q('nego-msg'),'Choisissez une commande.','err');return;}
+  const ord=(lastOrders||[]).find(o=>o.id===orderId);
+  if(!ord){setMsg(q('nego-msg'),'Commande introuvable.','err');return;}
+  if(ord.delivery_fee_locked){setMsg(q('nego-msg'),'Frais déjà verrouillés pour cette commande.','err');return;}
   try{
-    setMsg(q('nego-msg'),'Envoi de la proposition...', 'info');
-    if(!currentNegoRequest){
-      const { data, error } = await supabase.rpc('delivery_create_request', { p_order_id: orderId, p_proposed_fee_xof: amount, p_pickup_address: null, p_dropoff_address: null, p_assigned_driver_user_id: null, p_photo_requested: !!q('nego-photo-required')?.checked });
+    setMsg(q('nego-msg'),'Envoi de la demande...','info');
+    let requestId=currentNegoRequest?.id||null;
+    if(!currentNegoRequest||['cancelled','expired'].includes(currentNegoRequest.status)){
+      const {data,error}=await supabase.rpc('delivery_create_request',{
+        p_order_id:orderId,p_proposed_fee_xof:amount,p_pickup_address:null,p_dropoff_address:null,
+        p_assigned_driver_user_id:null,p_photo_requested:!!q('nego-photo-required')?.checked
+      });
       if(error) throw error;
-      setMsg(q('nego-msg'),`Proposition envoy?e (${money(amount)}). En attente d'un livreur / accord.`, 'ok');
-    } else if(currentNegoRequest.status==='cancelled' || currentNegoRequest.status==='expired'){
-      const { error } = await supabase.rpc('delivery_create_request', { p_order_id: orderId, p_proposed_fee_xof: amount, p_pickup_address: null, p_dropoff_address: null, p_assigned_driver_user_id: null, p_photo_requested: !!q('nego-photo-required')?.checked });
+      requestId=data?.request_id||null;
+      if(!requestId) throw new Error('Demande créée, mais identifiant introuvable. Actualisez puis réessayez.');
+    }else{
+      const {error}=await supabase.rpc('delivery_client_counter_offer',{p_request_id:requestId,p_amount_xof:amount,p_note:null});
       if(error) throw error;
-      setMsg(q('nego-msg'),`Nouvelle proposition envoy?e (${money(amount)}).`, 'ok');
-    } else {
-      const { error } = await supabase.rpc('delivery_client_counter_offer', { p_request_id: currentNegoRequest.id, p_amount_xof: amount, p_note: null });
-      if(error) throw error;
-      setMsg(q('nego-msg'),`Contre-proposition envoy?e (${money(amount)}).`, 'ok');
     }
+    await savePackageDetails(requestId);
+    setMsg(q('nego-msg'),`Demande envoyée (${money(amount)}). Type et photo du colis enregistrés.`,'ok');
     await loadOrders();
     await loadNegotiationForOrder(orderId);
-  }catch(e){ setMsg(q('nego-msg'), e.message||String(e), 'err'); }
+  }catch(e){setMsg(q('nego-msg'),e.message||String(e),'err');}
 }
-
 async function acceptCurrentOffer(){
   const orderId = q('nego-order-select').value;
   if(!orderId || !currentNegoRequest){ setMsg(q('nego-msg'),'Aucune demande ? accepter.', 'err'); return; }
