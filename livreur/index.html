@@ -77,7 +77,7 @@ async function loadMissions(){
   setMsg('Chargement des missions...');
   // Visible rows are controlled by RLS (assigned to me, or open unassigned for approved driver, or admin)
   const { data, error } = await supabase.from('delivery_requests')
-    .select('id,order_id,client_user_id,assigned_driver_user_id,pickup_address,dropoff_address,recipient_name,recipient_phone,package_description,status,proposed_fee_xof,current_offer_xof,current_offer_by,accepted_fee_xof,fee_locked,locked_at,created_at,updated_at,cancel_reason')
+    .select('id,order_id,client_user_id,assigned_driver_user_id,pickup_address,dropoff_address,recipient_name,recipient_phone,package_description,package_photo_path,status,proposed_fee_xof,current_offer_xof,current_offer_by,accepted_fee_xof,fee_locked,locked_at,created_at,updated_at,cancel_reason')
     .in('status',['proposed','countered','accepted','locked','cancelled'])
     .order('created_at',{ascending:false}).limit(100);
   if(error){ q('missions-box').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); setMsg('Erreur de chargement.','err'); return; }
@@ -109,7 +109,7 @@ function renderMissions(){
     const canRefuse = canAct && mine; // only assigned driver can cancel via RPC; unassigned can ignore
     const statusPill = locked ? '<span class="pill ok">Verrouill?</span>' : (m.status==='cancelled'?'<span class="pill bad">Annul?e</span>':`<span class="pill warn">${esc(m.status)}</span>`);
     return `<tr>
-      <td><div class="cell-main">#${esc(m.id.slice(0,8))}</div><div class="cell-sub">${esc(m.pickup_address||'D?part non pr?cis?')} ? ${esc(m.dropoff_address||'Destination non pr?cis?e')}</div><div class="cell-sub">Commande: ${esc((m.order_id||'-').slice(0,8))}${mine?' ? <strong>Assign?e ? vous</strong>':''}</div></td>
+      <td><div class="cell-main">#${esc(m.id.slice(0,8))}</div><div class="cell-sub">${esc(m.pickup_address||'D?part non pr?cis?')} ? ${esc(m.dropoff_address||'Destination non pr?cis?e')}</div><div class="cell-sub">Commande: ${esc((m.order_id||'-').slice(0,8))}${mine?' ? <strong>Assign?e ? vous</strong>':''}</div>${m.package_description?`<div class="cell-sub"><strong>Colis :</strong> ${esc(m.package_description)}</div>`:''}</td>
       <td>${statusPill}${m.fee_locked?`<div class="cell-sub">${money(m.accepted_fee_xof||m.current_offer_xof)}</div>`:''}</td>
       <td><strong>${money(m.current_offer_xof||0)}</strong></td>
       <td>${esc(m.current_offer_by||'-')}</td>
@@ -140,6 +140,11 @@ async function loadDetail(id){
   pill.className = locked ? 'pill ok' : 'pill warn';
   pill.textContent = locked ? 'Montant verrouill?' : `Statut: ${m.status}`;
   const { data: offers, error } = await supabase.from('delivery_request_offers').select('actor_role,kind,amount_xof,note,created_at').eq('request_id', id).order('created_at',{ascending:false}).limit(20);
+  let packagePhotoUrl=null;
+  if(m.package_photo_path){
+    const {data:signed,error:signedError}=await supabase.storage.from('delivery-packages').createSignedUrl(m.package_photo_path,600);
+    if(!signedError) packagePhotoUrl=signed?.signedUrl||null;
+  }
   if(error){ q('mission-detail').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   q('mission-detail').innerHTML = `
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -148,6 +153,7 @@ async function loadDetail(id){
       <span class="pill neutral">Offre actuelle: ${money(m.current_offer_xof||0)} (${esc(m.current_offer_by||'-')})</span>
     </div>
     <p class="muted" style="font-size:12px;margin:0 0 8px">Cr??e: ${fmtDate(m.created_at)} ? Maj: ${fmtDate(m.updated_at)} ${m.locked_at?`? Verrouill?e: ${fmtDate(m.locked_at)}`:''}</p>
+    ${m.package_description?`<div style="margin:10px 0;padding:10px;border:1px solid #e5e7eb;border-radius:10px"><strong>Type et description du colis</strong><p style="margin:5px 0 0">${esc(m.package_description)}</p>${packagePhotoUrl?`<a href="${esc(packagePhotoUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir la photo du colis</a><div><img src="${esc(packagePhotoUrl)}" alt="Photo du colis" style="max-width:240px;max-height:190px;border-radius:10px;margin-top:6px"></div>`:'<p class="muted" style="font-size:12px;margin:5px 0 0">Aucune photo jointe.</p>'}</div>`:''}
     <div style="font-size:13px"><strong>Historique</strong></div>
     ${(offers&&offers.length)?`<ul style="margin:6px 0 0 18px;padding:0">${offers.map(o=>`<li style="margin:4px 0"><span class="muted">${fmtDate(o.created_at)}</span> ? <strong>${esc(o.actor_role)}</strong> ${esc(o.kind)} ${o.amount_xof!=null?`<strong>${money(o.amount_xof)}</strong>`:''} ${o.note?`<span class="muted">(${esc(o.note)})</span>`:''}</li>`).join('')}</ul>`:'<p class="muted" style="margin:6px 0 0">Aucune offre.</p>'}
   `;
