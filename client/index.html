@@ -145,7 +145,7 @@ function fmtDate(s){ if(!s) return '-'; try{return new Date(s).toLocaleString('f
 function packagePhotoAttachment(url,path,fallbackDate){
   const parts=String(path||'').split('/');
   const storedName=parts[parts.length-1]||'photo-colis';
-  const match=storedName.match(/^(\\d{13})_[0-9a-f-]{36}_(.+)$/i);
+  const match=storedName.match(/^(\d{13})_[0-9a-f-]{36}_(.+)$/i);
   const fileName=match?match[2]:storedName;
   const uploadedAt=match?new Date(Number(match[1])).toISOString():fallbackDate;
   const extension=(fileName.split('.').pop()||'image').toUpperCase();
