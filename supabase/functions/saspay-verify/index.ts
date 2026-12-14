@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     if (url.protocol !== "https:" || url.username || url.password) return { ok: false as const, value: "" };
     if (url.hostname !== "sandbox-api.saspay.me" && url.hostname !== "api.saspay.me") return { ok: false as const, value: "" };
     if (url.port && url.port !== "443") return { ok: false as const, value: "" };
-    const path = url.pathname.replace(/\\/+$/, "");
+    const path = url.pathname.replace(/\/+$/, "");
     if (path !== "/api/v1") return { ok: false as const, value: "" };
     const host = url.hostname.toLowerCase();
     const isSandbox = host === "sandbox-api.saspay.me" && secretKey.startsWith("sk_test_");
