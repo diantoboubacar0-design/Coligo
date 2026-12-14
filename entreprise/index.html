@@ -58,7 +58,7 @@ const esc = (v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 const labels = {proposed:'En attente d’un livreur',countered:'Contre-proposition reçue',locked:'Accord conclu — paiement requis',cancelled:'Annulée',expired:'Expirée'};
 const {user,profile}=g;
 $('enterprise-name').textContent=profile?.display_name||user.email||'Entreprise';
-$('welcome-title').textContent='Bonjour '+(profile?.display_name||'');
+// Le message d'accueil personnalisé est défini par guardPage pour tous les espaces.
 function msg(el,text,kind=''){el.textContent=text;el.className='pay-msg '+kind;}
 async function loadShipments(){
   $('shipments-box').textContent='Chargement…';
