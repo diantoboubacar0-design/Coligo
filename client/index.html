@@ -783,6 +783,8 @@ async function loadOrders(){
   box.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>payOrder(b.getAttribute('data-pay')));
 }
 
+let personalPaymentPollUntil=0;
+let personalPaymentPollTimer=null;
 async function loadClientMissions(){
   const box=q('client-missions-box');
   const { data:{user} } = await supabase.auth.getUser();
@@ -849,6 +851,19 @@ async function loadClientMissions(){
   box.querySelectorAll('[data-pay-personal]').forEach(b=>b.onclick=()=>payPersonalDelivery(b.getAttribute('data-pay-personal')));
   box.querySelectorAll('[data-issue-code]').forEach(b=>b.onclick=()=>issueRecipientCode(b.getAttribute('data-issue-code')));
   box.querySelectorAll('[data-view-proof]').forEach(b=>b.onclick=()=>loadClientProofPhoto(b.getAttribute('data-view-proof')));
+
+  // Poll server verification briefly while a personal-delivery payment is pending.
+  // The signed SasPay webhook remains the primary instant path; polling recovers missed/delayed callbacks.
+  const hasPendingPayment=[...paymentStateByRequest.values()].some(state=>state==='pending'||state==='unknown');
+  if(hasPendingPayment){
+    if(!personalPaymentPollUntil) personalPaymentPollUntil=Date.now()+120000;
+    if(Date.now()<personalPaymentPollUntil&&!personalPaymentPollTimer){
+      personalPaymentPollTimer=setTimeout(()=>{personalPaymentPollTimer=null;loadClientMissions();},4000);
+    }
+  }else{
+    personalPaymentPollUntil=0;
+    if(personalPaymentPollTimer){clearTimeout(personalPaymentPollTimer);personalPaymentPollTimer=null;}
+  }
 }
 
 async function payPersonalDelivery(missionId){
