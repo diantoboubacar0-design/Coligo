@@ -165,3 +165,27 @@ button,.btn,.btn-xs,.side-link{touch-action:manipulation}
   .admin-main{padding-bottom:max(14px,env(safe-area-inset-bottom))}
   .sidebar{padding-top:max(12px,env(safe-area-inset-top))}
 }
+
+/* Mobile bottom navigation for authenticated client and courier spaces */
+.admin-mobile-bottom-nav{display:none}
+@media(max-width:680px){
+  body.admin-body{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+  .admin-main{padding-bottom:96px}
+  .admin-mobile-bottom-nav{
+    position:fixed;z-index:500;left:0;right:0;bottom:0;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.98);border-top:1px solid #e5e7eb;
+    box-shadow:0 -4px 18px rgba(11,18,32,.10);backdrop-filter:blur(12px)
+  }
+  .admin-mobile-tab{
+    appearance:none;border:0;background:transparent;display:flex;min-width:0;
+    flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    color:#596579;text-decoration:none;font:inherit;font-size:11px;font-weight:700;
+    padding:3px 0;cursor:pointer;touch-action:manipulation
+  }
+  .admin-mobile-tab span{font-size:23px;line-height:1.1;font-weight:700}
+  .admin-mobile-tab small{font-size:10px;line-height:1.2}
+  .admin-mobile-tab.is-active{color:#ff6b00}
+  .admin-mobile-tab:focus-visible{outline:2px solid #ff6b00;outline-offset:2px;border-radius:8px}
+}
