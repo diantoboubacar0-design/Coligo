@@ -785,6 +785,16 @@ async function loadOrders(){
 
 let personalPaymentPollUntil=0;
 let personalPaymentPollTimer=null;
+// Keep the one-time plaintext recipient code in memory so mission-list refreshes
+// do not erase it. The database stores only a hash, so it cannot be fetched again.
+const recipientCodeByMission=new Map();
+function recipientCodeMarkup(entry){
+  if(!entry) return '';
+  if(!entry.expiresAt || Date.parse(entry.expiresAt)<=Date.now()){
+    return '<p class="muted" style="font-size:12px">Ce code a expiré. Vous pouvez en générer un nouveau.</p>';
+  }
+  return '<div class="pill ok" style="font-size:18px;letter-spacing:3px;padding:8px 12px">'+esc(entry.code)+'</div><p class="muted" style="font-size:12px">Valable jusqu’au '+fmtDate(entry.expiresAt)+'. Donnez ce code uniquement au livreur à la remise.</p>';
+}
 async function loadClientMissions(){
   const box=q('client-missions-box');
   const { data:{user} } = await supabase.auth.getUser();
@@ -844,7 +854,7 @@ async function loadClientMissions(){
       <button class="btn btn-outline btn-sm" data-coligo-chat-kind="courier" data-coligo-chat-target="${m.id}">Contacter le livreur</button>
       ${paymentState==='paid'?'<span class="pill ok">Paiement confirmé</span>':paymentState==='unknown'?'<span class="pill warn">Vérification du paiement en cours</span>':''}
       ${canPayPersonal?`<button class="btn btn-primary btn-sm" data-pay-personal="${m.id}">Payer cette livraison</button>`:''}
-      ${canCode?`<button class="btn btn-outline btn-sm" data-issue-code="${m.id}">Afficher / renouveler le code destinataire</button><div id="recipient-code-${m.id}" style="margin-top:8px"></div>`:''}
+      ${canCode?`<button class="btn btn-outline btn-sm" data-issue-code="${m.id}">Afficher / renouveler le code destinataire</button><div id="recipient-code-${m.id}" style="margin-top:8px">${recipientCodeMarkup(recipientCodeByMission.get(m.id))}</div>`:''}
       ${m.status==='completed'&&m.photo_required?`<button class="btn btn-outline btn-sm" data-view-proof="${m.id}">Voir la photo de remise</button><div id="delivery-proof-${m.id}" style="margin-top:8px"></div>`:''}
     </div>`;
   }).join('');
@@ -924,15 +934,20 @@ async function loadClientProofPhoto(missionId){
   finally{if(btn){btn.disabled=false;btn.textContent='Voir la photo de remise';}}
 }
 async function issueRecipientCode(missionId){
-  const target=q('recipient-code-'+missionId);
   const btn=document.querySelector('[data-issue-code="'+missionId+'"]');
   if(btn){btn.disabled=true;btn.textContent='Génération...';}
   setMsg(q('delivery-client-msg'),'Génération du code destinataire...', 'info');
   try{
     const {data,error}=await supabase.rpc('delivery_issue_recipient_code',{p_mission_id:missionId});
     if(error) throw error;
-    target.innerHTML='<div class="pill ok" style="font-size:18px;letter-spacing:3px;padding:8px 12px">'+esc(data.recipient_code)+'</div><p class="muted" style="font-size:12px">Valable jusqu’au '+fmtDate(data.expires_at)+'. Donnez ce code uniquement au livreur à la remise.</p>';
-    setMsg(q('delivery-client-msg'),'Code généré. Présentez-le au livreur lors de la remise.', 'ok');
+    if(!data?.recipient_code||!data?.expires_at) throw new Error('Le serveur n’a pas retourné de code valide.');
+    // Save before touching the DOM: a background mission refresh may have replaced
+    // the original target while the RPC was running.
+    const entry={code:String(data.recipient_code),expiresAt:data.expires_at};
+    recipientCodeByMission.set(missionId,entry);
+    const currentTarget=q('recipient-code-'+missionId);
+    if(currentTarget) currentTarget.innerHTML=recipientCodeMarkup(entry);
+    setMsg(q('delivery-client-msg'),'Code généré. Il restera affiché même si le suivi se rafraîchit. Présentez-le au livreur lors de la remise.', 'ok');
   }catch(e){
     const errorText=String(e?.message||e||'');
     if(errorText.includes('payment_required_before_recipient_code')){
