@@ -340,7 +340,7 @@ async function loadDriverWallet(){
 }
 async function saveDriverWithdrawalPhone(withdrawalId){
  const input=q('withdrawal-phone-'+withdrawalId),phone=input?.value.trim(),msg=q('driver-wallet-msg');
- if(!phone||!/^(?:\\+226)?[0-9]{8}$/.test(phone.replace(/[\\s-]/g,''))){msg.textContent='Saisissez un numéro valide à 8 chiffres (indicatif +226 facultatif).';return;}
+ if(!phone||!/^(?:\+226)?[0-9]{8}$/.test(phone.replace(/[\s-]/g,''))){msg.textContent='Saisissez un numéro valide à 8 chiffres (indicatif +226 facultatif).';return;}
  const btn=document.querySelector('[data-save-withdrawal-phone="'+withdrawalId+'"]');if(btn)btn.disabled=true;
  try{const {error}=await supabase.rpc('set_driver_withdrawal_payout_phone',{p_withdrawal_id:withdrawalId,p_payout_phone:phone});if(error)throw error;msg.textContent='Numéro ajouté à ta demande de retrait.';await loadDriverWallet();}
  catch(e){msg.textContent=e.message||String(e);}finally{if(btn)btn.disabled=false;}
@@ -348,7 +348,7 @@ async function saveDriverWithdrawalPhone(withdrawalId){
 async function requestDriverWithdrawal(){
  const amount=Number(q('driver-withdrawal-amount').value),phone=q('driver-withdrawal-phone').value.trim(),msg=q('driver-wallet-msg');
  if(!Number.isSafeInteger(amount)||amount<=0){msg.textContent='Saisissez un montant entier supérieur à zéro.';return;}
- if(!/^(?:\\+226)?[0-9]{8}$/.test(phone.replace(/[\\s-]/g,''))){msg.textContent='Saisissez un numéro valide à 8 chiffres (indicatif +226 facultatif).';return;}
+ if(!/^(?:\+226)?[0-9]{8}$/.test(phone.replace(/[\s-]/g,''))){msg.textContent='Saisissez un numéro valide à 8 chiffres (indicatif +226 facultatif).';return;}
  if(!confirm('Confirmer la demande de retrait de '+money(amount)+' vers le numéro '+phone+' ? Elle sera envoyée à l’administrateur pour approbation.'))return;
  const btn=q('driver-withdrawal-submit');btn.disabled=true;msg.textContent='Envoi de la demande...';
  try{const {error}=await supabase.rpc('request_driver_withdrawal',{p_amount_xof:amount,p_payout_phone:phone});if(error)throw error;q('driver-withdrawal-amount').value='';q('driver-withdrawal-phone').value='';msg.textContent='Demande envoyée avec le numéro de réception. Le retrait attend l’approbation administrative.';await loadDriverWallet();}
