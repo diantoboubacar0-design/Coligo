@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ColiGo - endpoint Supabase Edge Function (Deno) : initialisation paiement Saspay.
  * Source officielle (SasPay docs):
  * - POST /checkout-sessions/  https://docs.saspay.me (OpenAPI: /checkout-sessions/)
@@ -33,25 +33,27 @@ function ref() {
   return `CG-${ymd}-${rnd}`;
 }
 
-function assertSandboxSaspayApiBase(raw: string) {
+function validateSaspayApiBase(raw: string, secretKey: string) {
   const value = String(raw || "").trim();
   let url: URL;
-  try { url = new URL(value); } catch { return { ok: false as const, reason: "invalid_url", value: "" }; }
-  if (url.protocol !== "https:") return { ok: false as const, reason: "https_required", value: "" };
-  if (url.username || url.password) return { ok: false as const, reason: "credentials_not_allowed", value: "" };
-  if (url.hostname !== "sandbox-api.saspay.me") return { ok: false as const, reason: "host_not_allowed", value: "" };
-  if (url.port && url.port !== "443") return { ok: false as const, reason: "port_not_allowed", value: "" };
+  try { url = new URL(value); } catch { return { ok: false as const, value: "" }; }
+  if (url.protocol !== "https:" || url.username || url.password) return { ok: false as const, value: "" };
+  if (url.port && url.port !== "443") return { ok: false as const, value: "" };
   const path = url.pathname.replace(/\/+$/, "");
-  if (path !== "/api/v1") return { ok: false as const, reason: "path_not_allowed", value: "" };
-  return { ok: true as const, reason: "ok", value: url.origin + path };
+  if (path !== "/api/v1") return { ok: false as const, value: "" };
+  const host = url.hostname.toLowerCase();
+  const isSandbox = host === "sandbox-api.saspay.me" && secretKey.startsWith("sk_test_");
+  const isLive = host === "api.saspay.me" && secretKey.startsWith("sk_live_");
+  if (!isSandbox && !isLive) return { ok: false as const, value: "" };
+  return { ok: true as const, value: url.origin + path };
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
 
-  const SASPAY_SECRET_KEY = Deno.env.get("SASPAY_SECRET_KEY");
-  const baseCheck = assertSandboxSaspayApiBase(Deno.env.get("SASPAY_API_BASE") || "https://sandbox-api.saspay.me/api/v1");
+  const SASPAY_SECRET_KEY = Deno.env.get("SASPAY_SECRET_KEY") || "";
+  const baseCheck = validateSaspayApiBase(Deno.env.get("SASPAY_API_BASE") || "https://sandbox-api.saspay.me/api/v1", SASPAY_SECRET_KEY);
   if (!baseCheck.ok) {
     return json({ success: false, ok: false, error: "Refus�: SASPAY_API_BASE sandbox invalide (HTTPS + sandbox-api.saspay.me/api/v1 requis, aucun prod)." }, 500);
   }
@@ -60,8 +62,8 @@ Deno.serve(async (req) => {
   const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const PUBLIC_SITE_URL = (Deno.env.get("PUBLIC_SITE_URL") || "").replace(/\/$/, "");
 
-  if (SASPAY_SECRET_KEY && !SASPAY_SECRET_KEY.startsWith("sk_test_")) {
-    return json({ success: false, ok: false, error: "Refus�: SASPAY_SECRET_KEY doit �tre une cl� test sk_test_ (aucun paiement r�el)." }, 500);
+  if (!SASPAY_SECRET_KEY.startsWith("sk_test_") && !SASPAY_SECRET_KEY.startsWith("sk_live_")) {
+    return json({ success: false, ok: false, error: "Clé secrète SasPay invalide." }, 500);
   }
   if (!SASPAY_SECRET_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !PUBLIC_SITE_URL) {
     return json({ success: false, error: "Configuration serveur manquante." }, 500);
@@ -280,7 +282,18 @@ Deno.serve(async (req) => {
   if (existing && linkedEnterpriseRequest && !existing.metadata?.enterprise_request_id) return json({ success: false, error: "Référence de paiement déjà utilisée." }, 409);
   if (existing && linkedPersonalRequest && existing.metadata?.personal_request_id !== personalRequestId) return json({ success: false, error: "Référence de paiement déjà liée à un autre envoi." }, 409);
   if (existing?.metadata?.enterprise_request_id && existing.metadata.enterprise_request_id !== enterpriseRequestId) return json({ success: false, error: "Référence de paiement déjà liée à une autre expédition." }, 409);
-  if (existing?.status === "paid") return json({ success: false, error: "Cette expédition est déjà payée." }, 409);
+  if (existing?.status === "paid") {
+    return json({
+      success: true,
+      data: {
+        reference: existing.reference,
+        status: "paid",
+        paid: true,
+        already_paid: true,
+        checkout_url: null,
+      },
+    });
+  }
   if (existing && ["failed", "cancelled", "expired"].includes(existing.status)) {
     return json({ success: false, error: "Le paiement précédent est terminé sans succès. Créez une nouvelle expédition pour relancer une demande de livraison." }, 409);
   }
