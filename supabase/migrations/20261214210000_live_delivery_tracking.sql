@@ -114,3 +114,24 @@ grant execute on function public.delivery_get_live_position(uuid) to authenticat
 
 comment on function public.delivery_get_live_position(uuid) is
   'Returns only the current position to the two participants of an active mission; stale coordinates are hidden.';
+
+create or replace function public.delivery_clear_live_position_after_end()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.status in ('completed','cancelled')
+     and old.status is distinct from new.status then
+    delete from public.delivery_driver_positions
+    where mission_id = new.id;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists delivery_clear_live_position_after_end on public.delivery_missions;
+create trigger delivery_clear_live_position_after_end
+  after update of status on public.delivery_missions
+  for each row execute function public.delivery_clear_live_position_after_end();
