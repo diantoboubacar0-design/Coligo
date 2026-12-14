@@ -256,7 +256,7 @@ Deno.serve(async (req) => {
   const order_type = String(body?.order_type || "marketplace").trim();
   const merchant_space = String(body?.merchant_space || "general").trim();
 
-  if (!Number.isInteger(product_amount_xof) || product_amount_xof < 0 || (product_amount_xof === 0 && !linkedEnterpriseRequest)) return json({ success: false, error: "Montant produits XOF invalide." }, 400);
+  if (!Number.isInteger(product_amount_xof) || product_amount_xof < 0 || (product_amount_xof === 0 && !linkedEnterpriseRequest && !linkedPersonalRequest)) return json({ success: false, error: "Montant produits XOF invalide." }, 400);
   if (!Number.isInteger(delivery_fee_xof) || delivery_fee_xof < 0) return json({ success: false, error: "Frais de livraison XOF invalides." }, 400);
   if (order_gross_xof <= 0) return json({ success: false, error: "Montant total commande invalide." }, 400);
   if (!customer_name || !customer_email) return json({ success: false, error: "Nom et email client requis." }, 400);
