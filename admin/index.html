@@ -1,156 +1,25 @@
-<!doctype html><html lang="fr"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Administration - ColiGo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/styles.css">
-<link rel="stylesheet" href="../assets/admin.css">
-</head><body class="admin-body">
-<div class="admin-app">
-  <aside class="sidebar">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vue d’ensemble — ColiGo Admin</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="../assets/admin.css"></head><body class="admin-body"><div class="admin-app"><aside class="sidebar">
     <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
-    <div class="side-group">
-      <p class="side-label">Pilotage</p>
-      <a class="side-link active" href="#"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Vue d'ensemble</a>
-      <a class="side-link" href="#users"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 14v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Utilisateurs & rôles</a>
-      <a class="side-link" href="#verifications"><svg viewBox="0 0 24 24"><path d="m9 12 2 2 4-5M12 3 4 6v5c0 5 3.4 7.4 8 9 4.6-1.6 8-4 8-9V6l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Vérifications</a>
-      <a class="side-link" href="#etablissements"><svg viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M3 9v10h18V9M9 22V12h6v10" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Boutiques / Restaurants</a>
-      <a class="side-link" href="#orders">Commandes</a>
-      <a class="side-link" href="#drivers"><svg viewBox="0 0 24 24"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7v-5Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Livreurs</a>
-    </div>
-    <div class="side-group">
-      <p class="side-label">Configuration</p>
-      <a class="side-link" href="#commission"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Commission</a>
-      <a class="side-link" href="#withdrawals"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Retraits</a>
-      <a class="side-link" href="#paiements"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2 10h20" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Paiements <span class="side-tag">SasPay</span></a>
-      <a class="side-link" href="#audit"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8m8 4H8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Journal d'audit</a>
-    </div>
-    <div class="side-foot">
+    <div class="side-group"><p class="side-label">Administration</p><a class="side-link" href="./index.html" class="side-link active">Vue d’ensemble</a><a class="side-link" href="./users.html">Utilisateurs & rôles</a><a class="side-link" href="./verifications.html">Vérifications</a><a class="side-link" href="./establishments.html">Boutiques / Restaurants</a><a class="side-link" href="./orders.html">Commandes</a><a class="side-link" href="./drivers.html">Livreurs</a><a class="side-link" href="./withdrawals.html">Retraits</a><a class="side-link" href="./commission.html">Commission</a><a class="side-link" href="./payments.html">Paiements SasPay</a><a class="side-link" href="./audit.html">Journal d’audit</a></div><div class="side-foot">
       <div class="admin-id"><span class="admin-avatar">A</span><div><strong>Administrateur</strong><span>MFA AAL2 requis</span></div></div>
       <a class="side-back" href="../compte/">Mon compte</a>
       <a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a>
     </div>
-  </aside>
-
-  <div class="admin-main">
-    <header class="admin-top">
+  </aside><div class="admin-main"><header class="admin-top">
       <div>
         <p class="eyebrow">Administration</p>
-        <h1>Vue d'ensemble</h1>
+        <h1>Vue d’ensemble</h1>
         <p class="muted" style="margin-top:6px;font-size:13px">Données réelles uniquement. Actions sensibles auditables serveur. Admin = MFA AAL2 + rôle approuvé.</p>
       </div>
       <div class="admin-top-actions">
         <span class="mfa-pill"><span class="dot ok"></span><span id="admin-who">Admin</span> · <span id="admin-aal">AAL?</span></span>
         <button class="btn btn-outline btn-sm" id="admin-refresh" type="button">Actualiser</button>
       </div>
-    </header>
-
-    <section class="kpi-grid">
+    </header><main class="admin-page-content"><section class="kpi-grid">
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Utilisateurs</span><span class="kpi-ic blue"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value" id="kpi-users">-</div><div class="kpi-sub">Comptes réels (auth.users)</div></div>
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Établissements</span><span class="kpi-ic orange"><svg viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M3 9v10h18V9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value" id="kpi-establishments">-</div><div class="kpi-sub" id="kpi-establishments-sub">Données réelles</div></div>
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Commandes/paiements</span><span class="kpi-ic green"><svg viewBox="0 0 24 24"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value" id="kpi-deliveries">-</div><div class="kpi-sub" id="kpi-deliveries-sub">Données réelles</div></div>
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Demandes de rôle</span><span class="kpi-ic warn"><svg viewBox="0 0 24 24"><path d="m9 12 2 2 4-5M12 3 4 6v5c0 5 3.4 7.4 8 9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value" id="kpi-verif">-</div><div class="kpi-sub" id="kpi-verif-sub">En attente d'action</div></div>
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Retraits en attente</span><span class="kpi-ic ink"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value" id="kpi-withdrawals">-</div><div class="kpi-sub" id="kpi-withdrawals-sub">Autorisation admin obligatoire</div></div>
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Paiements</span><span class="kpi-ic muted"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value small muted">SasPay</div><div class="kpi-sub">Sandbox uniquement · aucune opération réelle</div></div>
-    </section>
-
-    <section class="panel-grid">
-      <div class="panel" id="verifications">
-        <div class="panel-h"><div><h2>Demandes de rôle en attente</h2><p>Décision humaine, journalisée côté serveur (RPC admin).</p></div><span class="pill warn">Action requise</span></div>
-        <p id="admin-msg" class="muted" style="padding:0 16px"></p>
-        <table class="table">
-          <thead><tr><th>Compte</th><th>Rôle demandé</th><th>Statut</th><th>Demandé le</th><th>Action</th></tr></thead>
-          <tbody id="role-requests-body"><tr class="empty-row"><td colspan="5">Chargement...</td></tr></tbody>
-        </table>
-      </div>
-
-      <div class="panel" id="identity-precheck" style="margin-top:22px"><div class="panel-h"><div><h2>Précontrôle automatique — Livreurs et Boutiques</h2><p>Le système vérifie les pièces obligatoires, leur dernier statut et le format du fichier.</p></div><span class="pill neutral">Aide à la décision</span></div><p class="muted" style="padding:0 16px;font-size:12px">Ce contrôle ne certifie pas l’authenticité d’une CNIB, d’un passeport ou d’un permis. Ouvrez les pièces et vérifiez leur concordance avant de les valider. L’approbation finale du rôle reste une action admin distincte.</p><table class="table"><thead><tr><th>Compte</th><th>Rôle</th><th>Pièces exigées</th><th>Résultat du précontrôle</th><th>Suite</th></tr></thead><tbody id="identity-precheck-body"><tr><td colspan="5">Chargement...</td></tr></tbody></table></div>      <div class="panel" id="identity-documents" style="margin-top:22px">
-        <div class="panel-h"><div><h2>Justificatifs d’identité privés</h2><p>Documents accessibles uniquement aux administrateurs autorisés. Toute décision est auditée.</p></div><button class="btn btn-outline btn-sm" id="identity-refresh" type="button">Actualiser</button></div>
-        <div class="identity-legend"><span><i class="identity-dot selfie"></i> Selfie</span><span><i class="identity-dot front"></i> Recto</span><span><i class="identity-dot back"></i> Verso</span><span>Chaque photo est examinée séparément. Le dossier professionnel reste bloqué tant que les pièces requises ne sont pas toutes approuvées.</span></div><div id="identity-documents-body" class="identity-groups"><p class="identity-loading">Chargement des dossiers privés…</p></div>
-      </div>
-      <div class="panel" id="commission">
-        <div class="panel-h"><div><h2>Commission &amp; frais SasPay</h2><p>Commission ColiGo sur les <strong>frais de livraison uniquement</strong> (jamais sur les produits). Répartition frais SasPay configurable. Modifications auditées.</p></div><span class="pill neutral">RPC admin (AAL2)</span></div>
-        <div class="commission-box">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px">
-            <label class="field"><span>Commission ColiGo (livraison)</span><div class="input-affix"><input id="fin-commission" type="number" min="0" max="100" step="0.01" placeholder="20"><span>%</span></div></label>
-            <label class="field"><span>Mode frais SasPay</span><div class="input-affix"><select id="fin-mode"><option value="reported_by_saspay">Frais réels SasPay (si reportés)</option><option value="fixed_amount">Montant fixe</option></select></div></label>
-            <label class="field"><span>Part client frais SasPay</span><div class="input-affix"><input id="fin-client" type="number" min="0" max="100" step="0.01" placeholder="50"><span>%</span></div></label>
-            <label class="field"><span>Part commerçant frais SasPay</span><div class="input-affix"><input id="fin-merchant" type="number" min="0" max="100" step="0.01" placeholder="50"><span>%</span></div></label>
-            <label class="field"><span>Frais SasPay fixes</span><div class="input-affix"><input id="fin-fixed" type="number" min="0" step="1" placeholder="0"><span>XOF</span></div></label>
-            <label class="field"><span>Plafond frais client</span><div class="input-affix"><input id="fin-max" type="number" min="0" step="1" placeholder="(optionnel)"><span>XOF</span></div></label>
-          </div>
-          <p class="commission-note">La configuration est lue/enregistrée via RPC admin (AAL2). Chaque modification exige un motif et est auditée. Les frais SasPay réels ne sont appliqués que si reportés par l'API SasPay.</p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-            <button class="btn btn-outline btn-sm" id="fin-load" type="button">Charger la config</button>
-            <button class="btn btn-primary btn-sm" id="fin-save" type="button">Enregistrer</button>
-            <a class="btn btn-outline btn-sm" href="../paiement/index.html">Page paiement (sandbox)</a>
-          </div>
-          <p id="fin-status" style="margin-top:10px" role="status"></p>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel" id="users" style="margin-top:22px">
-      <div class="panel-h"><div><h2>Utilisateurs & rôles</h2><p>Comptes réels (lecture admin RPC). Suspension/réactivation via RPC auditée. Aucun rôle admin auto-attribué.</p></div></div>
-      <table class="table">
-        <thead><tr><th>Compte</th><th>E-mail</th><th>Rôles</th><th>Compte</th><th>Dernière activité</th><th>Action</th></tr></thead>
-        <tbody id="users-body"><tr class="empty-row"><td colspan="6">Chargement...</td></tr></tbody>
-      </table>
-    </section>
-
-    <section class="panel" id="etablissements" style="margin-top:22px">
-      <div class="panel-h"><div><h2>Boutiques / Restaurants</h2><p>Établissements réels. Décision admin auditée (approuver/refuser/suspendre).</p></div><span class="pill neutral">Données réelles</span></div>
-      <table class="table">
-        <thead><tr><th>Établissement</th><th>Type</th><th>Propriétaire</th><th>Statut</th><th>Créé le</th><th>Action / motif</th></tr></thead>
-        <tbody id="establishments-body"><tr class="empty-row"><td colspan="6">Chargement...</td></tr></tbody>
-      </table>
-    </section>
-
-    <section class="panel" id="orders" style="margin-top:22px">
-      <div class="panel-h"><div><h2>Commandes</h2><p>Suivi administratif en lecture seule. Les paiements restent confirmés exclusivement par vérification serveur SasPay.</p></div><button class="btn btn-outline btn-sm" id="orders-refresh" type="button">Rafraîchir</button></div>
-      <table class="table">
-        <thead><tr><th>Référence</th><th>Boutique / Restaurant</th><th>Client</th><th>Statut</th><th>Produits</th><th>Livraison</th><th>Créée le</th><th>Payée le</th></tr></thead>
-        <tbody id="orders-body"><tr class="empty-row"><td colspan="8">Chargement...</td></tr></tbody>
-      </table>
-    </section>
-
-    <section class="panel" id="drivers" style="margin-top:22px">
-      <div class="panel-h"><div><h2>Livreurs (public / privé)</h2><p>Profils livreurs réels. Séparation public/privé. Décision admin auditée.</p></div><span class="pill neutral">Données réelles</span></div>
-      <table class="table">
-        <thead><tr><th>Livreur</th><th>Type</th><th>Entreprise (si privé)</th><th>Statut</th><th>Créé le</th><th>Action</th></tr></thead>
-        <tbody id="drivers-body"><tr class="empty-row"><td colspan="6">Chargement...</td></tr></tbody>
-      </table>
-    </section>
-
-    <section class="panel" id="withdrawals" style="margin-top:22px">
-      <div class="panel-h"><div><h2>Retraits commerçants (autorisation admin)</h2><p>Flux obligatoire: <code>pending_authorization</code> → <code>approved/rejected</code> → <code>payout_processing</code> → <code>paid/payout_failed</code>. Aucun transfert sans approbation admin.</p></div><span class="pill warn">Contrôle requis</span></div>
-      <table class="table">
-        <thead><tr><th>Demande</th><th>Espace</th><th>Montant</th><th>Statut</th><th>Demandé le</th><th>Action / motif</th></tr></thead>
-        <tbody id="withdrawals-body"><tr class="empty-row"><td colspan="6">Chargement...</td></tr></tbody>
-      </table>
-<div style="margin-top:22px"><div class="panel-h"><div><h2>Retraits des livreurs</h2><p>Les demandes sont réservées puis soumises à approbation. Après approbation, le paiement est effectué manuellement et confirmé par référence.</p></div><span class="pill warn">Approbation obligatoire</span></div><table class="table"><thead><tr><th>Demande / livreur</th><th>Montant</th><th>Statut</th><th>Demandé le</th><th>Action</th></tr></thead><tbody id="driver-withdrawals-body"><tr class="empty-row"><td colspan="5">Chargement...</td></tr></tbody></table></div>
-    </section>
-
-    <section class="panel-grid" style="margin-top:22px">
-      <div class="panel" id="audit">
-        <div class="panel-h"><div><h2>Journal d'audit</h2><p>Horodatage, acteur, action, motif. Lecture seule.</p></div><span class="pill neutral">Lecture seule</span></div>
-        <div class="audit-list" id="audit-list"><div class="audit-item"><div>Chargement...</div></div></div>
-      </div>
-      <div class="panel" id="paiements">
-        <div class="panel-h"><div><h2>Paiements (SasPay)</h2><p>Burkina Faso · XOF · Mobile Money/carte selon compte. Vérification serveur obligatoire.</p></div><span class="pill warn">Sandbox / config requise</span></div>
-        <div class="empty-state" style="text-align:left;max-width:none">
-          <h3 style="margin-top:0">Intégration SasPay (sandbox)</h3>
-          <p style="max-width:none">Endpoints: <code>saspay-init</code>, <code>saspay-verify</code>, <code>saspay-webhook</code> (Supabase Edge Functions) + page <code>/paiement</code>. Aucun paiement réel. Statut payé uniquement après vérification serveur SasPay.</p>
-          <p style="max-width:none;margin-top:10px"><strong>Règles:</strong> SasPay uniquement. Orange Money exclu. Secrets serveur uniquement. Webhook HMAC signé.</p>
-          <a class="btn btn-outline btn-sm" href="../paiement/index.html">Ouvrir la page paiement</a>
-        </div>
-      </div>
-    </section>
-
-    <footer class="admin-footer"><span>ColiGo Admin — données réelles uniquement. Aucune donnée fictive.</span><span>SasPay sandbox · MFA AAL2 admin · audit serveur</span></footer>
-  </div>
-</div>
-<script src="../assets/config.js"></script>
-<script type="module" src="../assets/admin-app.js?v=20261212-role-no-reason-clean-ui"></script>
-<script type="module" src="../assets/admin-identity.js"></script>
-</body></html>
+    </section></main><footer class="admin-footer"><span>ColiGo Admin — données réelles uniquement.</span><span>SasPay · MFA AAL2 · audit serveur</span></footer></div></div><script src="../assets/config.js"></script><script type="module" src="../assets/admin-app.js?v=admin-pages-v1"></script></body></html>
