@@ -348,8 +348,21 @@ function bindFinance(){
   const saveBtn=q('fin-save'); if(saveBtn) saveBtn.addEventListener('click', ()=>saveFinanceConfig().catch(e=>setMsg('fin-status',e.message,false)));
 }
 
-async function refreshAll(){
-  await Promise.all([loadOverview(), loadRoleRequests(), loadUsers(), loadEstablishments(), loadDrivers(), loadOrders(), loadWithdrawals(), loadDriverWithdrawals(), loadAudit()]);
+async function refreshCurrentPage(){
+  const page = location.pathname.split('/').pop() || 'index.html';
+  const loaders = {
+    'index.html': [loadOverview],
+    'verifications.html': [loadRoleRequests],
+    'users.html': [loadUsers],
+    'establishments.html': [loadEstablishments],
+    'orders.html': [loadOrders],
+    'drivers.html': [loadDrivers],
+    'withdrawals.html': [loadWithdrawals, loadDriverWithdrawals],
+    'commission.html': [loadFinanceConfig],
+    'payments.html': [],
+    'audit.html': [loadAudit]
+  };
+  await Promise.all((loaders[page] || [loadOverview]).map(fn => fn()));
 }
 
 async function main(){
@@ -359,9 +372,8 @@ async function main(){
   const who = q('admin-who'); if(who) who.textContent = g.user.email || g.user.id;
   const aal = q('admin-aal'); if(aal) aal.textContent = (g.aal||'').toUpperCase() || 'AAL?';
   bindFinance();
-  await refreshAll();
-  await loadFinanceConfig().catch(()=>{});
-  const refresh = q('admin-refresh'); if(refresh) refresh.addEventListener('click', ()=>refreshAll().catch(console.error));
+  await refreshCurrentPage();
+  const refresh = q('admin-refresh'); if(refresh) refresh.addEventListener('click', ()=>refreshCurrentPage().catch(console.error));
   const ordersRefresh=q('orders-refresh'); if(ordersRefresh) ordersRefresh.addEventListener('click', ()=>loadOrders().catch(console.error));
 }
 
