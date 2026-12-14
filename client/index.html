@@ -45,7 +45,13 @@
   <a class="btn btn-outline btn-sm" href="#suivi-livraison">Suivre une livraison</a>
   <a class="btn btn-outline btn-sm" href="#coligo-chat">Ouvrir la messagerie</a>
 </nav>
-<section class="panel" id="envoi-personnel" style="margin-top:18px">
+<section class="panel" id="available-couriers-map" style="margin:0 0 22px">
+  <div class="panel-h"><div><h2>Livreurs disponibles autour de vous</h2><p>Positions GPS actualisées automatiquement. Seuls les livreurs publics disponibles sont affichés.</p></div><span class="pill ok" id="public-courier-count">Chargement…</span></div>
+  <p id="public-courier-map-status" class="muted" role="status">Chargement des livreurs disponibles…</p>
+  <div id="public-courier-map" role="img" aria-label="Carte des livreurs publics actuellement disponibles" style="height:300px;width:100%;border-radius:14px;overflow:hidden;background:#e5e7eb"></div>
+  <p class="muted" style="font-size:11px;margin-top:8px">La position publique est masquée dès qu’un livreur accepte une mission. Pendant la livraison, seuls ce livreur et son client voient sa position exacte.</p>
+ </section>
+ <section class="panel" id="envoi-personnel" style="margin-top:18px">
   <div class="panel-h"><div><h2>Envoyer mon propre colis</h2><p>Vous n’avez pas besoin de commander dans une Boutique ou un Restaurant. Décrivez votre colis, indiquez le départ et l’arrivée, puis proposez vos frais de livraison.</p></div><span class="pill neutral">Livraison personnelle</span></div>
   <form id="personal-delivery-form" class="panel-grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">
     <label class="field"><span>Adresse de récupération *</span><input id="personal-pickup" required maxlength="500" placeholder="Quartier, rue, repère..."></label>
@@ -172,6 +178,58 @@ function esc(s){ return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&
 function fmtDate(s){ if(!s) return '-'; try{return new Date(s).toLocaleString('fr-FR');}catch{return String(s);} }
 const clientLiveMaps=new Map();
 let clientLivePollTimer=null;
+let publicCourierMap=null;
+let publicCourierMarkers=null;
+let publicCourierPollTimer=null;
+function ensurePublicCourierMap(){
+  if(publicCourierMap)return;
+  const el=q('public-courier-map');
+  if(!el)return;
+  publicCourierMap=L.map(el,{scrollWheelZoom:false}).setView([12,0],3);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19,attribution:'&copy; OpenStreetMap'
+  }).addTo(publicCourierMap);
+  publicCourierMarkers=L.layerGroup().addTo(publicCourierMap);
+}
+async function refreshPublicCourierMap(){
+  ensurePublicCourierMap();
+  const status=q('public-courier-map-status'),count=q('public-courier-count');
+  if(!publicCourierMap)return;
+  try{
+    const {data,error}=await supabase.rpc('driver_list_public_positions');
+    if(error)throw error;
+    const positions=Array.isArray(data)?data:[];
+    publicCourierMarkers.clearLayers();
+    const points=[];
+    positions.forEach(pos=>{
+      const lat=Number(pos.latitude),lng=Number(pos.longitude);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
+      const marker=L.circleMarker([lat,lng],{
+        radius:8,color:'#ffffff',weight:2,fillColor:'#16a34a',fillOpacity:0.95
+      }).bindTooltip('Livreur disponible');
+      publicCourierMarkers.addLayer(marker);
+      points.push([lat,lng]);
+    });
+    count.textContent=String(points.length)+' disponible(s)';
+    status.textContent=points.length
+      ?'Les positions sont mises à jour automatiquement. Les livreurs en mission ne figurent pas sur cette carte.'
+      :'Aucun livreur public n’est actuellement disponible à proximité.';
+    if(points.length){
+      if(points.length===1)publicCourierMap.setView(points[0],14);
+      else publicCourierMap.fitBounds(points,{padding:[24,24],maxZoom:14});
+    }
+  }catch(error){
+    count.textContent='Indisponible';
+    status.textContent='Carte indisponible : '+(error?.message||'réessayez plus tard.');
+  }
+}
+function startPublicCourierMapPolling(){
+  refreshPublicCourierMap();
+  if(publicCourierPollTimer)clearInterval(publicCourierPollTimer);
+  publicCourierPollTimer=setInterval(refreshPublicCourierMap,10000);
+}
+window.addEventListener('pagehide',()=>{if(publicCourierPollTimer)clearInterval(publicCourierPollTimer);});
+
 function clearClientLiveMaps(){
   for(const entry of clientLiveMaps.values()){try{entry.map.remove();}catch{}}
   clientLiveMaps.clear();
@@ -1053,6 +1111,7 @@ q('nego-propose').onclick = ()=> proposeOrCounterOffer();
 q('nego-accept').onclick = ()=> acceptCurrentOffer();
 q('nego-cancel').onclick = ()=> refuseNegotiation();
 
+startPublicCourierMapPolling();
 await loadShops();
 await loadOrders();
 await loadPersonalDeliveryRequests();
