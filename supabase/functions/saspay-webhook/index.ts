@@ -65,21 +65,24 @@ Deno.serve(async (req) => {
 
   const SASPAY_WEBHOOK_SECRET = Deno.env.get("SASPAY_WEBHOOK_SECRET");
   const SASPAY_SECRET_KEY = Deno.env.get("SASPAY_SECRET_KEY");
-  function assertSandboxSaspayApiBase(raw: string) {
+  function validateSaspayApiBase(raw: string, secretKey: string) {
     const value = String(raw || "").trim();
     let url: URL;
     try { url = new URL(value); } catch { return { ok: false as const, value: "" }; }
-    if (url.protocol !== "https:") return { ok: false as const, value: "" };
-    if (url.username || url.password) return { ok: false as const, value: "" };
-    if (url.hostname !== "sandbox-api.saspay.me") return { ok: false as const, value: "" };
+    if (url.protocol !== "https:" || url.username || url.password) return { ok: false as const, value: "" };
     if (url.port && url.port !== "443") return { ok: false as const, value: "" };
     const path = url.pathname.replace(/\/+$/, "");
     if (path !== "/api/v1") return { ok: false as const, value: "" };
+    const host = url.hostname.toLowerCase();
+    const isSandbox = host === "sandbox-api.saspay.me" && secretKey.startsWith("sk_test_");
+    const isLive = host === "api.saspay.me" && secretKey.startsWith("sk_live_");
+    if (!isSandbox && !isLive) return { ok: false as const, value: "" };
     return { ok: true as const, value: url.origin + path };
   }
-  const baseCheck = assertSandboxSaspayApiBase(Deno.env.get("SASPAY_API_BASE") || "https://sandbox-api.saspay.me/api/v1");
+  const apiDefault = SASPAY_SECRET_KEY?.startsWith("sk_live_") ? "https://api.saspay.me/api/v1" : "https://sandbox-api.saspay.me/api/v1";
+  const baseCheck = validateSaspayApiBase(Deno.env.get("SASPAY_API_BASE") || apiDefault, SASPAY_SECRET_KEY || "");
   if (!baseCheck.ok) {
-    return json({ ok: false, error: "Refusé: SASPAY_API_BASE sandbox invalide (HTTPS + sandbox-api.saspay.me/api/v1 requis)." }, 500);
+    return json({ ok: false, error: "Configuration SasPay invalide : hôte API et préfixe de clé incompatibles." }, 500);
   }
   const SASPAY_API_BASE = baseCheck.value;
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -87,8 +90,8 @@ Deno.serve(async (req) => {
   if (!SASPAY_WEBHOOK_SECRET || !SASPAY_SECRET_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     return json({ ok: false, error: "Configuration serveur manquante." }, 500);
   }
-  if (!SASPAY_SECRET_KEY.startsWith("sk_test_")) {
-    return json({ ok: false, error: "Refusé: SASPAY_SECRET_KEY doit être une clé test sk_test_ (aucun paiement réel)." }, 500);
+  if (!SASPAY_SECRET_KEY.startsWith("sk_test_") && !SASPAY_SECRET_KEY.startsWith("sk_live_")) {
+    return json({ ok: false, error: "Clé secrète SasPay invalide." }, 500);
   }
 
   const raw = new Uint8Array(await req.arrayBuffer());
@@ -112,8 +115,10 @@ Deno.serve(async (req) => {
   // 2) Idempotence: clé d'événement stable
   const body = payload?.data ?? payload;
   const txId = asString(pick(body, "transaction_id", "id", "payment_id", "transaction"));
-  const reference = asString(pick(body, "reference", "merchant_reference", "order_reference") ||
-    pick(body?.metadata, "reference", "order_reference", "merchant_reference"));
+  // SasPay's data.reference is its own transaction reference. ColiGo's checkout
+  // reference is carried in metadata.reference and must take precedence.
+  const reference = asString(pick(body?.metadata, "reference", "order_reference", "merchant_reference") ||
+    pick(body, "merchant_reference", "order_reference", "reference"));
   const statusHint = asString(pick(body, "status", "transaction_status"));
   // Idempotence: cle STABLE basee sur l'identite logique de l'evenement (type + transaction/reference + statut).
   // NE PAS inclure la signature ni l'horodatage: ils changent a chaque re-livraison du meme evenement.
