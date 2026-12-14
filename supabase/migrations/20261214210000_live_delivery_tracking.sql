@@ -81,7 +81,7 @@ begin
     raise exception 'not_authorized';
   end if;
 
-  if v_mission.status not in ('pickup_started','picked_up','in_transit') then
+  if v_mission.status not in ('assigned','pickup_started','picked_up','in_transit') then
     return jsonb_build_object('active', false, 'reason', 'tracking_not_started');
   end if;
 
