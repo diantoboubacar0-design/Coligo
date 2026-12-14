@@ -29,6 +29,13 @@
         <button class="btn btn-primary btn-sm" id="signup-btn" type="submit">Créer mon compte</button>
         <a class="btn btn-outline btn-sm" href="../connexion/">J’ai déjà un compte</a>
       </div>
+      <div style="margin-top:20px;text-align:center">
+        <p class="muted" style="font-size:13px;margin-bottom:10px">Ou continuer avec</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" id="google-signup" type="button" style="flex:1;min-width:180px">Continuer avec Google</button>
+          <button class="btn btn-outline btn-sm" id="facebook-signup" type="button" style="flex:1;min-width:180px">Continuer avec Facebook</button>
+        </div>
+      </div>
       <p id="msg" class="muted" style="margin-top:12px" role="status"></p>
     </form>
   </div>
@@ -40,6 +47,37 @@ const form=q('signup-form'), msg=q('msg'), btn=q('signup-btn');
 const nameLabel=q('signup-name-label');
 function updateNameLabel(){nameLabel.textContent=q('role').value==='entreprise'?"Nom de l'entreprise":"Nom complet";}
 updateNameLabel();
+async function continueWithSocial(provider){
+  const googleBtn=q('google-signup'), facebookBtn=q('facebook-signup');
+  googleBtn.disabled=true; facebookBtn.disabled=true;
+  setMsg(msg,'Redirection sécurisée vers '+(provider==='google'?'Google':'Facebook')+'...','info');
+  const full_name=q('full_name').value.trim();
+  const phone=q('phone').value.trim();
+  const sel=parseRoleSelection(q('role').value);
+  const redirectTo=new URL('../compte/',location.href).toString();
+  const {error}=await supabase.auth.signInWithOAuth({
+    provider,
+    options:{
+      redirectTo,
+      data:{
+        full_name: full_name || null,
+        phone_contact: phone || null,
+        country_code: q('coligo-country').value || null,
+        country_name: q('coligo-country').selectedOptions[0]?.textContent || null,
+        city: q('coligo-city').value.trim() || null,
+        preferred_language: q('coligo-language').value || 'fr',
+        requested_role: sel.role,
+        requested_establishment_kind: sel.establishment_kind
+      }
+    }
+  });
+  if(error){
+    setMsg(msg,error.message||'Connexion sociale indisponible. Vérifiez la configuration du fournisseur dans Supabase.','err');
+    googleBtn.disabled=false; facebookBtn.disabled=false;
+  }
+}
+q('google-signup').addEventListener('click',()=>continueWithSocial('google'));
+q('facebook-signup').addEventListener('click',()=>continueWithSocial('facebook'));
 function parseRoleSelection(raw){
   const v = String(raw||'');
   if(v.startsWith('commerce:')){
