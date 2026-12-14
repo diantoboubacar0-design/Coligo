@@ -407,14 +407,20 @@ async function addToCart(shopId, productId){
 
 async function loadCart(shopId){
   const box=q('cart-box');
-  if(!shopId){ box.textContent='Choisissez un établissement.'; return; }
+  if(!shopId){
+    currentShop=null;
+    box.textContent='Choisissez une Boutique ou un Restaurant, puis ajoutez un produit.';
+    q('btn-create-order').disabled=true;
+    return;
+  }
   const { data: { user } } = await supabase.auth.getUser();
+  if(!user){box.textContent='Session expirée. Reconnectez-vous.';q('btn-create-order').disabled=true;return;}
   const { data: cart, error: cartErr } = await supabase.from('carts').select('id').eq('user_id', user.id).eq('establishment_id', shopId).eq('status','open').maybeSingle();
-  if(cartErr){ box.textContent='Impossible de charger le panier : '+cartErr.message; q('btn-create-order').disabled=true; q('btn-pay-order').disabled=true; return; }
-  if(!cart){ box.textContent='Votre panier est vide. Ajoutez un produit pour commencer.'; q('btn-create-order').disabled=true; q('btn-pay-order').disabled=true; q('btn-pay-order').textContent='Payer via SasPay'; return; }
+  if(cartErr){ box.textContent='Impossible de charger le panier : '+cartErr.message; q('btn-create-order').disabled=true; return; }
+  if(!cart){ box.textContent='Votre panier est vide. Ajoutez un produit pour commencer.'; q('btn-create-order').disabled=true; return; }
   const { data: items, error } = await supabase.from('cart_items').select('id,qty,product_id,products(name,price_xof,stock_qty,is_active)').eq('cart_id', cart.id).order('created_at',{ascending:true});
   if(error){ box.innerHTML='<span class="pill warn">Erreur panier</span> '+esc(error.message); q('btn-create-order').disabled=true; return; }
-  if(!items || !items.length){ box.textContent='Votre panier est vide. Ajoutez un produit pour commencer.'; q('btn-create-order').disabled=true; q('btn-pay-order').disabled=true; return; }
+  if(!items || !items.length){ box.textContent='Votre panier est vide. Ajoutez un produit pour commencer.'; q('btn-create-order').disabled=true; return; }
   let total=0;
   box.innerHTML = '<table class="table"><thead><tr><th>Produit</th><th>Qté</th><th>Prix</th><th>Total</th><th></th></tr></thead><tbody>' + items.map(it=>{
     const p=it.products||{}; const line=Number(p.price_xof||0)*Number(it.qty||0); total+=line;
@@ -422,7 +428,6 @@ async function loadCart(shopId){
   }).join('') + `</tbody></table><p style="margin-top:8px"><strong>Total produits (indicatif): ${money(total)}</strong> <span class="muted" style="font-size:12px">(frais livraison négociés séparément, total final confirmé serveur)</span></p>`;
   box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>removeCartItem(b.getAttribute('data-rm'), shopId));
   q('btn-create-order').disabled=false;
-  q('btn-create-order').onclick=()=>createOrder(shopId);
 }
 
 async function removeCartItem(itemId, shopId){
@@ -754,6 +759,9 @@ async function loadOrders(){
   if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   lastOrders = data || [];
   fillNegoOrderSelect(lastOrders);
+  const payableOrder=lastOrders.find(o=>['pending_payment','payment_failed'].includes(o.status)&&!!o.delivery_fee_locked);
+  q('btn-pay-order').disabled=!payableOrder;
+  q('btn-pay-order').textContent=payableOrder?'Payer via SasPay':'Paiement après accord livraison';
   if(!data || !data.length){ box.textContent='Aucune commande.'; return; }
   box.innerHTML = '<table class="table"><thead><tr><th>Date</th><th>?tablissement</th><th>Statut</th><th>Livraison</th><th>Total client</th><th>Ref paiement</th><th></th></tr></thead><tbody>' + data.map(o=>{
     const totalClient = Number(o.product_total_xof||0) + Number(o.delivery_fee_xof||0);
@@ -848,6 +856,16 @@ async function loadClientNotifications(){
 }
 
 q('personal-delivery-form').addEventListener('submit',createPersonalDeliveryRequest);
+q('btn-create-order').addEventListener('click',()=>{
+  const shopId=q('shop-select').value||currentShop;
+  if(!shopId){setMsg(q('market-msg'),'Choisissez d’abord une Boutique ou un Restaurant, puis ajoutez un produit au panier.','err');q('shop-select').focus();return;}
+  createOrder(shopId);
+});
+q('btn-pay-order').addEventListener('click',()=>{
+  const payableOrder=(lastOrders||[]).find(o=>['pending_payment','payment_failed'].includes(o.status)&&!!o.delivery_fee_locked);
+  if(!payableOrder){setMsg(q('market-msg'),'Aucune commande prête au paiement. Terminez d’abord la négociation et obtenez l’accord du livreur.','err');return;}
+  payOrder(payableOrder.id);
+});
 q('market-search-form').addEventListener('submit', async (e)=>{ e.preventDefault(); await searchMarketplace(q('market-search').value); });
 q('shop-select').addEventListener('change', async (e)=>{ await loadProducts(e.target.value); await loadCart(e.target.value); });
 q('cart-refresh').onclick = ()=> currentShop && loadCart(currentShop);
