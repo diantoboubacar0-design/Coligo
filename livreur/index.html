@@ -26,6 +26,11 @@
   <a class="btn btn-primary btn-sm" href="../compte/" style="display:inline-flex;margin-top:12px">Compléter mon profil</a>
 </section>
 
+<section class="panel" id="driver-public-gps" style="margin:0 0 18px">
+  <div class="panel-h"><div><h2>Disponibilité sur la carte ColiGo</h2><p>Votre position est visible aux clients connectés uniquement lorsque votre profil public est validé et que vous n’avez aucune mission active.</p></div><span class="pill warn" id="driver-public-gps-status">GPS en attente</span></div>
+  <p id="driver-public-gps-message" class="muted" role="status">Ouvrez cet espace et autorisez la localisation pour apparaître comme livreur disponible.</p>
+</section>
+
 <section class="kpi-grid">
   <div class="kpi-card"><div class="kpi-label">Missions ouvertes</div><div class="kpi-value" id="kpi-open">-</div><div class="kpi-sub">Non assign?es / n?gociables</div></div>
   <div class="kpi-card"><div class="kpi-label">Mes missions</div><div class="kpi-value" id="kpi-mine">-</div><div class="kpi-sub">Assign?es ? moi</div></div>
@@ -260,6 +265,61 @@ async function refuseMission(id){
 
 const liveGpsWatchers = new Map();
 const liveGpsLastSentAt = new Map();
+let publicDriverGpsWatch=null;
+let publicDriverGpsLastSentAt=0;
+function stopPublicDriverGpsWatch(){
+  if(publicDriverGpsWatch!==null&&navigator.geolocation) navigator.geolocation.clearWatch(publicDriverGpsWatch);
+  publicDriverGpsWatch=null;
+}
+function setPublicDriverGpsStatus(label,message,type='warn'){
+  const status=q('driver-public-gps-status'),box=q('driver-public-gps-message');
+  if(status){status.className='pill '+(type==='ok'?'ok':'warn');status.textContent=label;}
+  if(box)box.textContent=message;
+}
+function syncPublicDriverGps(missions){
+  const hasActive=(missions||[]).some(m=>['assigned','pickup_started','picked_up','in_transit'].includes(m.status));
+  if(hasActive){
+    stopPublicDriverGpsWatch();
+    setPublicDriverGpsStatus('Mission en cours','Vous êtes retiré de la carte publique. Seul le client de votre mission peut voir votre position.','ok');
+    return;
+  }
+  if(!driverProfileCheckLoaded||!driverProfileComplete){
+    stopPublicDriverGpsWatch();
+    setPublicDriverGpsStatus('Profil à valider','Complétez et faites approuver votre profil livreur pour apparaître sur la carte.');
+    return;
+  }
+  if(!navigator.geolocation){
+    setPublicDriverGpsStatus('GPS indisponible','Votre navigateur ne prend pas en charge la géolocalisation.');
+    return;
+  }
+  if(publicDriverGpsWatch!==null)return;
+  setPublicDriverGpsStatus('Activation GPS','Autorisez la localisation pour apparaître comme livreur disponible.');
+  publicDriverGpsWatch=navigator.geolocation.watchPosition(async position=>{
+    if(position.coords.accuracy>250)return;
+    if(Date.now()-publicDriverGpsLastSentAt<8000)return;
+    publicDriverGpsLastSentAt=Date.now();
+    try{
+      const {error}=await supabase.rpc('driver_set_public_position',{
+        p_latitude:position.coords.latitude,
+        p_longitude:position.coords.longitude,
+        p_accuracy_m:position.coords.accuracy
+      });
+      if(error)throw error;
+      setPublicDriverGpsStatus('Disponible sur la carte','Votre position est visible aux clients connectés. Elle sera masquée dès l’acceptation d’une mission. Précision ±'+Math.round(position.coords.accuracy)+' m.','ok');
+    }catch(error){
+      if(String(error?.message||'').includes('driver_has_active_mission')){
+        stopPublicDriverGpsWatch();
+        setPublicDriverGpsStatus('Mission en cours','Vous êtes retiré de la carte publique. Seul le client de votre mission peut voir votre position.','ok');
+      }else{
+        setPublicDriverGpsStatus('GPS non partagé',error?.message||'Impossible de partager votre position.');
+      }
+    }
+  },error=>{
+    setPublicDriverGpsStatus('Autorisation GPS requise',error.code===1?'Autorisez la localisation dans le navigateur pour apparaître sur la carte.':'Signal GPS indisponible. Vérifiez le GPS et la connexion.');
+    stopPublicDriverGpsWatch();
+  },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+
 function stopDriverGpsWatch(missionId){
   const watchId=liveGpsWatchers.get(missionId);
   if(watchId!==undefined && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
@@ -267,6 +327,7 @@ function stopDriverGpsWatch(missionId){
   liveGpsLastSentAt.delete(missionId);
 }
 function syncDriverLiveGps(missions){
+  syncPublicDriverGps(missions||[]);
   const active=(missions||[]).filter(m=>['pickup_started','picked_up','in_transit'].includes(m.status));
   const activeIds=new Set(active.map(m=>m.id));
   for(const id of [...liveGpsWatchers.keys()]) if(!activeIds.has(id)) stopDriverGpsWatch(id);
@@ -304,7 +365,7 @@ function syncDriverLiveGps(missions){
     liveGpsWatchers.set(m.id,watchId);
   });
 }
-window.addEventListener('pagehide',()=>{for(const id of [...liveGpsWatchers.keys()])stopDriverGpsWatch(id);});
+window.addEventListener('pagehide',()=>{for(const id of [...liveGpsWatchers.keys()])stopDriverGpsWatch(id);stopPublicDriverGpsWatch();});
 
 async function getFreshDriverPosition(){
   if(!navigator.geolocation) throw new Error('Géolocalisation indisponible sur cet appareil.');
