@@ -95,8 +95,8 @@
           <form id="driver-form" class="commission-box">
             <label class="field"><span>Type de livreur</span><div class="input-affix"><select id="driver-type" required><option value="public">Livreur public</option><option value="private">Livreur privé (restaurant partenaire)</option><option value="enterprise">Livreur d’entreprise</option></select></div></label>
             <label class="field" id="driver-company-wrap" style="display:none"><span id="driver-company-label">Restaurant partenaire</span><div class="input-affix"><select id="driver-company"><option value="">Choisir un restaurant</option></select></div></label>
-            <label class="field"><span>Zone de travail (facultatif)</span><div class="input-affix"><input id="driver-zone" maxlength="120"></div></label>
-            <label class="field"><span>Type de véhicule (facultatif)</span><div class="input-affix"><input id="driver-vehicle" maxlength="80" placeholder="Moto, vélo..."></div></label>
+            <label class="field"><span>Zone de travail *</span><div class="input-affix"><input id="driver-zone" maxlength="120" required placeholder="Ex. Bobo-Dioulasso"></div></label>
+            <label class="field"><span>Type de véhicule *</span><div class="input-affix"><input id="driver-vehicle" maxlength="80" required placeholder="Moto, vélo, voiture..."></div></label>
             <button class="btn btn-primary btn-sm" type="submit" id="driver-submit">Créer mon profil livreur</button>
             <p id="driver-msg" class="muted" role="status"></p>
             <p id="driver-company-note" class="muted" style="font-size:12px;display:none"></p>
@@ -566,11 +566,20 @@ async function refreshProfessionalProfiles(user, roles){
     const {data:existing,error}=await withTimeout(supabase.from('driver_profiles').select('driver_type,status,zone,vehicle_type').eq('user_id',user.id).maybeSingle(),10000);
     if(error){q('driver-current').textContent='Impossible de vérifier le profil : '+error.message;q('driver-form').style.display='none';return;}
     if(existing){
-      q('driver-form').style.display='none';
-      q('driver-current').textContent='Profil déjà créé : '+(existing.driver_type==='private'?'Privé':(existing.driver_type==='enterprise'?'Entreprise':'Public'))+' · statut : '+existing.status+(existing.zone?' · zone : '+existing.zone:'')+(existing.vehicle_type?' · véhicule : '+existing.vehicle_type:'');
-      return;
+      q('driver-current').textContent='Profil déjà créé : '+(existing.driver_type==='private'?'Privé':(existing.driver_type==='enterprise'?'Entreprise':'Public'))+' · statut : '+existing.status;
+      q('driver-form').style.display='block';
+      q('driver-form').dataset.existingProfile='true';
+      q('driver-type').value=existing.driver_type;
+      q('driver-type').disabled=true;
+      q('driver-type').closest('label').style.display='none';
+      q('driver-company-wrap').style.display='none';
+      q('driver-zone').value=existing.zone||'';
+      q('driver-vehicle').value=existing.vehicle_type||'';
+      q('driver-submit').textContent='Enregistrer les informations';
+    }else{
+      q('driver-form').style.display='block';
+      q('driver-form').dataset.existingProfile='false';
     }
-    q('driver-form').style.display='block';
     const [restaurantResult,enterpriseResult]=await Promise.all([
       withTimeout(supabase.from('establishments').select('owner_user_id,name').eq('kind','restaurant').eq('status','approved').order('name'),10000),
       withTimeout(supabase.rpc('list_approved_enterprise_accounts'),10000)
@@ -583,7 +592,7 @@ async function refreshProfessionalProfiles(user, roles){
     function renderCompanyChoices(){
       const type=typeSelect.value;
       const linked=type==='private'||type==='enterprise';
-      q('driver-company-wrap').style.display=linked?'block':'none';
+      q('driver-company-wrap').style.display=q('driver-form').dataset.existingProfile==='true'?'none':(linked?'block':'none');
       q('driver-company-label').textContent=type==='enterprise'?'Entreprise partenaire':'Restaurant partenaire';
       const rows=type==='enterprise'
         ? enterprises.map(x=>({id:x.account_user_id,name:x.enterprise_name}))
@@ -615,11 +624,20 @@ async function refreshProfessionalProfiles(user, roles){
       e.preventDefault(); const btn=q('driver-submit'); btn.disabled=true; btn.textContent='Enregistrement...';
       try{
         const type=typeSelect.value, company=(type==='private'||type==='enterprise')?companySelect.value:null;
-        if(type==='private'&&!company) throw new Error('Choisissez un restaurant partenaire approuvé.');
-        if(type==='enterprise'&&!company) throw new Error('Choisissez une entreprise partenaire approuvée.');
-        const {error:saveErr}=await withTimeout(supabase.from('driver_profiles').insert({user_id:user.id,driver_type:type,company_user_id:company,zone:q('driver-zone').value.trim()||null,vehicle_type:q('driver-vehicle').value.trim()||null,status:'pending'}),15000);
-        if(saveErr) throw saveErr;
-        setMsg(q('driver-msg'),'Profil créé. Il est maintenant en attente de vérification par l’administration.','ok');
+        const zone=q('driver-zone').value.trim(),vehicle=q('driver-vehicle').value.trim();
+        if(!zone) throw new Error('Renseignez votre zone de travail.');
+        if(!vehicle) throw new Error('Renseignez votre type de véhicule.');
+        if(q('driver-form').dataset.existingProfile==='true'){
+          const {error:saveErr}=await withTimeout(supabase.rpc('driver_update_profile_details',{p_zone:zone,p_vehicle_type:vehicle}),15000);
+          if(saveErr) throw saveErr;
+          setMsg(q('driver-msg'),'Informations du profil enregistrées. Vérifiez également que votre selfie et votre pièce d’identité sont approuvés.','ok');
+        }else{
+          if(type==='private'&&!company) throw new Error('Choisissez un restaurant partenaire approuvé.');
+          if(type==='enterprise'&&!company) throw new Error('Choisissez une entreprise partenaire approuvée.');
+          const {error:saveErr}=await withTimeout(supabase.from('driver_profiles').insert({user_id:user.id,driver_type:type,company_user_id:company,zone,vehicle_type:vehicle,status:'pending'}),15000);
+          if(saveErr) throw saveErr;
+          setMsg(q('driver-msg'),'Profil créé. Il est maintenant en attente de vérification par l’administration.','ok');
+        }
         await refreshProfessionalProfiles(user,roles);
       }catch(err){setMsg(q('driver-msg'),err.message||'Création impossible.','err');}
       finally{btn.disabled=false;btn.textContent='Créer mon profil livreur';}
