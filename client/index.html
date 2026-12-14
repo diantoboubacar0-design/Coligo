@@ -11,31 +11,40 @@
 <div class="admin-app">
   <aside class="sidebar">
     <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
-    <div class="side-group"><p class="side-label">Espace</p><a class="side-link active" href="#">Tableau de bord</a>
-<a class="side-link" href="#nouvelle">Nouvelle livraison</a>
-<a class="side-link" href="#">Mes livraisons</a>
-<a class="side-link" href="#">Messagerie</a>
-<a class="side-link" href="#historique">Historique</a>
-<a class="side-link" href="#securite">S?curit?</a>
-<a class="side-link" href="#paiement-client">Paiement <span class="side-tag">Saspay</span></a>
-</div>
+    <nav class="side-group" aria-label="Navigation client"><p class="side-label">Mon espace</p>
+<a class="side-link active" href="#dashboard">Accueil</a>
+<a class="side-link" href="#nouvelle">Commander</a>
+<a class="side-link" href="#historique">Mes commandes</a>
+<a class="side-link" href="#suivi-livraison">Suivi des livraisons</a>
+<a class="side-link" href="#negociation-livraison">Négociation</a>
+<a class="side-link" href="#coligo-chat">Messagerie</a>
+<a class="side-link" href="#notifications-client">Notifications</a>
+<a class="side-link" href="#paiement-client">Paiement <span class="side-tag">SasPay</span></a>
+<a class="side-link" href="#securite">Sécurité</a>
+</nav>
     <div class="side-foot">
       <div class="admin-id"><span class="admin-avatar">C</span><div><strong>ColiGo</strong><span>Statut r?el selon compte</span></div></div>
       <a class="side-back" href="../compte/">Mon compte</a><a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a>
     </div>
   </aside>
   <div class="admin-main">
-    <header class="admin-top"><div><p class="eyebrow">Espace client</p><h1>Bonjour [Pr?nom]</h1></div><div class="admin-top-actions"><a class="btn btn-primary btn-sm" href="../paiement/index.html">Payer une commande</a><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
+    <header class="admin-top" id="dashboard"><div><p class="eyebrow">Espace client</p><h1>Bonjour [Pr?nom]</h1></div><div class="admin-top-actions"><a class="btn btn-primary btn-sm" href="../paiement/index.html">Payer une commande</a><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
 
-<section class="kpi-grid">
+<section class="kpi-grid" aria-label="Résumé de votre activité">
   <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Livraisons en cours</span></div><div class="kpi-value">-</div><div class="kpi-sub">Donn?es r?elles</div></div>
   <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Accords en attente</span></div><div class="kpi-value">-</div><div class="kpi-sub">Double validation requise</div></div>
   <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Messages</span></div><div class="kpi-value">-</div><div class="kpi-sub">Non lus</div></div>
   <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Historique</span></div><div class="kpi-value">-</div><div class="kpi-sub">Commandes/livraisons</div></div>
 </section>
-<section class="panel-grid">
+<nav class="client-shortcuts" aria-label="Actions rapides" style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 22px">
+  <a class="btn btn-primary btn-sm" href="#nouvelle">+ Nouvelle commande</a>
+  <a class="btn btn-outline btn-sm" href="#historique">Voir mes commandes</a>
+  <a class="btn btn-outline btn-sm" href="#suivi-livraison">Suivre une livraison</a>
+  <a class="btn btn-outline btn-sm" href="#coligo-chat">Ouvrir la messagerie</a>
+</nav>
+<section class="panel-grid" aria-label="Commander et panier">
   <div class="panel" id="nouvelle">
-    <div class="panel-h"><div><h2>Marketplace (boutiques / restaurants)</h2><p>Catalogue réel (Phase 2). Choisissez un établissement actif, ajoutez au panier, puis créez la commande. Le paiement est confirmé uniquement après vérification serveur SasPay.</p></div><span class="pill ok">Données réelles</span></div>
+    <div class="panel-h"><div><h2>Commander auprès d’une Boutique ou d’un Restaurant</h2><p>Catalogue réel (Phase 2). Choisissez un établissement actif, ajoutez au panier, puis créez la commande. Le paiement est confirmé uniquement après vérification serveur SasPay.</p></div><span class="pill ok">Données réelles</span></div>
     <form id="market-search-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <label class="field" style="flex:1;min-width:220px"><span>Rechercher une Boutique, un Restaurant ou un produit</span><input id="market-search" type="search" placeholder="Nom de boutique ou produit"></label>
       <button class="btn btn-outline btn-sm" type="submit" style="align-self:end">Rechercher</button>
@@ -44,8 +53,8 @@
     <label class="field"><span>Établissement</span><select id="shop-select"><option value="">Chargement...</option></select></label>
     <div id="catalog-products" class="muted" style="margin-top:10px">Chargement du catalogue...</div>
   </div>
-  <div class="panel" id="offres">
-    <div class="panel-h"><div><h2>Panier (par boutique)</h2><p>Panier indépendant. Totaux calculés côté serveur à la création commande.</p></div><button class="btn btn-outline btn-sm" id="cart-refresh" type="button">Rafraîchir</button></div>
+  <div class="panel" id="panier">
+    <div class="panel-h"><div><h2>Mon panier</h2><p>Panier indépendant. Totaux calculés côté serveur à la création commande.</p></div><button class="btn btn-outline btn-sm" id="cart-refresh" type="button">Rafraîchir</button></div>
     <div id="cart-box" class="muted">Aucun panier chargé.</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
       <button class="btn btn-primary btn-sm" id="btn-create-order" type="button" disabled>Créer la commande (serveur)</button>
@@ -54,49 +63,8 @@
     <p id="market-msg" class="muted" style="margin-top:8px" role="status"></p>
   </div>
 </section>
-<section class="panel" id="coligo-chat" style="margin-top:22px"></section>
 <section class="panel-grid" style="margin-top:22px">
-  <div class="panel" id="negociation-livraison">
-    <div class="panel-h"><div><h2>Négociation livraison</h2><p>Proposez un montant, contre-proposez, acceptez ou refusez. Le frais est verrouillé uniquement après accord mutuel.</p></div><span class="pill warn" id="nego-status-pill">Non verrouillé</span></div>
-    <label class="field"><span>Commande concernée</span><select id="nego-order-select"><option value="">Choisir une commande...</option></select></label>
-    <label class="field" style="margin-top:8px"><span>Type de colis</span><select id="package-type"><option value="">Choisir le type de colis...</option><option value="Documents">Documents</option><option value="Vêtements / chaussures">Vêtements / chaussures</option><option value="Aliments">Aliments</option><option value="Électronique">Électronique</option><option value="Colis fragile">Colis fragile</option><option value="Colis volumineux">Colis volumineux</option><option value="Autre">Autre</option></select></label>
-    <label class="field" style="margin-top:8px"><span>Précisions sur le colis (facultatif)</span><textarea id="package-details" rows="2" maxlength="400" placeholder="Ex. carton moyen, emballage fragile..."></textarea></label>
-    <label class="field" style="margin-top:8px"><span>Photo du colis (facultatif, JPG/PNG/WebP, 5 Mo max.)</span><input id="package-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
-    <label class="field" style="margin-top:8px"><span>Montant livraison proposé (FCFA)</span><input id="nego-amount" type="number" min="0" step="1" placeholder="Ex: 1000"></label>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input id="nego-photo-required" type="checkbox"> Demander une photo de remise (livreur privé uniquement)</label>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
-      <button class="btn btn-primary btn-sm" id="nego-propose" type="button">Proposer / Contre-proposer</button>
-      <button class="btn btn-outline btn-sm" id="nego-accept" type="button">Accepter l'offre</button>
-      <button class="btn btn-danger btn-sm" id="nego-cancel" type="button">Refuser / Annuler</button>
-      <button class="btn btn-outline btn-sm" id="nego-refresh" type="button">Rafraîchir</button>
-    </div>
-    <p id="nego-msg" class="muted" style="margin-top:8px" role="status"></p>
-    <div id="nego-box" class="muted" style="margin-top:10px">Sélectionnez une commande pour voir la négociation.</div>
-  </div>
-  <div class="panel" id="paiement-client">
-    <div class="panel-h"><div><h2>Paiement transparent</h2><p>Avant paiement, le détail est affiché clairement.</p></div><a class="btn btn-outline btn-sm" href="../paiement/index.html">Ouvrir le paiement</a></div>
-    <table class="table"><thead><tr><th>Élément</th><th>Règle</th></tr></thead><tbody>
-      <tr><td>Prix produits</td><td>Prix commerçant (affiché tel quel)</td></tr>
-      <tr><td>Frais de livraison</td><td>Proposition négociable, séparés du prix produit. <strong>Verrouillés uniquement après accord mutuel</strong>.</td></tr>
-      <tr><td>Participation client aux frais Saspay</td><td>Part configurable admin (50/50 par défaut), affichée avant validation; appliquée uniquement quand le frais réel SasPay est connu/configuré. Aucun frais caché.</td></tr>
-      <tr><td>Commission ColiGo</td><td>20% initial (configurable) sur les <strong>frais de livraison uniquement</strong>, jamais sur les produits.</td></tr>
-      <tr><td>Confirmation</td><td>Paiement possible uniquement après verrouillage des frais. Marqué payé uniquement après vérification serveur SasPay <code>SUCCESS</code> / webhook signé.</td></tr>
-    </tbody></table>
-  </div>
-</section>
-<section class="panel-grid" style="margin-top:22px">
-  <div class="panel" id="suivi-livraison">
-    <div class="panel-h"><div><h2>Suivi de livraison & code destinataire</h2><p>Le code est communiqué au livreur au moment de la remise du colis. Ne le partagez pas avant la livraison.</p></div><button class="btn btn-outline btn-sm" id="delivery-refresh" type="button">Rafraîchir</button></div>
-    <p id="delivery-client-msg" class="muted" role="status"></p>
-    <div id="client-missions-box" class="muted">Chargement des missions...</div>
-  </div>
-  <div class="panel" id="notifications-client">
-    <div class="panel-h"><div><h2>Notifications</h2><p>Informations liées à vos commandes et livraisons.</p></div><button class="btn btn-outline btn-sm" id="notifications-refresh" type="button">Rafraîchir</button></div>
-    <div id="client-notifications-box" class="muted">Chargement...</div>
-  </div>
-</section>
-<section class="panel-grid" style="margin-top:22px">
-  <div class="panel" id="historique"><div class="panel-h"><div><h2>Mes commandes (réelles)</h2><p>Statuts réels. “Payée” = vérification serveur SasPay confirmée.</p></div><button class="btn btn-outline btn-sm" id="orders-refresh" type="button">Rafraîchir</button></div><div id="orders-box" class="muted">Chargement...</div></div>
+  <div class="panel" id="historique"><div class="panel-h"><div><h2>Mes commandes</h2><p>Statuts réels. “Payée” = vérification serveur SasPay confirmée.</p></div><button class="btn btn-outline btn-sm" id="orders-refresh" type="button">Rafraîchir</button></div><div id="orders-box" class="muted">Chargement...</div></div>
   <div class="panel" id="securite">
     <div class="panel-h"><div><h2>Sécurité</h2><p>Identité et accès selon statut réel.</p></div><a class="btn btn-outline btn-sm" href="../compte/">Ouvrir Mon compte</a></div>
     <p class="muted" style="font-size:14px;line-height:1.7">Vérification compte: e-mail confirmé (SMS OTP abandonné). MFA TOTP disponible ici pour sécuriser le compte et atteindre AAL2.</p>
@@ -125,7 +93,48 @@
     </div>
     <p id="mfa-msg" class="muted" style="margin-top:8px" role="status"></p>
   </div>
+</section><section class="panel-grid" style="margin-top:22px">
+  <div class="panel" id="suivi-livraison">
+    <div class="panel-h"><div><h2>Suivi de livraison & code destinataire</h2><p>Le code est communiqué au livreur au moment de la remise du colis. Ne le partagez pas avant la livraison.</p></div><button class="btn btn-outline btn-sm" id="delivery-refresh" type="button">Rafraîchir</button></div>
+    <p id="delivery-client-msg" class="muted" role="status"></p>
+    <div id="client-missions-box" class="muted">Chargement des missions...</div>
+  </div>
+  <div class="panel" id="notifications-client">
+    <div class="panel-h"><div><h2>Notifications</h2><p>Informations liées à vos commandes et livraisons.</p></div><button class="btn btn-outline btn-sm" id="notifications-refresh" type="button">Rafraîchir</button></div>
+    <div id="client-notifications-box" class="muted">Chargement...</div>
+  </div>
 </section>
+<section class="panel" id="coligo-chat" aria-label="Messagerie ColiGo" style="margin-top:22px"><div class="panel-h"><div><h2>Messagerie</h2><p>Échangez avec la Boutique ou le livreur au sujet de vos commandes.</p></div></div></section>
+<section class="panel-grid" style="margin-top:22px">
+  <div class="panel" id="negociation-livraison">
+    <div class="panel-h"><div><h2>Frais de livraison et négociation</h2><p>Proposez un montant, contre-proposez, acceptez ou refusez. Le frais est verrouillé uniquement après accord mutuel.</p></div><span class="pill warn" id="nego-status-pill">Non verrouillé</span></div>
+    <label class="field"><span>Commande concernée</span><select id="nego-order-select"><option value="">Choisir une commande...</option></select></label>
+    <label class="field" style="margin-top:8px"><span>Type de colis</span><select id="package-type"><option value="">Choisir le type de colis...</option><option value="Documents">Documents</option><option value="Vêtements / chaussures">Vêtements / chaussures</option><option value="Aliments">Aliments</option><option value="Électronique">Électronique</option><option value="Colis fragile">Colis fragile</option><option value="Colis volumineux">Colis volumineux</option><option value="Autre">Autre</option></select></label>
+    <label class="field" style="margin-top:8px"><span>Précisions sur le colis (facultatif)</span><textarea id="package-details" rows="2" maxlength="400" placeholder="Ex. carton moyen, emballage fragile..."></textarea></label>
+    <label class="field" style="margin-top:8px"><span>Photo du colis (facultatif, JPG/PNG/WebP, 5 Mo max.)</span><input id="package-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <label class="field" style="margin-top:8px"><span>Montant livraison proposé (FCFA)</span><input id="nego-amount" type="number" min="0" step="1" placeholder="Ex: 1000"></label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input id="nego-photo-required" type="checkbox"> Demander une photo de remise (livreur privé uniquement)</label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn btn-primary btn-sm" id="nego-propose" type="button">Proposer / Contre-proposer</button>
+      <button class="btn btn-outline btn-sm" id="nego-accept" type="button">Accepter l'offre</button>
+      <button class="btn btn-danger btn-sm" id="nego-cancel" type="button">Refuser / Annuler</button>
+      <button class="btn btn-outline btn-sm" id="nego-refresh" type="button">Rafraîchir</button>
+    </div>
+    <p id="nego-msg" class="muted" style="margin-top:8px" role="status"></p>
+    <div id="nego-box" class="muted" style="margin-top:10px">Sélectionnez une commande pour voir la négociation.</div>
+  </div>
+  <div class="panel" id="paiement-client">
+    <div class="panel-h"><div><h2>Paiement transparent</h2><p>Avant paiement, le détail est affiché clairement.</p></div><a class="btn btn-outline btn-sm" href="../paiement/index.html">Ouvrir le paiement</a></div>
+    <table class="table"><thead><tr><th>Élément</th><th>Règle</th></tr></thead><tbody>
+      <tr><td>Prix produits</td><td>Prix commerçant (affiché tel quel)</td></tr>
+      <tr><td>Frais de livraison</td><td>Proposition négociable, séparés du prix produit. <strong>Verrouillés uniquement après accord mutuel</strong>.</td></tr>
+      <tr><td>Participation client aux frais Saspay</td><td>Part configurable admin (50/50 par défaut), affichée avant validation; appliquée uniquement quand le frais réel SasPay est connu/configuré. Aucun frais caché.</td></tr>
+      <tr><td>Commission ColiGo</td><td>20% initial (configurable) sur les <strong>frais de livraison uniquement</strong>, jamais sur les produits.</td></tr>
+      <tr><td>Confirmation</td><td>Paiement possible uniquement après verrouillage des frais. Marqué payé uniquement après vérification serveur SasPay <code>SUCCESS</code> / webhook signé.</td></tr>
+    </tbody></table>
+  </div>
+</section>
+
 
     <footer class="admin-footer"><span>ColiGo — démonstration. Données réelles à connecter.</span><span>Commission livraison uniquement — Saspay sandbox préparé</span></footer>
   </div>
@@ -383,11 +392,12 @@ async function loadCart(shopId){
   const box=q('cart-box');
   if(!shopId){ box.textContent='Choisissez un établissement.'; return; }
   const { data: { user } } = await supabase.auth.getUser();
-  const { data: cart } = await supabase.from('carts').select('id').eq('user_id', user.id).eq('establishment_id', shopId).maybeSingle();
-  if(!cart){ box.textContent='Panier vide pour cette boutique.'; q('btn-create-order').disabled=true; return; }
+  const { data: cart, error: cartErr } = await supabase.from('carts').select('id').eq('user_id', user.id).eq('establishment_id', shopId).eq('status','open').maybeSingle();
+  if(cartErr){ box.textContent='Impossible de charger le panier : '+cartErr.message; q('btn-create-order').disabled=true; q('btn-pay-order').disabled=true; return; }
+  if(!cart){ box.textContent='Votre panier est vide. Ajoutez un produit pour commencer.'; q('btn-create-order').disabled=true; q('btn-pay-order').disabled=true; q('btn-pay-order').textContent='Payer via SasPay'; return; }
   const { data: items, error } = await supabase.from('cart_items').select('id,qty,product_id,products(name,price_xof,stock_qty,is_active)').eq('cart_id', cart.id).order('created_at',{ascending:true});
-  if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
-  if(!items || !items.length){ box.textContent='Panier vide pour cette boutique.'; q('btn-create-order').disabled=true; return; }
+  if(error){ box.innerHTML='<span class="pill warn">Erreur panier</span> '+esc(error.message); q('btn-create-order').disabled=true; return; }
+  if(!items || !items.length){ box.textContent='Votre panier est vide. Ajoutez un produit pour commencer.'; q('btn-create-order').disabled=true; q('btn-pay-order').disabled=true; return; }
   let total=0;
   box.innerHTML = '<table class="table"><thead><tr><th>Produit</th><th>Qté</th><th>Prix</th><th>Total</th><th></th></tr></thead><tbody>' + items.map(it=>{
     const p=it.products||{}; const line=Number(p.price_xof||0)*Number(it.qty||0); total+=line;
@@ -405,25 +415,43 @@ async function removeCartItem(itemId, shopId){
 }
 
 async function createOrder(shopId){
+  const btn=q('btn-create-order');
+  if(btn.dataset.busy==='true') return;
+  btn.dataset.busy='true';
+  btn.disabled=true;
+  const originalLabel='Créer la commande';
+  btn.textContent='Création en cours...';
   try{
-    setMsg(q('market-msg'),'Cr?ation de la commande (serveur)...','info');
-    q('btn-create-order').disabled=true;
-    const { data: { user } } = await supabase.auth.getUser();
+    setMsg(q('market-msg'),'Vérification du panier puis création sécurisée de la commande...','info');
+    const { data: { user }, error: userErr } = await supabase.auth.getUser();
+    if(userErr) throw userErr;
+    if(!user) throw new Error('Votre session a expiré. Reconnectez-vous.');
+    if(!shopId) throw new Error('Choisissez d’abord une Boutique ou un Restaurant.');
     const { data: cart, error: cartErr } = await supabase.from('carts').select('id').eq('user_id',user.id).eq('establishment_id',shopId).eq('status','open').maybeSingle();
-    if(cartErr) throw cartErr;
-    if(!cart) throw new Error('Panier introuvable.');
+    if(cartErr) throw new Error('Lecture du panier impossible : '+cartErr.message);
+    if(!cart) throw new Error('Aucun panier ouvert. Ajoutez d’abord un produit.');
     const { data, error } = await supabase.rpc('marketplace_create_order_from_cart', { p_cart_id: cart.id, p_note: null });
-    if(error) throw error;
-    const orderId = data?.order_id || data;
-    const ref = data?.reference || orderId;
-    lastOrderId = orderId;
-    setMsg(q('market-msg'),`Commande cr??e: ${ref}. N?gociez puis verrouillez les frais de livraison avant paiement.`, 'ok');
-    q('btn-pay-order').disabled=false;
-    q('btn-pay-order').onclick=()=>payOrder(orderId);
+    if(error) throw new Error('Création refusée par le serveur : '+error.message);
+    const payload=Array.isArray(data)?data[0]:data;
+    const orderId=payload?.order_id || payload?.id || (typeof payload==='string'?payload:null);
+    if(!orderId) throw new Error('Le serveur n’a pas renvoyé la référence de commande. Actualisez la page avant de réessayer.');
+    const ref=payload?.reference || orderId;
+    lastOrderId=orderId;
+    setMsg(q('market-msg'),`Commande ${ref} créée. Étape suivante : négocier les frais de livraison avant le paiement.`,'ok');
+    q('btn-pay-order').disabled=true;
+    q('btn-pay-order').textContent='Paiement après accord livraison';
     await loadCart(shopId);
     await loadOrders();
-    if(orderId){ q('nego-order-select').value = orderId; await loadNegotiationForOrder(orderId); }
-  }catch(e){ setMsg(q('market-msg'), e.message||String(e), 'err'); q('btn-create-order').disabled=false; }
+    q('nego-order-select').value=orderId;
+    await loadNegotiationForOrder(orderId);
+    document.getElementById('historique')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    setMsg(q('market-msg'),e?.message||String(e),'err');
+    btn.disabled=false;
+    btn.textContent=originalLabel;
+  }finally{
+    delete btn.dataset.busy;
+  }
 }
 
 async function payOrder(orderId){
