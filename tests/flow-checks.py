@@ -18,8 +18,8 @@ def forbid(rel, pattern, msg=None):
 
 # Personal delivery payment target
 need('client/index.html', r"data-pay-personal|payPersonalDelivery", 'client: assigned personal deliveries must expose a dedicated payment action')
-need('client/index.html', r"delivery_requests[\\s\\S]*?request_type", 'client: payment target must be resolved from the clicked mission request')
-need('supabase/functions/saspay-init/index.ts', r"already_paid:\\s*true", 'saspay-init: repeated payment requests must report an already verified payment without a new checkout')
+need('client/index.html', r"delivery_requests[\s\S]*?request_type", 'client: payment target must be resolved from the clicked mission request')
+need('supabase/functions/saspay-init/index.ts', r"already_paid:\s*true", 'saspay-init: repeated payment requests must report an already verified payment without a new checkout')
 
 # Client flow
 need('client/index.html', r"cart_add_item", 'client: cart add must use RPC cart_add_item')
