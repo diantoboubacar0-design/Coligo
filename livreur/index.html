@@ -104,13 +104,14 @@ let missions = [];
 let selectedId = null;
 let driverProfileComplete = false;
 let driverProfileCheckLoaded = false;
+let driverType = null;
 
 async function loadDriverProfileCompletion(){
   const status=q('driver-profile-status'), box=q('driver-profile-checklist');
   try{
     const [{data:{user},error:authError},{data:driver,error:driverError},{data:profile,error:profileError},{data:docs,error:docsError}]=await Promise.all([
       supabase.auth.getUser(),
-      supabase.from('driver_profiles').select('zone,vehicle_type,status').eq('user_id',currentUserId).maybeSingle(),
+      supabase.from('driver_profiles').select('zone,vehicle_type,status,driver_type').eq('user_id',currentUserId).maybeSingle(),
       supabase.from('profiles').select('display_name').eq('id',currentUserId).maybeSingle(),
       supabase.from('identity_verification_documents').select('document_type,status').eq('user_id',currentUserId)
     ]);
@@ -126,6 +127,7 @@ async function loadDriverProfileCompletion(){
       ['Pièce d’identité – verso vérifié',approved('identity_document_back')]
     ];
     const missing=checks.filter(x=>!x[1]).map(x=>x[0]);
+    driverType=driver.driver_type||null;
     driverProfileComplete=driver.status==='approved'&&missing.length===0;
     driverProfileCheckLoaded=true;
     status.className='pill '+(driverProfileComplete?'ok':'warn');
@@ -519,6 +521,11 @@ async function loadDriverNotifications(){
 q('driver-bottom-gps').addEventListener('click',()=>{
   publicGpsRequested=true;
   q('driver-public-gps')?.scrollIntoView({behavior:'smooth',block:'center'});
+  if(driverType!=='public'){
+    q('mission-progress-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
+    setPublicDriverGpsStatus('GPS privé','Votre position est partagée uniquement avec le client pendant une mission.','ok');
+    return;
+  }
   if(missions.some(m=>['assigned','pickup_started','picked_up','in_transit'].includes(m.status))){
     setPublicDriverGpsStatus('Mission en cours','Votre position est réservée au client de cette mission. Le suivi privé fonctionne automatiquement.','ok');
     return;
