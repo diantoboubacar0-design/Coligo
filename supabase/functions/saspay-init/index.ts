@@ -109,7 +109,8 @@ Deno.serve(async (req) => {
   const reference = referenceInput || ref();
   const order_id_in = String(body?.order_id || "").trim() || null;
   const enterpriseRequestIdIn = String(body?.enterprise_request_id || "").trim() || null;
-  if (order_id_in && enterpriseRequestIdIn) return json({ success: false, error: "Type de commande invalide." }, 400);
+  const personalRequestIdIn = String(body?.personal_request_id || "").trim() || null;
+  if ([order_id_in, enterpriseRequestIdIn, personalRequestIdIn].filter(Boolean).length > 1) return json({ success: false, error: "Type de commande invalide." }, 400);
 
   const description = String(body?.description || "Paiement ColiGo").trim().slice(0, 140);
 
@@ -127,7 +128,7 @@ Deno.serve(async (req) => {
     if (!['pending_payment','payment_failed'].includes(String(ord.status))) return json({ success: false, error: "Commande non payable." }, 409);
     if (referenceInput && ord.payment_reference && ord.payment_reference !== referenceInput) return json({ success: false, error: "R�f�rence paiement incoh�rente pour cette commande." }, 409);
     linkedOrder = ord;
-  } else if (!enterpriseRequestIdIn) {
+  } else if (!enterpriseRequestIdIn && !personalRequestIdIn) {
     const { data: ordByRef, error: refErr } = await supabase
       .from("orders")
       .select("id,reference,user_id,establishment_id,status,product_total_xof,delivery_fee_xof,payment_reference,establishments(name,kind)")
@@ -150,7 +151,39 @@ Deno.serve(async (req) => {
   let effectiveReference = reference;
   let linkedEnterpriseRequest: any = null;
   let enterpriseRequestId: string | null = null;
-  if (enterpriseRequestIdIn) {
+  let linkedPersonalRequest: any = null;
+  let personalRequestId: string | null = null;
+  if (personalRequestIdIn) {
+    const { data: req, error: reqErr } = await supabase.from("delivery_requests")
+      .select("id,client_user_id,request_type,status,fee_locked,accepted_fee_xof,assigned_driver_user_id,payment_reference")
+      .eq("id", personalRequestIdIn).maybeSingle();
+    if (reqErr) return json({ success: false, error: "Lecture de l’envoi personnel impossible." }, 500);
+    if (!req || req.request_type !== "personal" || req.client_user_id !== caller.id) return json({ success: false, error: "Envoi personnel introuvable." }, 404);
+    if (req.status !== "locked" || req.fee_locked !== true || !req.assigned_driver_user_id || Number(req.accepted_fee_xof || 0) <= 0) return json({ success: false, error: "Le livreur doit avoir accepté le prix avant le paiement." }, 409);
+    const { data: mission, error: missionErr } = await supabase.from("delivery_missions").select("id").eq("request_id", req.id).maybeSingle();
+    if (missionErr) return json({ success: false, error: "Vérification de la livraison impossible." }, 500);
+    if (!mission) return json({ success: false, error: "La mission de livraison n’est pas encore créée." }, 409);
+    let paymentReference = req.payment_reference || reference;
+    if (!req.payment_reference) {
+      const { data: claimed, error: claimErr } = await supabase.from("delivery_requests")
+        .update({ payment_reference: paymentReference }).eq("id", req.id).is("payment_reference", null)
+        .select("payment_reference").maybeSingle();
+      if (claimErr) return json({ success: false, error: "Réservation de la référence de paiement impossible." }, 500);
+      if (!claimed) {
+        const { data: refreshed, error: refreshErr } = await supabase.from("delivery_requests").select("payment_reference").eq("id", req.id).maybeSingle();
+        if (refreshErr || !refreshed?.payment_reference) return json({ success: false, error: "Référence de paiement indisponible." }, 500);
+        paymentReference = refreshed.payment_reference;
+      } else paymentReference = claimed.payment_reference;
+    }
+    linkedPersonalRequest = req;
+    personalRequestId = req.id;
+    product_amount_xof = 0;
+    delivery_fee_xof = Math.round(Number(req.accepted_fee_xof));
+    body.order_id = null;
+    body.order_type = "personal_delivery";
+    body.merchant_space = "none";
+    effectiveReference = paymentReference;
+  } else if (enterpriseRequestIdIn) {
     const { data: req, error: reqErr } = await supabase.from("delivery_requests")
       .select("id,client_user_id,request_type,status,fee_locked,accepted_fee_xof,assigned_driver_user_id,payment_reference,photo_requested")
       .eq("id", enterpriseRequestIdIn).maybeSingle();
@@ -245,6 +278,7 @@ Deno.serve(async (req) => {
 
   const linkedOrderId = linkedOrder?.id || null;
   if (existing && linkedEnterpriseRequest && !existing.metadata?.enterprise_request_id) return json({ success: false, error: "Référence de paiement déjà utilisée." }, 409);
+  if (existing && linkedPersonalRequest && existing.metadata?.personal_request_id !== personalRequestId) return json({ success: false, error: "Référence de paiement déjà liée à un autre envoi." }, 409);
   if (existing?.metadata?.enterprise_request_id && existing.metadata.enterprise_request_id !== enterpriseRequestId) return json({ success: false, error: "Référence de paiement déjà liée à une autre expédition." }, 409);
   if (existing?.status === "paid") return json({ success: false, error: "Cette expédition est déjà payée." }, 409);
   if (existing && ["failed", "cancelled", "expired"].includes(existing.status)) {
@@ -256,7 +290,7 @@ Deno.serve(async (req) => {
   if (existing?.order_id && !linkedOrderId && !isAdmin) {
     return json({ success: false, error: "R�f�rence paiement d�j� li�e � une commande." }, 409);
   }
-  if (existing && !existing.order_id && !linkedEnterpriseRequest && !isAdmin) {
+  if (existing && !existing.order_id && !linkedEnterpriseRequest && !linkedPersonalRequest && !isAdmin) {
     // R�f�rence existante sans lien commande: refuser pour �viter d�tournement
     return json({ success: false, error: "R�f�rence paiement invalide pour cette commande." }, 409);
   }
@@ -316,7 +350,7 @@ Deno.serve(async (req) => {
     client_total_xof: breakdown.client_total_xof,
     merchant_space,
     order_id: existing?.order_id || linkedOrder?.id || null,
-    metadata: { ...(existing?.metadata || {}), order_type, source: existing?.metadata?.source || "coligo-web", merchant_space, finance_breakdown: breakdown, market_order_id: existing?.metadata?.market_order_id || body?.order_id || null, ...(linkedEnterpriseRequest ? { enterprise_request_id: enterpriseRequestId, enterprise_owner_user_id: caller.id } : {}) },
+    metadata: { ...(existing?.metadata || {}), order_type, source: existing?.metadata?.source || "coligo-web", merchant_space, finance_breakdown: breakdown, market_order_id: existing?.metadata?.market_order_id || body?.order_id || null, ...(linkedEnterpriseRequest ? { enterprise_request_id: enterpriseRequestId, enterprise_owner_user_id: caller.id } : {}), ...(linkedPersonalRequest ? { personal_request_id: personalRequestId, personal_owner_user_id: caller.id } : {}) },
   }, { onConflict: "reference" });
   if (upsertErr) return json({ success: false, error: "Impossible de creer la commande.", detail: upsertErr.message }, 500);
 
@@ -359,6 +393,7 @@ Deno.serve(async (req) => {
       metadata: {
         ...(existing?.metadata || {}),
         ...(linkedEnterpriseRequest ? { enterprise_request_id: enterpriseRequestId, enterprise_owner_user_id: caller.id } : {}),
+        ...(linkedPersonalRequest ? { personal_request_id: personalRequestId, personal_owner_user_id: caller.id } : {}),
         order_type, source: "coligo-web", saspay_error: payload,
       },
     }).eq("reference", effectiveReference);
@@ -379,6 +414,7 @@ Deno.serve(async (req) => {
     metadata: {
       ...(existing?.metadata || {}),
       ...(linkedEnterpriseRequest ? { enterprise_request_id: enterpriseRequestId, enterprise_owner_user_id: caller.id } : {}),
+      ...(linkedPersonalRequest ? { personal_request_id: personalRequestId, personal_owner_user_id: caller.id } : {}),
       order_type, source: "coligo-web", saspay_checkout: d,
     },
   }).eq("reference", effectiveReference).select("reference").maybeSingle();
