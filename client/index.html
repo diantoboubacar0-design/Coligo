@@ -788,26 +788,90 @@ async function loadClientMissions(){
   const { data:{user} } = await supabase.auth.getUser();
   if(!user){ box.textContent='Session expirée.'; return; }
   const { data, error } = await supabase.from('delivery_missions')
-    .select('id,request_id,order_id,status,driver_type,photo_required,created_at,updated_at,completed_at')
+    .select('id,request_id,order_id,client_user_id,status,driver_type,photo_required,created_at,updated_at,completed_at')
     .eq('client_user_id',user.id)
     .order('created_at',{ascending:false}).limit(20);
   if(error){ box.textContent='Suivi indisponible : '+error.message; return; }
   if(!data?.length){ box.textContent='Aucune mission confirmée pour le moment.'; return; }
+
+  // Charger le type et l'accord de chaque demande depuis la base : ne jamais
+  // déduire la référence de paiement d'une autre mission affichée à l'écran.
+  const requestIds=[...new Set(data.map(m=>m.request_id).filter(Boolean))];
+  const requestById=new Map();
+  if(requestIds.length){
+    const {data:requests,error:requestError}=await supabase.from('delivery_requests')
+      .select('id,request_type,status,fee_locked,accepted_fee_xof')
+      .in('id',requestIds);
+    if(requestError){ box.textContent='Informations des demandes indisponibles : '+requestError.message; return; }
+    (requests||[]).forEach(r=>requestById.set(r.id,r));
+  }
+
   box.innerHTML=data.map(m=>{
+    const request=requestById.get(m.request_id);
     const canCode=['picked_up','in_transit'].includes(m.status);
+    const canPayPersonal=request?.request_type==='personal'
+      && request.status==='locked'
+      && request.fee_locked===true
+      && Number(request.accepted_fee_xof||0)>0
+      && ['assigned','picked_up','in_transit'].includes(m.status);
     return `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <strong>Mission #${esc(m.id.slice(0,8))}</strong>
         <span class="pill ${m.status==='completed'?'ok':(m.status==='cancelled'?'bad':'warn')}">${esc(m.status)}</span>
         ${m.photo_required?'<span class="pill neutral">Photo requise</span>':''}
       </div>
-      <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)}</p>\n      <button class="btn btn-outline btn-sm" data-coligo-chat-kind="courier" data-coligo-chat-target="${m.id}">Contacter le livreur</button>
-      ${canCode?`<button class="btn btn-primary btn-sm" data-issue-code="${m.id}" data-personal-request-id="${m.request_id||''}">Payer puis afficher le code destinataire</button><div id="recipient-code-${m.id}" style="margin-top:8px"></div>`:''}
+      <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)}</p>
+      <button class="btn btn-outline btn-sm" data-coligo-chat-kind="courier" data-coligo-chat-target="${m.id}">Contacter le livreur</button>
+      ${canPayPersonal?`<button class="btn btn-primary btn-sm" data-pay-personal="${m.id}">Payer cette livraison</button>`:''}
+      ${canCode?`<button class="btn btn-outline btn-sm" data-issue-code="${m.id}">Afficher / renouveler le code destinataire</button><div id="recipient-code-${m.id}" style="margin-top:8px"></div>`:''}
       ${m.status==='completed'&&m.photo_required?`<button class="btn btn-outline btn-sm" data-view-proof="${m.id}">Voir la photo de remise</button><div id="delivery-proof-${m.id}" style="margin-top:8px"></div>`:''}
     </div>`;
   }).join('');
-  box.querySelectorAll('[data-issue-code]').forEach(b=>b.onclick=()=>issueRecipientCode(b.getAttribute('data-issue-code'),b.getAttribute('data-personal-request-id')));
+  box.querySelectorAll('[data-pay-personal]').forEach(b=>b.onclick=()=>payPersonalDelivery(b.getAttribute('data-pay-personal')));
+  box.querySelectorAll('[data-issue-code]').forEach(b=>b.onclick=()=>issueRecipientCode(b.getAttribute('data-issue-code')));
   box.querySelectorAll('[data-view-proof]').forEach(b=>b.onclick=()=>loadClientProofPhoto(b.getAttribute('data-view-proof')));
+}
+
+async function payPersonalDelivery(missionId){
+  const btn=document.querySelector('[data-pay-personal="'+missionId+'"]');
+  if(btn){btn.disabled=true;btn.textContent='Préparation du paiement...';}
+  try{
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user) throw new Error('Session expirée. Reconnectez-vous.');
+    // Relecture fraîche : l'identifiant de demande vient de la mission cliquée,
+    // pas d'un ancien paiement conservé dans le navigateur.
+    const {data:mission,error:missionError}=await supabase.from('delivery_missions')
+      .select('id,request_id,client_user_id,status')
+      .eq('id',missionId).maybeSingle();
+    if(missionError) throw missionError;
+    if(!mission||mission.client_user_id!==user.id||!mission.request_id) throw new Error('Mission introuvable ou non autorisée.');
+    const {data:request,error:requestError}=await supabase.from('delivery_requests')
+      .select('id,client_user_id,request_type,status,fee_locked,accepted_fee_xof')
+      .eq('id',mission.request_id).maybeSingle();
+    if(requestError) throw requestError;
+    if(!request||request.client_user_id!==user.id||request.request_type!=='personal') throw new Error('Demande de livraison personnelle introuvable.');
+    if(request.status!=='locked'||request.fee_locked!==true||Number(request.accepted_fee_xof||0)<=0) throw new Error('Le livreur doit accepter et verrouiller le prix avant le paiement.');
+    const {data,error}=await supabase.functions.invoke('saspay-init',{body:{
+      personal_request_id:mission.request_id,
+      order_type:'personal_delivery',
+      currency:'XOF',
+      country:'BF',
+      description:'Paiement livraison personnelle ColiGo'
+    }});
+    if(error) throw error;
+    const payment=data?.data||data;
+    if(payment?.already_paid===true||String(payment?.status||'').toLowerCase()==='paid'){
+      setMsg(q('delivery-client-msg'),'Paiement déjà confirmé pour cette livraison. Le code sera disponible lorsque le livreur aura récupéré le colis.','ok');
+      return;
+    }
+    if(!payment?.checkout_url) throw new Error(payment?.error||'Lien de paiement SasPay indisponible.');
+    setMsg(q('delivery-client-msg'),`Paiement de cette livraison (${payment.reference||'référence créée'}) : redirection vers SasPay...`,'ok');
+    window.location.assign(payment.checkout_url);
+  }catch(e){
+    setMsg(q('delivery-client-msg'),e?.message||String(e),'err');
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='Payer cette livraison';}
+  }
 }
 async function loadClientProofPhoto(missionId){
   const target=q('delivery-proof-'+missionId);
@@ -825,7 +889,7 @@ async function loadClientProofPhoto(missionId){
   }catch(e){target.textContent=e.message||String(e);}
   finally{if(btn){btn.disabled=false;btn.textContent='Voir la photo de remise';}}
 }
-async function issueRecipientCode(missionId,personalRequestId=null){
+async function issueRecipientCode(missionId){
   const target=q('recipient-code-'+missionId);
   const btn=document.querySelector('[data-issue-code="'+missionId+'"]');
   if(btn){btn.disabled=true;btn.textContent='Génération...';}
@@ -837,24 +901,14 @@ async function issueRecipientCode(missionId,personalRequestId=null){
     setMsg(q('delivery-client-msg'),'Code généré. Présentez-le au livreur lors de la remise.', 'ok');
   }catch(e){
     const errorText=String(e?.message||e||'');
-    if(errorText.includes('payment_required_before_recipient_code') && personalRequestId){
-      try{
-        setMsg(q('delivery-client-msg'),'Paiement requis. Préparation de votre paiement SasPay...', 'info');
-        const {data,error}=await supabase.functions.invoke('saspay-init',{body:{personal_request_id:personalRequestId,order_type:'personal_delivery',currency:'XOF',country:'BF',description:'Paiement livraison personnelle ColiGo'}});
-        if(error) throw error;
-        const payment=data?.data||data;
-        if(!payment?.checkout_url) throw new Error(payment?.error||'Lien de paiement SasPay indisponible.');
-        setMsg(q('delivery-client-msg'),'Redirection vers le paiement sécurisé SasPay...', 'ok');
-        window.location.assign(payment.checkout_url);
-        return;
-      }catch(paymentError){
-        setMsg(q('delivery-client-msg'),paymentError?.message||String(paymentError),'err');
-      }
+    if(errorText.includes('payment_required_before_recipient_code')){
+      setMsg(q('delivery-client-msg'),'Paiement requis pour cette mission. Utilisez le bouton « Payer cette livraison » sur la même mission.','err');
     }else{
       setMsg(q('delivery-client-msg'),errorText,'err');
     }
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='Afficher / renouveler le code destinataire';}
   }
-  finally{if(btn){btn.disabled=false;btn.textContent='Payer puis afficher le code destinataire';}}
 }
 async function loadClientNotifications(){
   const box=q('client-notifications-box');
