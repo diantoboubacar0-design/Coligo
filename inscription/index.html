@@ -24,17 +24,7 @@
         <option value="commerce:restaurant">Restaurant (validation admin requise)</option>
         <option value="entreprise">Entreprise (validation admin requise)</option>
       </select></div></label>
-      <section id="signup-identity-documents" class="commission-box" style="margin-top:14px;display:none;border:2px solid #ff6b00">
-        <h3 style="margin-top:0">Vérification d’identité — à fournir pendant l’inscription</h3>
-        <p id="signup-doc-note" class="muted" style="font-size:12px">Les justificatifs sont privés et examinés par l’administration. Formats JPG, PNG, WebP ou PDF — 10 Mo maximum par fichier.</p>
-        <div id="signup-selfie-wrap" class="field" style="margin-top:10px"><label for="signup-selfie"><span>Selfie du responsable / candidat *</span></label><div class="input-affix"><input id="signup-selfie" type="file" accept="image/jpeg,image/png,image/webp"></div></div>
-        <div id="signup-id-wrap" style="margin-top:10px">
-          <label class="field"><span>Type de pièce d’identité *</span><div class="input-affix"><select id="signup-id-kind"><option value="identity_document">CNIB ou passeport</option><option value="driving_license">Permis de conduire</option></select></div></label>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px"><label class="field"><span>Photo du RECTO *</span><div class="input-affix"><input id="signup-id-front" type="file" accept="image/jpeg,image/png,image/webp" required></div></label><label class="field"><span>Photo du VERSO *</span><div class="input-affix"><input id="signup-id-back" type="file" accept="image/jpeg,image/png,image/webp" required></div></label></div>
-        </div>
-        <p class="muted" style="font-size:12px;margin-bottom:0">Pour Livreur, Boutique et Restaurant : selfie du responsable/candidat + une pièce au choix (CNIB, passeport ou permis). Boutique : RCCM non obligatoire. Les documents ne seront pas publiés.</p>
-      </section>
-      <p class="muted" style="margin-top:10px;font-size:12px">Client : aucun document. Livreur, Boutique et Restaurant : selfie du responsable/candidat et une pièce au choix (CNIB, passeport ou permis). Pour la Boutique, RCCM non obligatoire. Toute demande professionnelle reste soumise à l’approbation administrative. Après inscription, confirmez votre e-mail ; si Supabase exige cette confirmation avant l’envoi sécurisé, les fichiers seront conservés temporairement dans ce navigateur puis transmis après votre première connexion.</p>
+      <p class="muted" style="margin-top:10px;font-size:12px">Les justificatifs d’identité des comptes professionnels (Livreur, Boutique et Restaurant) se déposent après la création du compte, depuis l’espace « Mon compte ». Connectez-vous, ouvrez la section « Vérification d’identité », puis envoyez le selfie et les photos recto-verso de votre pièce. La demande professionnelle reste soumise à l’approbation administrative. Les clients n’ont aucun document à fournir.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
         <button class="btn btn-primary btn-sm" id="signup-btn" type="submit">Créer mon compte</button>
         <a class="btn btn-outline btn-sm" href="../connexion/">J’ai déjà un compte</a>
@@ -49,55 +39,8 @@ import { supabase, q, setMsg } from '../assets/supabase-client.js';
 const form=q('signup-form'), msg=q('msg'), btn=q('signup-btn');
 const nameLabel=q('signup-name-label');
 function updateNameLabel(){nameLabel.textContent=q('role').value==='entreprise'?"Nom de l'entreprise":"Nom complet";}
-function updateSignupDocuments(){
-  const role=q('role').value, box=q('signup-identity-documents');
-  const selfie=q('signup-selfie-wrap'), identity=q('signup-id-wrap');
-  const known=['livreur','commerce:boutique','commerce:restaurant'];
-  box.style.display=known.includes(role)?'block':'none';
-  selfie.style.display=known.includes(role)?'block':'none';
-  identity.style.display=known.includes(role)?'block':'none';
-  q('signup-selfie').required=known.includes(role);
-  q('signup-id-front').required=known.includes(role);
-  q('signup-id-back').required=known.includes(role);
-  q('signup-doc-note').textContent=role==='commerce:boutique'
-    ? 'Boutique : selfie du responsable et une pièce au choix (CNIB, passeport ou permis). Aucun RCCM n’est obligatoire.'
-    : role==='commerce:restaurant'
-      ? 'Restaurant : selfie du responsable et une pièce au choix (CNIB, passeport ou permis) obligatoires.'
-      : 'Livreur : selfie du candidat et une pièce au choix (CNIB, passeport ou permis) obligatoires.';
-}
-q('role').addEventListener('change',()=>{updateNameLabel();updateSignupDocuments();});
-updateNameLabel(); updateSignupDocuments();
-function openPendingDb(){
-  return new Promise((resolve,reject)=>{
-    const req=indexedDB.open('coligo-signup-documents',1);
-    req.onupgradeneeded=()=>req.result.createObjectStore('pending',{keyPath:'id'});
-    req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
-  });
-}
-async function savePendingDocuments(items,user){
-  if(!user?.id) throw new Error('Impossible de sécuriser les justificatifs sans identifiant de compte.');
-  const db=await openPendingDb();
-  await new Promise((resolve,reject)=>{
-    const tx=db.transaction('pending','readwrite'), store=tx.objectStore('pending');
-    items.forEach(item=>store.put({...item,userId:user.id})); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error);
-  });
-  db.close();
-}
-// La demande de rôle est créée seulement après confirmation de l'e-mail et dépôt des justificatifs.
-async function submitSignupRoleRequest(role, establishment_kind, vehicleMotorized=null){
-  return supabase.rpc('request_role',{p_role:role,p_establishment_kind:establishment_kind,p_vehicle_motorized:vehicleMotorized});
-}
-async function uploadSignupDocuments(user, items){
-  for(const item of items){
-    const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'})[item.file.type];
-    if(!ext||item.file.size<=0||item.file.size>10*1024*1024) throw new Error('Un fichier est invalide ou dépasse 10 Mo.');
-    const path=user.id+'/'+item.type+'/'+crypto.randomUUID()+'.'+ext;
-    const up=await supabase.storage.from('identity-verification').upload(path,item.file,{contentType:item.file.type,upsert:false});
-    if(up.error) throw up.error;
-    const ins=await supabase.from('identity_verification_documents').insert({user_id:user.id,document_type:item.type,storage_path:path,mime_type:item.file.type,file_size_bytes:item.file.size});
-    if(ins.error){await supabase.storage.from('identity-verification').remove([path]);throw ins.error;}
-  }
-}
+function updateNameLabel(){nameLabel.textContent=q('role').value==='entreprise'?"Nom de l'entreprise":"Nom complet";}
+updateNameLabel();
 function parseRoleSelection(raw){
   const v = String(raw||'');
   if(v.startsWith('commerce:')){
@@ -115,23 +58,7 @@ form.addEventListener('submit', async (e)=>{
   const sel = parseRoleSelection(rawRole);
   const role = sel.role;
   const establishment_kind = sel.establishment_kind;
-  const items=[];
-  if(rawRole==='livreur'||rawRole==='commerce:boutique'||rawRole==='commerce:restaurant'){
-    const selfie=q('signup-selfie').files?.[0];
-    if(!selfie){setMsg(msg,'Ajoutez votre selfie pour continuer.','err');btn.disabled=false;return;}
-    items.push({id:'selfie',type:'selfie',file:selfie});
-    const front=q('signup-id-front').files?.[0], back=q('signup-id-back').files?.[0];
-    if(!front||!back){setMsg(msg,'Ajoutez les deux photos de votre pièce : recto et verso.','err');btn.disabled=false;return;}
-    const identityType=q('signup-id-kind').value;
-    items.push({id:identityType+'_front',type:identityType+'_front',file:front});
-    items.push({id:identityType+'_back',type:identityType+'_back',file:back});
-  }
-  for(const item of items){
-    if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(item.file.type)||item.file.size<=0||item.file.size>10*1024*1024){
-      setMsg(msg,'Format non accepté ou fichier supérieur à 10 Mo.','err');btn.disabled=false;return;
-    }
-  }
-  const redirectTo = new URL('../compte/?complete_identity=1', location.href).toString();
+  const redirectTo = new URL('../compte/', location.href).toString();
   const { data, error } = await supabase.auth.signUp({ email, password, options:{ emailRedirectTo: redirectTo, data:{ full_name, phone_contact: phone || null, country_code: q("coligo-country").value, country_name: q("coligo-country").selectedOptions[0]?.textContent || null, city: q("coligo-city").value.trim(), preferred_language: q("coligo-language").value, requested_role: role, requested_establishment_kind: establishment_kind } } });
   const duplicateAccount = (!error && data?.user && !data?.session && Array.isArray(data.user.identities) && data.user.identities.length === 0)
     || (error && /already registered|already been registered|user exists/i.test(error.message || ''));
@@ -146,18 +73,11 @@ form.addEventListener('submit', async (e)=>{
   const user = data?.user;
   if(user){
     await supabase.from('profiles').update({ display_name: full_name }).eq('id', user.id);
-    if(items.length){
-      if(data.session){
-        try{ await uploadSignupDocuments(user,items); }
-        catch(uploadError){ await savePendingDocuments(items,user); setMsg(msg,'Compte créé, mais le transfert des justificatifs est en attente. Confirmez votre e-mail depuis ce navigateur : vous serez redirigé vers votre compte et les fichiers seront transmis automatiquement à l’administration. '+(uploadError.message||''),'warn'); btn.disabled=false; return; }
-      }else{
-        await savePendingDocuments(items,user);
-      }
-    }
+
   }
-  setMsg(msg,items.length
-    ? (data.session?'Compte créé et justificatifs transmis en privé. La demande professionnelle reste soumise à validation administrative.':'Compte créé. Confirmez votre e-mail puis connectez-vous sur cet appareil : les justificatifs choisis seront transmis automatiquement après connexion.')
-    : 'Compte créé. Vérifiez votre e-mail pour activer votre compte.', 'ok');
-  form.reset(); updateNameLabel(); updateSignupDocuments(); btn.disabled=false;
+  setMsg(msg,data.session
+    ? 'Compte créé. Pour un compte professionnel, ouvrez « Mon compte » puis « Vérification d’identité » afin de transmettre vos justificatifs. La demande reste soumise à validation administrative.'
+    : 'Compte créé. Vérifiez votre e-mail puis connectez-vous. Pour un compte professionnel, transmettez ensuite vos justificatifs depuis « Mon compte ».', 'ok');
+  form.reset(); updateNameLabel(); btn.disabled=false;
 });
 </script><script src="../assets/global-locality.js" defer></script></body></html>
