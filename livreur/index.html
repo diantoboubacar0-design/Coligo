@@ -96,7 +96,40 @@ function setMsg(t,type='info'){ const el=q('driver-msg'); if(!el) return; el.sty
 
 let currentUserId = g?.user?.id || null;
 let missions = [];
-let selectedId = null;\nlet driverProfileComplete = false;\nlet driverProfileCheckLoaded = false;\n\nasync function loadDriverProfileCompletion(){\n  const status=q('driver-profile-status'), box=q('driver-profile-checklist');\n  try{\n    const [{data:{user},error:authError},{data:driver,error:driverError},{data:profile,error:profileError},{data:docs,error:docsError}]=await Promise.all([\n      supabase.auth.getUser(),\n      supabase.from('driver_profiles').select('zone,vehicle_type,status').eq('user_id',currentUserId).maybeSingle(),\n      supabase.from('profiles').select('display_name').eq('id',currentUserId).maybeSingle(),\n      supabase.from('identity_verification_documents').select('document_type,status').eq('user_id',currentUserId)\n    ]);\n    if(authError||driverError||profileError||docsError) throw (authError||driverError||profileError||docsError);\n    if(!user||!driver||!profile) throw new Error('Profil livreur introuvable.');\n    const approved=(type)=>docs.some(d=>d.document_type===type&&d.status==='approved');\n    const checks=[\n      ['Nom complet',!!profile.display_name?.trim()],\n      ['Zone d’activité',!!driver.zone?.trim()],\n      ['Type de véhicule',!!driver.vehicle_type?.trim()],\n      ['Selfie vérifié par ColiGo',approved('selfie')],\n      ['Pièce d’identité – recto vérifié',approved('identity_document_front')],\n      ['Pièce d’identité – verso vérifié',approved('identity_document_back')]\n    ];\n    const missing=checks.filter(x=>!x[1]).map(x=>x[0]);\n    driverProfileComplete=driver.status==='approved'&&missing.length===0;\n    driverProfileCheckLoaded=true;\n    status.className='pill '+(driverProfileComplete?'ok':'warn');\n    status.textContent=driverProfileComplete?'Profil complet':'Profil incomplet';\n    box.innerHTML=checks.map(([label,ok])=>'<div style="padding:4px 0">'+(ok?'✓ ':'• ')+esc(label)+' : <strong>'+(ok?'Validé':'À compléter / faire valider')+'</strong></div>').join('')+(driver.status!=='approved'?'<p class="muted">Votre compte livreur doit également être approuvé par l’administration.</p>':'')+(driverProfileComplete?'<p style="color:#166534;margin-top:8px">Votre profil est complet. Vous pouvez accéder aux missions.</p>':'<p style="color:#92400e;margin-top:8px">Les missions resteront bloquées jusqu’à la validation de tous les éléments.</p>');\n  }catch(e){\n    driverProfileComplete=false;driverProfileCheckLoaded=true;status.className='pill warn';status.textContent='Vérification impossible';box.textContent='Impossible de vérifier le profil : '+(e.message||String(e))+'. Les missions restent bloquées par sécurité.';\n  }\n}
+let selectedId = null;
+let driverProfileComplete = false;
+let driverProfileCheckLoaded = false;
+
+async function loadDriverProfileCompletion(){
+  const status=q('driver-profile-status'), box=q('driver-profile-checklist');
+  try{
+    const [{data:{user},error:authError},{data:driver,error:driverError},{data:profile,error:profileError},{data:docs,error:docsError}]=await Promise.all([
+      supabase.auth.getUser(),
+      supabase.from('driver_profiles').select('zone,vehicle_type,status').eq('user_id',currentUserId).maybeSingle(),
+      supabase.from('profiles').select('display_name').eq('id',currentUserId).maybeSingle(),
+      supabase.from('identity_verification_documents').select('document_type,status').eq('user_id',currentUserId)
+    ]);
+    if(authError||driverError||profileError||docsError) throw (authError||driverError||profileError||docsError);
+    if(!user||!driver||!profile) throw new Error('Profil livreur introuvable.');
+    const approved=(type)=>docs.some(d=>d.document_type===type&&d.status==='approved');
+    const checks=[
+      ['Nom complet',!!profile.display_name?.trim()],
+      ['Zone d’activité',!!driver.zone?.trim()],
+      ['Type de véhicule',!!driver.vehicle_type?.trim()],
+      ['Selfie vérifié par ColiGo',approved('selfie')],
+      ['Pièce d’identité – recto vérifié',approved('identity_document_front')],
+      ['Pièce d’identité – verso vérifié',approved('identity_document_back')]
+    ];
+    const missing=checks.filter(x=>!x[1]).map(x=>x[0]);
+    driverProfileComplete=driver.status==='approved'&&missing.length===0;
+    driverProfileCheckLoaded=true;
+    status.className='pill '+(driverProfileComplete?'ok':'warn');
+    status.textContent=driverProfileComplete?'Profil complet':'Profil incomplet';
+    box.innerHTML=checks.map(([label,ok])=>'<div style="padding:4px 0">'+(ok?'✓ ':'• ')+esc(label)+' : <strong>'+(ok?'Validé':'À compléter / faire valider')+'</strong></div>').join('')+(driver.status!=='approved'?'<p class="muted">Votre compte livreur doit également être approuvé par l’administration.</p>':'')+(driverProfileComplete?'<p style="color:#166534;margin-top:8px">Votre profil est complet. Vous pouvez accéder aux missions.</p>':'<p style="color:#92400e;margin-top:8px">Les missions resteront bloquées jusqu’à la validation de tous les éléments.</p>');
+  }catch(e){
+    driverProfileComplete=false;driverProfileCheckLoaded=true;status.className='pill warn';status.textContent='Vérification impossible';box.textContent='Impossible de vérifier le profil : '+(e.message||String(e))+'. Les missions restent bloquées par sécurité.';
+  }
+}
 
 async function loadMissions(){
   setMsg('Chargement des missions...');
@@ -380,6 +413,7 @@ q('progress-refresh').onclick = ()=>loadMissionProgress();
 q('driver-notifications-refresh').onclick = ()=>loadDriverNotifications();
 q('driver-wallet-refresh').onclick = ()=>loadDriverWallet();
 q('driver-withdrawal-submit').onclick = ()=>requestDriverWithdrawal();
+await loadDriverProfileCompletion();
 await loadMissions();
 await loadMissionProgress();
 await loadDriverNotifications();
