@@ -20,6 +20,12 @@ def forbid(rel, pattern, msg=None):
 need('client/index.html', r"data-pay-personal|payPersonalDelivery", 'client: assigned personal deliveries must expose a dedicated payment action')
 need('client/index.html', r"delivery_requests[\s\S]*?request_type", 'client: payment target must be resolved from the clicked mission request')
 need('supabase/functions/saspay-init/index.ts', r"already_paid:\s*true", 'saspay-init: repeated payment requests must report an already verified payment without a new checkout')
+need('client/index.html', r"paymentStateByRequest[\s\S]*?saspay-verify", 'client: personal delivery payment action must be gated by server verification')
+need('supabase/functions/saspay-verify/index.ts', r"metadata\?\.personal_request_id", 'saspay-verify: personal delivery owner must be authorized for verification')
+need('supabase/functions/saspay-webhook/index.ts', r"pick\(body\?\.metadata,\s*\"reference\"", 'webhook: ColiGo metadata reference must take precedence over SasPay transaction reference')
+need('supabase/functions/saspay-webhook/index.ts', r"api\.saspay\.me.*sk_live_", 'webhook: LIVE API host must be paired with a LIVE secret key')
+forbid('supabase/functions/saspay-webhook/index.ts', r"hostname !== \"sandbox-api\.saspay\.me\"", 'webhook: must not be sandbox-only')
+
 
 # Client flow
 need('client/index.html', r"cart_add_item", 'client: cart add must use RPC cart_add_item')
