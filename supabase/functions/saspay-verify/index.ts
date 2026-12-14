@@ -101,14 +101,18 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (loErr) return json({ success: false, error: "Vérification autorisation impossible." }, 500);
     ownerUserId = linkedOrder?.user_id ?? null;
-  } else if (order.metadata?.personal_request_id || order.metadata?.enterprise_request_id) {
-    const requestId = order.metadata.personal_request_id || order.metadata.enterprise_request_id;
-    const expectedType = order.metadata.personal_request_id ? "personal" : "enterprise";
-    const { data: linkedRequest, error: linkedRequestErr } = await supabase
+  } else if (order.metadata?.enterprise_request_id) {
+    const { data: enterpriseRequest, error: enterpriseRequestErr } = await supabase
       .from("delivery_requests").select("id,client_user_id,request_type")
-      .eq("id", requestId).maybeSingle();
-    if (linkedRequestErr) return json({ success: false, error: "Vérification autorisation impossible." }, 500);
-    if (linkedRequest?.request_type === expectedType) ownerUserId = linkedRequest.client_user_id;
+      .eq("id", order.metadata.enterprise_request_id).maybeSingle();
+    if (enterpriseRequestErr) return json({ success: false, error: "Vérification autorisation impossible." }, 500);
+    if (enterpriseRequest?.request_type === "enterprise") ownerUserId = enterpriseRequest.client_user_id;
+  } else if (order.metadata?.personal_request_id) {
+    const { data: personalRequest, error: personalRequestErr } = await supabase
+      .from("delivery_requests").select("id,client_user_id,request_type")
+      .eq("id", order.metadata.personal_request_id).maybeSingle();
+    if (personalRequestErr) return json({ success: false, error: "Vérification autorisation impossible." }, 500);
+    if (personalRequest?.request_type === "personal") ownerUserId = personalRequest.client_user_id;
   }
   const isOwner = !!ownerUserId && ownerUserId === caller.id;
   if (!isOwner && !isAdmin) {
