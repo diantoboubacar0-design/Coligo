@@ -265,7 +265,7 @@ async function refuseMission(id){
 
 const liveGpsWatchers = new Map();
 const liveGpsLastSentAt = new Map();
-let publicDriverGpsWatch=null;
+let publicDriverGpsWatch=null;\nlet publicGpsRequested=false;
 let publicDriverGpsLastSentAt=0;
 function stopPublicDriverGpsWatch(){
   if(publicDriverGpsWatch!==null&&navigator.geolocation) navigator.geolocation.clearWatch(publicDriverGpsWatch);
@@ -516,6 +516,15 @@ async function loadDriverNotifications(){
   }).join('');
 }
 
+q('driver-bottom-gps').addEventListener('click',()=>{
+  publicGpsRequested=true;
+  q('driver-public-gps')?.scrollIntoView({behavior:'smooth',block:'center'});
+  if(missions.some(m=>['assigned','pickup_started','picked_up','in_transit'].includes(m.status))){
+    setPublicDriverGpsStatus('Mission en cours','Votre position est réservée au client de cette mission. Le suivi privé fonctionne automatiquement.','ok');
+    return;
+  }
+  syncPublicDriverGps(missions||[]);
+});
 q('btn-refresh').onclick = ()=>loadMissions();
 q('progress-refresh').onclick = ()=>loadMissionProgress();
 q('driver-notifications-refresh').onclick = ()=>loadDriverNotifications();
@@ -527,4 +536,10 @@ await loadMissionProgress();
 await loadDriverNotifications();
 </script>
 <script type="module" src="../assets/chat.js"></script>
+<nav class="admin-mobile-bottom-nav" aria-label="Navigation livreur mobile">
+  <a class="admin-mobile-tab" href="#mission-progress-panel"><span aria-hidden="true">▣</span><small>Missions</small></a>
+  <button class="admin-mobile-tab is-active" type="button" id="driver-bottom-gps" aria-label="Activer le GPS du livreur"><span aria-hidden="true">⌖</span><small>GPS</small></button>
+  <a class="admin-mobile-tab" href="#retraits"><span aria-hidden="true">↗</span><small>Retraits</small></a>
+  <a class="admin-mobile-tab" href="../compte/"><span aria-hidden="true">◉</span><small>Compte</small></a>
+ </nav>
 </body></html>
