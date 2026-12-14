@@ -489,7 +489,7 @@ async function loadNegotiationForOrder(orderId){
   if(req.package_photo_path){
     const {data:signed,error:signedError}=await supabase.storage.from('delivery-packages').createSignedUrl(req.package_photo_path,600);
     if(!signedError&&signed?.signedUrl){
-      box.innerHTML+=`<div style="margin-top:10px"><strong>Photo du colis</strong><div><a href="${esc(signed.signedUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir la photo</a></div><img src="${esc(signed.signedUrl)}" alt="Photo du colis" style="max-width:220px;max-height:180px;border-radius:10px;margin-top:6px"></div>`;
+      box.innerHTML+=`<div style="margin-top:10px"><strong>Photo du colis</strong><div><a href="${esc(signed.signedUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir la photo</a></div><img src="${esc(signed.signedUrl)}" alt="Photo du colis" style="display:block;width:auto;max-width:min(100%,360px);max-height:300px;height:auto;object-fit:contain;border-radius:12px;margin-top:8px"></div>`;
     }
   }
   if(locked){
