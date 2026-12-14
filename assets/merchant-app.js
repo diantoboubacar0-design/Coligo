@@ -158,6 +158,42 @@ async function loadMyEstablishments(){
 
 function disableAll(dis){ ['p-name','p-price','p-stock','p-image','p-desc','p-active','btn-save-product','btn-new-product'].forEach(id=>{ const el=q(id); if(el) el.disabled=dis; }); }
 
+
+async function refreshMerchantVerification(){
+  const status=q('merchant-verification-status');
+  const box=q('merchant-verification-checklist');
+  if(!status||!box||!currentEst) return false;
+  const {data:{user},error:userError}=await supabase.auth.getUser();
+  if(userError||!user){status.textContent='Connexion requise';status.className='pill bad';box.textContent='Reconnectez-vous pour vérifier votre profil.';return false;}
+  const [profileResult,docsResult]=await Promise.all([
+    supabase.from('profiles').select('display_name').eq('id',user.id).maybeSingle(),
+    supabase.from('identity_verification_documents').select('document_type,status,created_at,storage_path').eq('user_id',user.id).in('document_type',['selfie','identity_document_front','identity_document_back']).order('created_at',{ascending:false}).limit(30)
+  ]);
+  if(profileResult.error||docsResult.error){
+    status.textContent='Vérification impossible';status.className='pill warn';
+    box.textContent='Impossible de vérifier les justificatifs pour le moment. Réessayez ou ouvrez Mon compte.';
+    return false;
+  }
+  const latest={};
+  for(const doc of (docsResult.data||[])){ if(!latest[doc.document_type]) latest[doc.document_type]=doc; }
+  const checks=[
+    ['Nom complet du responsable',!!profileResult.data?.display_name?.trim()],
+    ['Selfie du responsable',latest.selfie?.status==='approved'&&!!latest.selfie?.storage_path],
+    ['Pièce d’identité — recto',latest.identity_document_front?.status==='approved'&&!!latest.identity_document_front?.storage_path],
+    ['Pièce d’identité — verso',latest.identity_document_back?.status==='approved'&&!!latest.identity_document_back?.storage_path],
+    ['Établissement approuvé',currentEst.status==='approved']
+  ];
+  const complete=checks.every(x=>x[1]);
+  status.textContent=complete?'Profil validé':'Profil à compléter';
+  status.className=complete?'pill ok':'pill warn';
+  box.innerHTML='<ul style="margin:0;padding-left:20px;line-height:1.9">'+checks.map(([label,ok])=>'<li><span style="color:'+(ok?'#166534':'#b45309')+'">'+(ok?'✓ ':'• ')+esc(label)+(ok?' — validé':' — à valider')+'</span></li>').join('')+'</ul>'+
+    (complete?'<p style="margin:12px 0 0;color:#166534">Vous pouvez publier vos articles.</p>':'<p style="margin:12px 0 0">Vous pouvez enregistrer des brouillons, mais pas publier. <a href="../compte/">Compléter ou renvoyer mes justificatifs</a>.</p>');
+  const activeOption=q('p-active')?.querySelector('option[value="true"]');
+  if(activeOption) activeOption.disabled=!complete;
+  if(!complete && q('p-active')?.value==='true') q('p-active').value='false';
+  return complete;
+}
+
 async function selectEst(est){
   currentEst = est;
   if(!est){ disableAll(true); return; }
@@ -165,6 +201,7 @@ async function selectEst(est){
   q('est-status').innerHTML = `<span class="pill ${est.status==='approved'?'ok':(est.status==='pending'?'warn':'bad')}">${esc(est.status)}</span> <span class="muted" style="font-size:12px">ID: ${esc(est.id)}</span>`;
   const allowed = est.status === 'approved';
   renderAvailabilityForm(est);
+  const merchantProfileComplete = await refreshMerchantVerification();
   disableAll(!allowed);
   if(!allowed) setMsg("Établissement non approuvé: gestion catalogue/commandes bloquée (statut réel).", 'err');
   else setMsg('Établissement chargé.', 'ok');
@@ -218,6 +255,7 @@ async function loadProducts(){
 
 async function toggleProduct(id){
   const p=currentProducts.find(x=>x.id===id); if(!p) return;
+  if(!p.is_active && !(await refreshMerchantVerification())){ setMsg('Profil incomplet : validez votre selfie et les deux faces de votre pièce d’identité avant de publier.','err'); return; }
   const { error } = await supabase.from('products').update({ is_active: !p.is_active, updated_at: new Date().toISOString() }).eq('id', id).eq('establishment_id', currentEst.id);
   if(error){ setMsg(error.message,'err'); return; }
   setMsg(`Produit ${!p.is_active?'activé':'désactivé'}.`, 'ok');
@@ -229,6 +267,7 @@ async function saveProduct(ev){
   if(!currentEst) return;
   const id = q('p-id').value.trim();
   const payload = readProductForm();
+  if(payload.is_active && !(await refreshMerchantVerification())){ setMsg('Publication bloquée : complétez et faites valider le profil du responsable dans Mon compte. Vous pouvez enregistrer le produit comme brouillon.','err'); return; }
   if(!payload.name){ setMsg('Nom produit requis.', 'err'); return; }
   if(payload.price_xof < 0){ setMsg('Prix invalide.', 'err'); return; }
   setMsg('Enregistrement...', 'info');
