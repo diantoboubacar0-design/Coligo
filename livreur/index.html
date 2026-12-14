@@ -328,7 +328,7 @@ function stopDriverGpsWatch(missionId){
 }
 function syncDriverLiveGps(missions){
   syncPublicDriverGps(missions||[]);
-  const active=(missions||[]).filter(m=>['pickup_started','picked_up','in_transit'].includes(m.status));
+  const active=(missions||[]).filter(m=>['assigned','pickup_started','picked_up','in_transit'].includes(m.status));
   const activeIds=new Set(active.map(m=>m.id));
   for(const id of [...liveGpsWatchers.keys()]) if(!activeIds.has(id)) stopDriverGpsWatch(id);
   if(!navigator.geolocation){
