@@ -280,7 +280,7 @@ input,select,textarea{min-height:44px}
   .pill-action{font-size:11px}
   .section-head.row{align-items:flex-start}
   .section-head.row .link-arrow{font-size:11px;white-space:nowrap}
-  .mobile-bottom-nav{position:fixed;z-index:100;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.98);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(11,18,32,.08)}
+  .mobile-bottom-nav{position:fixed;z-index:100;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.98);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(11,18,32,.08)}
   .mobile-tab{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#596579;text-decoration:none;font-size:10px;font-weight:700;padding:2px 0}
   .mobile-tab svg{width:22px;height:22px}
   .mobile-tab.is-active{color:var(--orange)}
