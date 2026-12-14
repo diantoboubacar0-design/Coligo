@@ -213,7 +213,7 @@ async function refreshPublicCourierMap(){
     count.textContent=String(points.length)+' disponible(s)';
     status.textContent=points.length
       ?'Les positions sont mises à jour automatiquement. Les livreurs en mission ne figurent pas sur cette carte.'
-      :'Aucun livreur public n’est actuellement disponible à proximité.';
+      :'Aucun livreur public n’est actuellement disponible.';
     if(points.length){
       if(points.length===1)publicCourierMap.setView(points[0],14);
       else publicCourierMap.fitBounds(points,{padding:[24,24],maxZoom:14});
@@ -959,14 +959,14 @@ async function loadClientMissions(){
       </div>
       <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)}</p>
       <button class="btn btn-outline btn-sm" data-coligo-chat-kind="courier" data-coligo-chat-target="${m.id}">Contacter le livreur</button>
-      ${['pickup_started','picked_up','in_transit'].includes(m.status)?'<div id="live-gps-status-'+m.id+'" class="muted" style="font-size:12px;margin:10px 0">Connexion au GPS du livreur…</div><div id="live-gps-map-'+m.id+'" role="img" aria-label="Position GPS du livreur" style="height:260px;width:100%;border-radius:12px;overflow:hidden;background:#e5e7eb"></div>':''}
+      ${['assigned','pickup_started','picked_up','in_transit'].includes(m.status)?'<div id="live-gps-status-'+m.id+'" class="muted" style="font-size:12px;margin:10px 0">Connexion au GPS du livreur…</div><div id="live-gps-map-'+m.id+'" role="img" aria-label="Position GPS du livreur" style="height:260px;width:100%;border-radius:12px;overflow:hidden;background:#e5e7eb"></div>':''}
       ${paymentState==='paid'?'<span class="pill ok">Paiement confirmé</span>':paymentState==='unknown'?'<span class="pill warn">Vérification du paiement en cours</span>':''}
       ${canPayPersonal?`<button class="btn btn-primary btn-sm" data-pay-personal="${m.id}">Payer cette livraison</button>`:''}
       ${canCode?`<button class="btn btn-outline btn-sm" data-issue-code="${m.id}">Afficher / renouveler le code destinataire</button><div id="recipient-code-${m.id}" style="margin-top:8px">${recipientCodeMarkup(recipientCodeByMission.get(m.id))}</div>`:''}
       ${m.status==='completed'&&m.photo_required?`<button class="btn btn-outline btn-sm" data-view-proof="${m.id}">Voir la photo de remise</button><div id="delivery-proof-${m.id}" style="margin-top:8px"></div>`:''}
     </div>`;
   }).join('');
-  data.filter(m=>['pickup_started','picked_up','in_transit'].includes(m.status)).forEach(m=>clientLiveMaps.set(m.id,{map:null,marker:null,lastRecordedAt:null}));
+  data.filter(m=>['assigned','pickup_started','picked_up','in_transit'].includes(m.status)).forEach(m=>clientLiveMaps.set(m.id,{map:null,marker:null,lastRecordedAt:null}));
   if(clientLiveMaps.size){startClientLivePolling();await refreshClientLivePositions();}
   box.querySelectorAll('[data-pay-personal]').forEach(b=>b.onclick=()=>payPersonalDelivery(b.getAttribute('data-pay-personal')));
   box.querySelectorAll('[data-issue-code]').forEach(b=>b.onclick=()=>issueRecipientCode(b.getAttribute('data-issue-code')));
