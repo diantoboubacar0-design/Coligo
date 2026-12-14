@@ -179,6 +179,7 @@ async function loadMyEstablishments(){
       };
     }
     disableAll(true);
+    await renderMerchantProfileChecklist();
     return;
   }
   for(const e of list){
