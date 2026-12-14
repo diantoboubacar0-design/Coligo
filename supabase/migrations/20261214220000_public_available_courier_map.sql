@@ -73,6 +73,9 @@ declare
   v_result jsonb;
 begin
   if v_uid is null then raise exception 'not_authenticated'; end if;
+  if not private.has_role(v_uid,'client'::public.app_role) and not private.is_admin() then
+    raise exception 'not_authorized';
+  end if;
 
   select coalesce(jsonb_agg(jsonb_build_object(
     'latitude',pos.latitude,
