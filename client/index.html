@@ -800,20 +800,38 @@ async function loadClientMissions(){
   const requestById=new Map();
   if(requestIds.length){
     const {data:requests,error:requestError}=await supabase.from('delivery_requests')
-      .select('id,request_type,status,fee_locked,accepted_fee_xof')
+      .select('id,request_type,status,fee_locked,accepted_fee_xof,payment_reference')
       .in('id',requestIds);
     if(requestError){ box.textContent='Informations des demandes indisponibles : '+requestError.message; return; }
     (requests||[]).forEach(r=>requestById.set(r.id,r));
   }
 
+  // Verify each linked personal payment server-side before showing another payment action.
+  const paymentStateByRequest=new Map();
+  const personalToCheck=[...new Set(data.filter(m=>['assigned','picked_up','in_transit'].includes(m.status))
+    .map(m=>requestById.get(m.request_id)).filter(r=>r?.request_type==='personal'&&r.payment_reference))];
+  await Promise.all(personalToCheck.map(async request=>{
+    try{
+      const {data:verification,error:verificationError}=await supabase.functions.invoke('saspay-verify',{body:{reference:request.payment_reference}});
+      if(verificationError) throw verificationError;
+      const payment=verification?.data||verification;
+      paymentStateByRequest.set(request.id,String(payment?.status||'').toLowerCase()==='paid'?'paid':'pending');
+    }catch(e){
+      console.warn('Vérification paiement livraison indisponible',e);
+      paymentStateByRequest.set(request.id,'unknown');
+    }
+  }));
+
   box.innerHTML=data.map(m=>{
     const request=requestById.get(m.request_id);
+    const paymentState=request?paymentStateByRequest.get(request.id):null;
     const canCode=['picked_up','in_transit'].includes(m.status);
     const canPayPersonal=request?.request_type==='personal'
       && request.status==='locked'
       && request.fee_locked===true
       && Number(request.accepted_fee_xof||0)>0
-      && ['assigned','picked_up','in_transit'].includes(m.status);
+      && ['assigned','picked_up','in_transit'].includes(m.status)
+      && !['paid','unknown'].includes(paymentState);
     return `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <strong>Mission #${esc(m.id.slice(0,8))}</strong>
@@ -822,6 +840,7 @@ async function loadClientMissions(){
       </div>
       <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)}</p>
       <button class="btn btn-outline btn-sm" data-coligo-chat-kind="courier" data-coligo-chat-target="${m.id}">Contacter le livreur</button>
+      ${paymentState==='paid'?'<span class="pill ok">Paiement confirmé</span>':paymentState==='unknown'?'<span class="pill warn">Vérification du paiement en cours</span>':''}
       ${canPayPersonal?`<button class="btn btn-primary btn-sm" data-pay-personal="${m.id}">Payer cette livraison</button>`:''}
       ${canCode?`<button class="btn btn-outline btn-sm" data-issue-code="${m.id}">Afficher / renouveler le code destinataire</button><div id="recipient-code-${m.id}" style="margin-top:8px"></div>`:''}
       ${m.status==='completed'&&m.photo_required?`<button class="btn btn-outline btn-sm" data-view-proof="${m.id}">Voir la photo de remise</button><div id="delivery-proof-${m.id}" style="margin-top:8px"></div>`:''}
