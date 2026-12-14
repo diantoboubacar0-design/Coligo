@@ -20,6 +20,12 @@
   <div class="admin-main">
     <header class="admin-top"><div><p class="eyebrow">Espace livreur</p><h1>Missions de livraison</h1><p class="muted" style="margin-top:6px">Accepter, contre-proposer ou refuser. Le montant est verrouill? uniquement apr?s accord mutuel.</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>Session</span></div></header>
 
+<section class="panel" id="driver-profile-completion" style="margin:0 0 18px;border:1px solid #f59e0b;background:#fffbeb">
+  <div class="panel-h"><div><h2>Profil livreur</h2><p>Complétez et faites valider votre profil pour pouvoir accepter ou négocier des missions.</p></div><span class="pill warn" id="driver-profile-status">Vérification...</span></div>
+  <div id="driver-profile-checklist" class="muted">Vérification des informations et documents...</div>
+  <a class="btn btn-primary btn-sm" href="../compte/" style="display:inline-flex;margin-top:12px">Compléter mon profil</a>
+</section>
+
 <section class="kpi-grid">
   <div class="kpi-card"><div class="kpi-label">Missions ouvertes</div><div class="kpi-value" id="kpi-open">-</div><div class="kpi-sub">Non assign?es / n?gociables</div></div>
   <div class="kpi-card"><div class="kpi-label">Mes missions</div><div class="kpi-value" id="kpi-mine">-</div><div class="kpi-sub">Assign?es ? moi</div></div>
@@ -90,7 +96,7 @@ function setMsg(t,type='info'){ const el=q('driver-msg'); if(!el) return; el.sty
 
 let currentUserId = g?.user?.id || null;
 let missions = [];
-let selectedId = null;
+let selectedId = null;\nlet driverProfileComplete = false;\nlet driverProfileCheckLoaded = false;\n\nasync function loadDriverProfileCompletion(){\n  const status=q('driver-profile-status'), box=q('driver-profile-checklist');\n  try{\n    const [{data:{user},error:authError},{data:driver,error:driverError},{data:profile,error:profileError},{data:docs,error:docsError}]=await Promise.all([\n      supabase.auth.getUser(),\n      supabase.from('driver_profiles').select('zone,vehicle_type,status').eq('user_id',currentUserId).maybeSingle(),\n      supabase.from('profiles').select('display_name').eq('id',currentUserId).maybeSingle(),\n      supabase.from('identity_verification_documents').select('document_type,status').eq('user_id',currentUserId)\n    ]);\n    if(authError||driverError||profileError||docsError) throw (authError||driverError||profileError||docsError);\n    if(!user||!driver||!profile) throw new Error('Profil livreur introuvable.');\n    const approved=(type)=>docs.some(d=>d.document_type===type&&d.status==='approved');\n    const checks=[\n      ['Nom complet',!!profile.display_name?.trim()],\n      ['Zone d’activité',!!driver.zone?.trim()],\n      ['Type de véhicule',!!driver.vehicle_type?.trim()],\n      ['Selfie vérifié par ColiGo',approved('selfie')],\n      ['Pièce d’identité – recto vérifié',approved('identity_document_front')],\n      ['Pièce d’identité – verso vérifié',approved('identity_document_back')]\n    ];\n    const missing=checks.filter(x=>!x[1]).map(x=>x[0]);\n    driverProfileComplete=driver.status==='approved'&&missing.length===0;\n    driverProfileCheckLoaded=true;\n    status.className='pill '+(driverProfileComplete?'ok':'warn');\n    status.textContent=driverProfileComplete?'Profil complet':'Profil incomplet';\n    box.innerHTML=checks.map(([label,ok])=>'<div style="padding:4px 0">'+(ok?'✓ ':'• ')+esc(label)+' : <strong>'+(ok?'Validé':'À compléter / faire valider')+'</strong></div>').join('')+(driver.status!=='approved'?'<p class="muted">Votre compte livreur doit également être approuvé par l’administration.</p>':'')+(driverProfileComplete?'<p style="color:#166534;margin-top:8px">Votre profil est complet. Vous pouvez accéder aux missions.</p>':'<p style="color:#92400e;margin-top:8px">Les missions resteront bloquées jusqu’à la validation de tous les éléments.</p>');\n  }catch(e){\n    driverProfileComplete=false;driverProfileCheckLoaded=true;status.className='pill warn';status.textContent='Vérification impossible';box.textContent='Impossible de vérifier le profil : '+(e.message||String(e))+'. Les missions restent bloquées par sécurité.';\n  }\n}
 
 async function loadMissions(){
   setMsg('Chargement des missions...');
