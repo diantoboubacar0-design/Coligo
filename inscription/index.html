@@ -6,14 +6,6 @@
 <link rel="stylesheet" href="../assets/styles.css">
 </head><body class="admin-body"><div class="admin-main" style="max-width:860px;margin:40px auto;padding:0 16px">
   <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Créer un compte</h1><p>Inscription réelle via Supabase Auth. Les rôles professionnels nécessitent vérification et approbation admin.</p></div></div>
-    <section class="commission-box" aria-label="Inscription avec un réseau social" style="margin-bottom:14px">
-      <p style="margin:0 0 10px;font-weight:700">Continuer avec</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <button class="btn btn-outline btn-sm" id="google-signup" type="button">Continuer avec Google</button>
-        <button class="btn btn-outline btn-sm" id="facebook-signup" type="button">Continuer avec Facebook</button>
-      </div>
-      <p id="social-msg" class="muted" role="status" style="font-size:12px;margin:10px 0 0"></p>
-    </section>
     <form id="signup-form" class="commission-box" novalidate>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <label class="field"><span id="signup-name-label">Nom complet</span><div class="input-affix"><input id="full_name" required></div></label>
@@ -39,6 +31,14 @@
       </div>
       <p id="msg" class="muted" style="margin-top:12px" role="status"></p>
     </form>
+    <section class="commission-box" aria-label="Inscription avec un réseau social" style="margin-bottom:14px">
+      <p style="margin:0 0 10px;font-weight:700">Continuer avec</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="btn btn-outline btn-sm" id="google-signup" type="button">Continuer avec Google</button>
+        <button class="btn btn-outline btn-sm" id="facebook-signup" type="button">Continuer avec Facebook</button>
+      </div>
+      <p id="social-msg" class="muted" role="status" style="font-size:12px;margin:10px 0 0"></p>
+    </section>
   </div>
 </div>
 <script src="../assets/config.js"></script>
