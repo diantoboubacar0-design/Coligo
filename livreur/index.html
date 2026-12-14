@@ -153,6 +153,7 @@ async function loadMissions(){
 
 function renderMissions(){
   const box=q('missions-box');
+  if(!driverProfileCheckLoaded||!driverProfileComplete){ box.innerHTML='<div class="empty-state" style="text-align:left"><h3 style="margin-top:0">Profil à compléter</h3><p>Vous devez renseigner votre zone, votre véhicule et faire valider votre selfie ainsi que votre pièce d’identité avant toute acceptation ou contre-proposition.</p><a class="btn btn-primary btn-sm" href="../compte/">Compléter mon profil</a></div>'; return; }
   const visible = missions.filter(m => {
     if(m.status==='cancelled') return m.assigned_driver_user_id===currentUserId; // hide cancelled unless mine
     return true;
