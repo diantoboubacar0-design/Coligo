@@ -348,6 +348,75 @@ function bindFinance(){
   const saveBtn=q('fin-save'); if(saveBtn) saveBtn.addEventListener('click', ()=>saveFinanceConfig().catch(e=>setMsg('fin-status',e.message,false)));
 }
 
+
+async function loadColigoCommissionWallet(){
+  const kpiIds=['commission-earned','commission-reserved','commission-paid','commission-available'];
+  const {data,error}=await supabase.rpc('admin_get_coligo_commission_wallet');
+  if(error){setMsg('commission-wallet-status','Erreur: '+error.message,false);return;}
+  const money=v=>Number(v||0).toLocaleString('fr-FR')+' XOF';
+  const set=(id,value)=>{const el=q(id);if(el)el.textContent=money(value);};
+  set('commission-earned',data?.earned_total_xof);
+  set('commission-reserved',data?.reserved_xof);
+  set('commission-paid',data?.paid_out_xof);
+  set('commission-available',data?.available_xof);
+  const cb=q('commission-details-body');
+  if(cb){
+    const rows=data?.commissions||[];
+    cb.innerHTML=rows.length?rows.map(c=>`<tr><td><strong>${esc(c.reference||c.id)}</strong></td><td>${money(c.delivery_fee_xof)}</td><td>${esc(c.commission_percent)} %</td><td><strong>${money(c.commission_xof)}</strong></td><td>${esc(fmtDate(c.paid_at))}</td></tr>`).join(''):'<tr class="empty-row"><td colspan="5">Aucune commission confirmée.</td></tr>';
+  }
+  const wb=q('commission-withdrawals-body');
+  if(wb){
+    const rows=data?.withdrawals||[];
+    wb.innerHTML=rows.length?rows.map(w=>{
+      let actions='<span class="muted">Aucune action</span>';
+      if(w.status==='pending_authorization')actions=`<button class="btn-xs ok" data-cw-approve="${esc(w.id)}">Approuver</button> <button class="btn-xs ghost" data-cw-reject="${esc(w.id)}">Refuser</button>`;
+      else if(w.status==='approved')actions=`<button class="btn-xs ok" data-cw-processing="${esc(w.id)}">Paiement en cours</button>`;
+      else if(w.status==='payout_processing')actions=`<button class="btn-xs ok" data-cw-paid="${esc(w.id)}">Confirmer payé</button> <button class="btn-xs ghost" data-cw-failed="${esc(w.id)}">Signaler échec</button>`;
+      return `<tr><td><div class="cell-main">${esc(w.id.slice(0,8))}</div><div class="cell-sub">${esc(w.payout_phone||'-')}</div></td><td><strong>${money(w.amount_xof)}</strong></td><td>${pill(w.status)}</td><td>${esc(fmtDate(w.requested_at))}</td><td>${esc(w.payout_reference||'-')}</td><td class="actions">${actions}</td></tr>`;
+    }).join(''):'<tr class="empty-row"><td colspan="6">Aucune demande de retrait de commission.</td></tr>';
+    wb.querySelectorAll('[data-cw-approve]').forEach(b=>b.addEventListener('click',()=>reviewColigoCommissionWithdrawal(b.dataset.cwApprove,'approved')));
+    wb.querySelectorAll('[data-cw-reject]').forEach(b=>b.addEventListener('click',()=>reviewColigoCommissionWithdrawal(b.dataset.cwReject,'rejected')));
+    wb.querySelectorAll('[data-cw-processing]').forEach(b=>b.addEventListener('click',()=>markColigoCommissionPayout(b.dataset.cwProcessing,'payout_processing')));
+    wb.querySelectorAll('[data-cw-paid]').forEach(b=>b.addEventListener('click',()=>markColigoCommissionPayout(b.dataset.cwPaid,'paid')));
+    wb.querySelectorAll('[data-cw-failed]').forEach(b=>b.addEventListener('click',()=>markColigoCommissionPayout(b.dataset.cwFailed,'payout_failed')));
+  }
+  setMsg('commission-wallet-status','Solde et historique actualisés depuis les paiements confirmés.',true);
+}
+async function requestColigoCommissionWithdrawal(){
+  const amount=Number(q('commission-withdrawal-amount')?.value);
+  const phone=q('commission-withdrawal-phone')?.value?.trim()||'';
+  if(!Number.isInteger(amount)||amount<=0){setMsg('commission-withdrawal-status','Saisis un montant entier positif en XOF.',false);return;}
+  if(!/^\\+?[0-9 () .-]{8,24}$/.test(phone)){setMsg('commission-withdrawal-status','Vérifie le numéro Mobile Money.',false);return;}
+  if(!confirm('Envoyer cette demande de retrait de commission pour validation administrative ?'))return;
+  const {data,error}=await supabase.rpc('admin_request_coligo_commission_withdrawal',{p_amount_xof:amount,p_payout_phone:phone});
+  if(error){setMsg('commission-withdrawal-status','Erreur: '+error.message,false);return;}
+  q('commission-withdrawal-amount').value='';
+  q('commission-withdrawal-phone').value='';
+  setMsg('commission-withdrawal-status','Demande enregistrée. Elle doit être validée par un autre administrateur.',true);
+  await loadColigoCommissionWallet();
+}
+async function reviewColigoCommissionWithdrawal(id,decision){
+  const reason=decision==='rejected'?prompt('Motif obligatoire du refus :',''):prompt('Note d’approbation (facultatif) :','Vérifié par un autre administrateur');
+  if(decision==='rejected'&&(!reason||!reason.trim()))return;
+  const {error}=await supabase.rpc('admin_review_coligo_commission_withdrawal',{p_withdrawal_id:id,p_decision:decision,p_reason:reason&&reason.trim()?reason.trim():null});
+  if(error){alert('Erreur: '+error.message);return;}
+  await Promise.all([loadColigoCommissionWallet(),loadAudit()]);
+}
+async function markColigoCommissionPayout(id,status){
+  const reason=status==='payout_failed'?prompt('Motif obligatoire de l’échec :',''):null;
+  if(status==='payout_failed'&&(!reason||!reason.trim()))return;
+  const ref=(status==='paid'||status==='payout_processing')?prompt(status==='paid'?'Référence du transfert réellement effectué (obligatoire) :':'Référence ou note de suivi (facultatif) :',''):null;
+  if(status==='paid'&&(!ref||!ref.trim()))return;
+  if(status==='paid'&&!confirm('Confirmer que le bénéficiaire a réellement reçu le montant sur son Mobile Money ?'))return;
+  const {error}=await supabase.rpc('admin_mark_coligo_commission_withdrawal_payout',{p_withdrawal_id:id,p_status:status,p_reason:reason&&reason.trim()?reason.trim():null,p_payout_reference:ref&&ref.trim()?ref.trim():null});
+  if(error){alert('Erreur: '+error.message);return;}
+  await Promise.all([loadColigoCommissionWallet(),loadAudit()]);
+}
+function bindColigoCommissionWallet(){
+  const btn=q('commission-withdrawal-submit');
+  if(btn)btn.addEventListener('click',()=>requestColigoCommissionWithdrawal().catch(e=>setMsg('commission-withdrawal-status',e.message,false)));
+}
+
 async function refreshCurrentPage(){
   const page = location.pathname.split('/').pop() || 'index.html';
   const loaders = {
@@ -359,6 +428,7 @@ async function refreshCurrentPage(){
     'drivers.html': [loadDrivers],
     'withdrawals.html': [loadWithdrawals, loadDriverWithdrawals],
     'commission.html': [loadFinanceConfig],
+    'commissions.html': [loadColigoCommissionWallet],
     'payments.html': [],
     'audit.html': [loadAudit]
   };
@@ -372,6 +442,7 @@ async function main(){
   const who = q('admin-who'); if(who) who.textContent = g.user.email || g.user.id;
   const aal = q('admin-aal'); if(aal) aal.textContent = (g.aal||'').toUpperCase() || 'AAL?';
   bindFinance();
+  bindColigoCommissionWallet();
   await refreshCurrentPage();
   const refresh = q('admin-refresh'); if(refresh) refresh.addEventListener('click', ()=>refreshCurrentPage().catch(console.error));
   const ordersRefresh=q('orders-refresh'); if(ordersRefresh) ordersRefresh.addEventListener('click', ()=>loadOrders().catch(console.error));
