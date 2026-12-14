@@ -258,6 +258,54 @@ async function refuseMission(id){
   }catch(e){ setMsg(e.message||String(e), 'err'); }
 }
 
+const liveGpsWatchers = new Map();
+const liveGpsLastSentAt = new Map();
+function stopDriverGpsWatch(missionId){
+  const watchId=liveGpsWatchers.get(missionId);
+  if(watchId!==undefined && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+  liveGpsWatchers.delete(missionId);
+  liveGpsLastSentAt.delete(missionId);
+}
+function syncDriverLiveGps(missions){
+  const active=(missions||[]).filter(m=>['pickup_started','picked_up','in_transit'].includes(m.status));
+  const activeIds=new Set(active.map(m=>m.id));
+  for(const id of [...liveGpsWatchers.keys()]) if(!activeIds.has(id)) stopDriverGpsWatch(id);
+  if(!navigator.geolocation){
+    active.forEach(m=>{const el=q('gps-status-'+m.id);if(el)el.textContent='GPS indisponible sur cet appareil.';});
+    return;
+  }
+  active.forEach(m=>{
+    if(liveGpsWatchers.has(m.id)) return;
+    const status=q('gps-status-'+m.id);
+    if(status)status.textContent='Activation du partage GPS…';
+    const watchId=navigator.geolocation.watchPosition(async position=>{
+      const now=Date.now();
+      if(now-(liveGpsLastSentAt.get(m.id)||0)<8000) return;
+      if(position.coords.accuracy>1000) return;
+      liveGpsLastSentAt.set(m.id,now);
+      try{
+        const {error}=await supabase.rpc('delivery_record_position',{
+          p_mission_id:m.id,
+          p_latitude:position.coords.latitude,
+          p_longitude:position.coords.longitude,
+          p_accuracy_m:position.coords.accuracy
+        });
+        if(error) throw error;
+        const el=q('gps-status-'+m.id);
+        if(el)el.textContent='Position partagée en direct · précision ±'+Math.round(position.coords.accuracy)+' m';
+      }catch(error){
+        const el=q('gps-status-'+m.id);
+        if(el)el.textContent='Partage GPS interrompu : '+(error.message||'réessayez');
+      }
+    },error=>{
+      const el=q('gps-status-'+m.id);
+      if(el)el.textContent=error.code===1?'Autorisez la localisation pour partager votre position.':'Signal GPS indisponible. Vérifiez votre connexion et le GPS.';
+    },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+    liveGpsWatchers.set(m.id,watchId);
+  });
+}
+window.addEventListener('pagehide',()=>{for(const id of [...liveGpsWatchers.keys()])stopDriverGpsWatch(id);});
+
 async function getFreshDriverPosition(){
   if(!navigator.geolocation) throw new Error('Géolocalisation indisponible sur cet appareil.');
   const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{
@@ -277,6 +325,7 @@ async function loadMissionProgress(){
     .in('status',['assigned','pickup_started','picked_up','in_transit'])
     .order('created_at',{ascending:false}).limit(20);
   if(error){box.textContent='Missions actives indisponibles : '+error.message;return;}
+  syncDriverLiveGps(data||[]);
   if(!data?.length){box.textContent='Aucune mission active confirmée.';return;}
   box.innerHTML=data.map(m=>{
     let action='';
@@ -290,6 +339,7 @@ async function loadMissionProgress(){
     return `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><strong>Mission #${esc(m.id.slice(0,8))}</strong><span class="pill warn">${esc(m.status)}</span><span class="pill neutral">${m.driver_type==='private'?'Livreur privé':(m.driver_type==='enterprise'?'Livreur d’entreprise':'Livreur public')}</span>${m.photo_required?'<span class="pill neutral">Photo requise</span>':''}</div>
       <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)} · Commande : ${esc((m.order_id||'-').slice(0,8))}</p>\n      <button class="btn btn-outline btn-sm" data-coligo-chat-kind="courier" data-coligo-chat-target="${m.id}">Contacter le client</button>
+      ${['pickup_started','picked_up','in_transit'].includes(m.status)?'<p id="gps-status-'+m.id+'" class="muted" style="font-size:12px;margin:8px 0">Activation du partage GPS…</p>':''}
       ${action}
     </div>`;
   }).join('');
@@ -303,12 +353,10 @@ async function advanceMission(missionId,nextStatus){
     setMsg('Validation de l’étape...');
     const mission=await supabase.from('delivery_missions').select('driver_type').eq('id',missionId).single();
     if(mission.error)throw mission.error;
-    if(mission.data.driver_type==='private'){
-      setMsg('Lecture de la position GPS...');
-      const gps=await getFreshDriverPosition();
-      const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
-      if(saved.error)throw saved.error;
-    }
+    setMsg('Lecture de la position GPS...');
+    const gps=await getFreshDriverPosition();
+    const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
+    if(saved.error)throw saved.error;
     const {error}=await supabase.rpc('delivery_advance_mission',{p_mission_id:missionId,p_next_status:nextStatus});
     if(error)throw error;
     setMsg('Étape enregistrée.', 'ok');
@@ -339,12 +387,10 @@ async function verifyMissionProof(missionId,photoRequired){
     const missionCheck=await supabase.from('delivery_missions')
       .select('driver_type').eq('id',missionId).single();
     if(missionCheck.error)throw missionCheck.error;
-    if(missionCheck.data.driver_type==='private'){
-      setMsg('Vérification de la position GPS récente...');
-      const gps=await getFreshDriverPosition();
-      const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
-      if(saved.error)throw saved.error;
-    }
+    setMsg('Vérification de la position GPS récente...');
+    const gps=await getFreshDriverPosition();
+    const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
+    if(saved.error)throw saved.error;
     setMsg('Vérification serveur du code et de la preuve...');
     const {data,error}=await supabase.rpc('delivery_verify_recipient_proof',{
       p_mission_id:missionId,p_recipient_code:code,p_photo_path:photoPath
