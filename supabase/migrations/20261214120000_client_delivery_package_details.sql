@@ -41,6 +41,14 @@ using (
       and (
         r.client_user_id=(select auth.uid())
         or r.assigned_driver_user_id=(select auth.uid())
+        or (
+          r.assigned_driver_user_id is null
+          and r.status in ('proposed','countered')
+          and exists (
+            select 1 from public.driver_profiles dp
+            where dp.user_id=(select auth.uid()) and dp.status='approved'
+          )
+        )
         or (select private.is_admin())
       )
   )
