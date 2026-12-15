@@ -64,3 +64,97 @@
 .admin-gps-state.is-stale{background:#fff4e5;color:#b54708}
 .admin-gps-empty{margin:0;padding:15px;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:12px;text-align:center}
 @media(max-width:680px){.admin-gps-summary{gap:7px}.admin-gps-stat{padding:10px}.admin-gps-stat span{font-size:10px}.admin-gps-stat strong{font-size:19px}.admin-gps-toolbar{grid-template-columns:1fr}.admin-gps-list{max-height:240px}}
+
+
+/* ColiGo Admin GPS — finition visuelle premium */
+.admin-gps-overview{
+  padding:16px;
+  border:1px solid rgba(148,163,184,.22);
+  border-radius:18px;
+  background:linear-gradient(145deg,#f8fafc 0%,#fff 62%,#fffaf5 100%);
+  box-shadow:0 10px 28px rgba(11,18,32,.055);
+}
+.admin-gps-summary{gap:12px}
+.admin-gps-stat{
+  position:relative;
+  overflow:hidden;
+  min-height:92px;
+  padding:15px 16px 14px;
+  border:1px solid #e7edf3;
+  border-radius:15px;
+  background:rgba(255,255,255,.94);
+  box-shadow:0 4px 13px rgba(11,18,32,.035);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+.admin-gps-stat::before{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  width:3px;
+  background:#ff6b00;
+}
+.admin-gps-stat:nth-child(2)::before{background:#16a34a}
+.admin-gps-stat:nth-child(3)::before{background:#64748b}
+.admin-gps-stat:hover{transform:translateY(-2px);border-color:#d5dee8;box-shadow:0 9px 20px rgba(11,18,32,.075)}
+.admin-gps-stat span{letter-spacing:.015em}
+.admin-gps-stat strong{font-size:26px;letter-spacing:-.045em}
+.admin-gps-toolbar{gap:12px}
+.admin-gps-search,.admin-gps-filter{gap:7px}
+.admin-gps-search input,.admin-gps-filter select{
+  min-height:46px;
+  border-color:#dce4ed;
+  border-radius:12px;
+  background:#fff;
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+.admin-gps-search input:hover,.admin-gps-filter select:hover{border-color:#aebdcd}
+.admin-gps-search input:focus,.admin-gps-filter select:focus{
+  outline:0;
+  border-color:#ff6b00;
+  box-shadow:0 0 0 3px rgba(255,107,0,.12);
+}
+.admin-gps-list-head{padding:3px 2px}
+.admin-gps-list-head span{letter-spacing:.025em;text-transform:uppercase;font-size:10px}
+.admin-gps-list{padding:2px;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
+.admin-gps-row{
+  min-height:58px;
+  border-color:#e7edf3;
+  border-radius:13px;
+  background:linear-gradient(110deg,#fff,#fcfdff);
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.admin-gps-row:hover,.admin-gps-row:focus-visible{
+  transform:translateX(2px);
+  border-color:rgba(255,107,0,.55);
+  background:#fffaf6;
+  box-shadow:0 5px 14px rgba(11,18,32,.06);
+}
+.admin-gps-row:focus-visible{outline:3px solid rgba(255,107,0,.2);outline-offset:1px}
+.admin-gps-row-info strong{font-size:12px;letter-spacing:-.01em}
+.admin-gps-state{padding:6px 10px;letter-spacing:.01em}
+.admin-gps-state.is-stale{background:#fff3e0;color:#a64b00}
+.admin-gps-empty{background:rgba(255,255,255,.72);line-height:1.55}
+.space-live-map-panel .snap-map-heading{gap:14px}
+.space-live-map-panel .snap-map-heading h2{letter-spacing:-.035em}
+.space-live-map-panel .snap-map-count{border:1px solid rgba(22,163,74,.16);background:#effaf3;color:#15803d;font-weight:800}
+.space-live-map-panel .snap-map-shell{border-radius:18px;overflow:hidden}
+.space-live-map-panel .snap-map-bottom-card{border:1px solid rgba(255,255,255,.75);border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 8px 26px rgba(11,18,32,.16);backdrop-filter:blur(12px)}
+.space-live-map-panel .snap-map-privacy{margin-top:12px;color:#64748b;line-height:1.6}
+@media(max-width:680px){
+ .admin-gps-overview{padding:11px;border-radius:15px;gap:10px}
+ .admin-gps-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .admin-gps-stat{min-height:78px;padding:10px 8px 9px 11px;border-radius:12px}
+ .admin-gps-stat strong{font-size:20px}
+ .admin-gps-stat span{font-size:9px;line-height:1.35}
+ .admin-gps-toolbar{gap:9px}
+ .admin-gps-row{min-height:56px;padding:10px;border-radius:11px}
+ .admin-gps-row-info strong{font-size:11px}
+ .admin-gps-row-info small{font-size:10px}
+ .admin-gps-state{font-size:9px;padding:6px 7px}
+ .space-live-map-panel .snap-map-heading h2{font-size:19px}
+ .space-live-map-panel .snap-map-shell{border-radius:14px}
+}
+@media(prefers-reduced-motion:reduce){
+ .admin-gps-stat,.admin-gps-row{transition:none}
+ .admin-gps-stat:hover,.admin-gps-row:hover{transform:none}
+}
