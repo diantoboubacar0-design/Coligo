@@ -221,3 +221,14 @@ button,.btn,.btn-xs,.side-link{touch-action:manipulation}
   .snap-map-control{width:44px;height:44px;border-radius:15px}
   .snap-map-bottom-card{left:10px;right:10px;bottom:10px;padding:11px 12px}
 }
+
+
+/* Shared live map for every authenticated ColiGo workspace */
+#space-live-map{width:100%;height:clamp(360px,58vh,620px);min-height:360px;background:#e8edf0}
+.space-live-map-panel .snap-map-heading h2{font-size:21px}
+.space-live-map-panel .snap-map-count{white-space:nowrap}
+.space-live-map-panel .snap-courier-avatar{width:50px;height:50px;font-size:23px}
+@media(max-width:680px){
+  #space-live-map{height:calc(100svh - 285px);min-height:340px;max-height:620px}
+  .space-live-map-panel{padding:12px}
+}
