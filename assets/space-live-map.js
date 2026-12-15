@@ -3,6 +3,13 @@ import L from 'https://esm.sh/leaflet@1.9.4';
 
 const panel = document.querySelector('.space-live-map-panel');
 if (panel) {
+  if (!document.querySelector('link[data-coligo-leaflet-css]')) {
+    const leafletCss = document.createElement('link');
+    leafletCss.rel = 'stylesheet';
+    leafletCss.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    leafletCss.dataset.coligoLeafletCss = 'true';
+    document.head.append(leafletCss);
+  }
   const css = document.createElement('link');
   css.rel = 'stylesheet';
   css.href = new URL('./maps-navigation.css', import.meta.url).href;
