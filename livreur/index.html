@@ -31,6 +31,18 @@
   <p id="driver-public-gps-message" class="muted" role="status">Ouvrez cet espace et autorisez la localisation pour apparaître comme livreur disponible.</p>
 </section>
 
+<section class="snap-map-panel space-live-map-panel" data-space="driver" style="margin:0 0 22px">
+  <div class="snap-map-heading">
+    <div><p class="eyebrow">COLIGO MAP · MA CARTE GPS</p><h2>Ma carte GPS</h2><p>Votre position et vos missions actives sur une carte privée.</p></div>
+    <span class="snap-map-count" data-map-count>Actualisation live</span>
+  </div>
+  <div class="snap-map-shell">
+    <div id="space-live-map" role="application" aria-label="Carte GPS de cet espace"></div>
+    <div class="snap-map-top-controls"><button type="button" class="snap-map-control" data-map-locate aria-label="Me localiser" title="Me localiser">◎</button><button type="button" class="snap-map-control" data-map-refresh aria-label="Actualiser la carte" title="Actualiser">↻</button></div>
+    <div class="snap-map-bottom-card"><div class="snap-map-live-dot"></div><div><strong data-map-summary>Chargement de la carte…</strong><small data-map-status>Positions actualisées automatiquement.</small></div></div>
+  </div>
+  <p class="snap-map-privacy" data-map-privacy>Les positions affichées sont limitées aux livraisons auxquelles cet espace est autorisé à accéder.</p>
+</section>
 <section class="kpi-grid">
   <div class="kpi-card"><div class="kpi-label">Missions ouvertes</div><div class="kpi-value" id="kpi-open">-</div><div class="kpi-sub">Non assign?es / n?gociables</div></div>
   <div class="kpi-card"><div class="kpi-label">Mes missions</div><div class="kpi-value" id="kpi-mine">-</div><div class="kpi-sub">Assign?es ? moi</div></div>
@@ -559,4 +571,4 @@ await loadDriverNotifications();
   <a class="admin-mobile-tab" href="#retraits"><span aria-hidden="true">↗</span><small>Retraits</small></a>
   <a class="admin-mobile-tab" href="../compte/"><span aria-hidden="true">◉</span><small>Compte</small></a>
  </nav>
-</body></html>
+<script type="module" src="../assets/space-live-map.js"></script></body></html>
