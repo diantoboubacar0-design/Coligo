@@ -22,4 +22,19 @@
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Demandes de rôle</span><span class="kpi-ic warn"><svg viewBox="0 0 24 24"><path d="m9 12 2 2 4-5M12 3 4 6v5c0 5 3.4 7.4 8 9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value" id="kpi-verif">-</div><div class="kpi-sub" id="kpi-verif-sub">En attente d'action</div></div>
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Retraits en attente</span><span class="kpi-ic ink"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value" id="kpi-withdrawals">-</div><div class="kpi-sub" id="kpi-withdrawals-sub">Autorisation admin obligatoire</div></div>
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Paiements</span><span class="kpi-ic muted"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value small muted">SasPay</div><div class="kpi-sub">Sandbox uniquement · aucune opération réelle</div></div>
+    </section>
+    <section class="snap-map-panel space-live-map-panel" data-space="admin" aria-label="Carte de supervision des livraisons">
+      <div class="snap-map-heading">
+        <div><p class="eyebrow">COLIGO MAP · ADMINISTRATION</p><h2>Supervision GPS des livraisons</h2><p>Suivez les positions GPS récentes des livraisons actives, dans le respect des accès administrateur.</p></div>
+        <span class="snap-map-count" data-map-count>Actualisation live</span>
+      </div>
+      <div class="snap-map-shell">
+        <div id="space-live-map" role="application" aria-label="Carte de supervision GPS des livraisons"></div>
+        <div class="snap-map-top-controls">
+          <button type="button" class="snap-map-control" data-map-locate aria-label="Me localiser" title="Me localiser">◎</button>
+          <button type="button" class="snap-map-control" data-map-refresh aria-label="Actualiser la carte" title="Actualiser">↻</button>
+        </div>
+        <div class="snap-map-bottom-card"><div class="snap-map-live-dot"></div><div><strong data-map-summary>Chargement de la supervision GPS…</strong><small data-map-status role="status">Accès administrateur renforcé requis.</small></div></div>
+      </div>
+      <p class="snap-map-privacy">Carte réservée aux administrateurs autorisés avec authentification MFA AAL2. Les positions personnelles des utilisateurs ne sont pas publiées.</p>
     </section></main><footer class="admin-footer"><span>ColiGo Admin — données réelles uniquement.</span><span>SasPay · MFA AAL2 · audit serveur</span></footer></div></div><script src="../assets/config.js"></script><script type="module" src="../assets/admin-app.js?v=admin-pages-v1"></script><script type="module" src="../assets/space-live-map.js"></script></body></html>
