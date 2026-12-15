@@ -209,8 +209,11 @@ button,.btn,.btn-xs,.side-link{touch-action:manipulation}
 .snap-map-bottom-card small{margin-top:3px;color:#64748b;font-size:11px}
 .snap-map-privacy{margin:10px 2px 0;color:#738095;font-size:11px;line-height:1.5}
 .snap-courier-marker{background:transparent;border:0}
-.snap-courier-marker span{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:3px solid #fff;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#ff6b00;color:#fff;font-size:23px;box-shadow:0 4px 13px rgba(11,18,32,.3)}
-.snap-courier-marker span::first-letter{transform:rotate(45deg)}
+.snap-courier-avatar{position:relative;display:flex;align-items:center;justify-content:center;width:54px;height:54px;border:3px solid #fff;border-radius:50%;background:var(--courier-color,#ff6b00);color:#fff;font-size:25px;box-shadow:0 5px 18px rgba(11,18,32,.28);transition:transform 4.5s linear;isolation:isolate}
+.snap-courier-avatar:before{content:"";position:absolute;inset:-7px;border:2px solid var(--courier-color,#ff6b00);border-radius:50%;opacity:.35;animation:snap-courier-pulse 2.4s ease-out infinite;z-index:-1}
+.snap-courier-avatar i{position:absolute;right:-1px;bottom:0;width:14px;height:14px;border:2px solid #fff;border-radius:50%;background:#16a34a}
+@keyframes snap-courier-pulse{0%{transform:scale(.8);opacity:.55}100%{transform:scale(1.5);opacity:0}}
+.leaflet-marker-icon.snap-courier-marker{transition:transform 4.5s linear}
 @media(max-width:680px){
   .snap-map-panel{padding:12px;border-radius:18px}
   .snap-map-heading h2{font-size:19px}
