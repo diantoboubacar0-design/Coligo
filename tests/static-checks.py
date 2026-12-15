@@ -161,6 +161,23 @@ for rel in ['espace-boutique/index.html','espace-restaurant/index.html']:
     if 'id="availability-form"' not in read(rel):
         errors.append(f'{rel}: missing availability settings form')
 
+# 8) public marketplace search cards must not be inert placeholders
+for rel in ['boutiques/index.html', 'restaurants/index.html']:
+    page = read(rel)
+    if re.search(r'<a\\s+class="product-card"\\s+href="#"', page, re.I):
+        errors.append(f'{rel}: inert placeholder product cards must not be clickable')
+    if not re.search(r'<form\\s+class="search"[^>]*action="../client/"[^>]*method="get"', page, re.I):
+        errors.append(f'{rel}: search form must navigate to the live client catalog')
+    if not re.search(r'<input[^>]*type="search"[^>]*name="search"', page, re.I):
+        errors.append(f'{rel}: search term must be passed to the client catalog')
+client_search = read('client/index.html')
+if "new URLSearchParams(window.location.search).get('search')" not in client_search or 'await searchMarketplace(initialSearch)' not in client_search:
+    errors.append('client: incoming marketplace search must execute in the live catalog')
+for rel in ['espace-boutique/index.html', 'espace-restaurant/index.html']:
+    page = read(rel)
+    if 'href="#securite"' in page or 'href="../compte/#security-status"' not in page:
+        errors.append(f'{rel}: security navigation must lead to the real account security section')
+
 print('STATIC CHECKS')
 print('errors=', len(errors))
 for e in errors: print('ERROR:', e)
