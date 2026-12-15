@@ -196,6 +196,7 @@ let publicCourierPollTimer=null;
 let publicCourierMarkerByKey=new Map();
 let publicClientMarker=null;
 let publicMapFirstFrame=true;
+let publicClientLocationKnown=false;
 function ensurePublicCourierMap(){
   if(publicCourierMap)return;
   const el=q('public-courier-map');
@@ -209,7 +210,9 @@ function ensurePublicCourierMap(){
   // Centre la carte sur le client sans publier sa propre position.
   if(navigator.geolocation){
     navigator.geolocation.getCurrentPosition(({coords})=>{
-      if(!publicCourierMap||!publicMapFirstFrame)return;
+      if(!publicCourierMap)return;
+      publicClientLocationKnown=true;
+      publicMapFirstFrame=false;
       publicCourierMap.setView([coords.latitude,coords.longitude],14,{animate:true});
     },()=>{}, {enableHighAccuracy:false,timeout:7000,maximumAge:60000});
   }
@@ -265,7 +268,7 @@ async function refreshPublicCourierMap(){
       ?points.length+' livreur(s) disponible(s) près de vous'
       :'Aucun livreur disponible pour le moment';
     status.textContent='Positions actualisées en direct · livreurs en mission masqués.';
-    if(points.length && publicMapFirstFrame){
+    if(points.length && publicMapFirstFrame && !publicClientLocationKnown){
       if(points.length===1)publicCourierMap.setView(points[0],14);
       else publicCourierMap.fitBounds(points,{padding:[48,48],maxZoom:14});
       publicMapFirstFrame=false;
@@ -285,7 +288,7 @@ q('public-map-locate')?.addEventListener('click',()=>{
   if(!navigator.geolocation){q('public-courier-map-status').textContent='La géolocalisation n’est pas disponible sur cet appareil.';return;}
   q('public-courier-map-status').textContent='Recherche de votre position…';
   navigator.geolocation.getCurrentPosition(({coords})=>{
-    if(publicCourierMap)publicCourierMap.setView([coords.latitude,coords.longitude],15,{animate:true});
+    if(publicCourierMap){publicClientLocationKnown=true;publicMapFirstFrame=false;publicCourierMap.setView([coords.latitude,coords.longitude],15,{animate:true});}
     publicCourierMap?.invalidateSize();
     q('public-courier-map-status').textContent='Carte centrée sur votre position. Votre position personnelle n’est pas publiée.';
   },()=>{
