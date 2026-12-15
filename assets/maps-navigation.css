@@ -1,0 +1,44 @@
+/* ColiGo Map — premium navigation controls */
+.space-live-map-panel{overflow:hidden}
+.space-live-map-panel .snap-map-shell{border:1px solid rgba(11,18,32,.08);box-shadow:0 12px 30px rgba(11,18,32,.10)}
+.space-live-map-panel #space-live-map{height:clamp(430px,66vh,760px);min-height:430px}
+.coligo-map-tools{position:absolute;z-index:460;top:14px;left:14px;width:min(420px,calc(100% - 92px));display:grid;gap:9px}
+.coligo-map-search{display:flex;align-items:center;gap:8px;min-height:50px;padding:5px 6px 5px 14px;border:1px solid rgba(15,23,42,.08);border-radius:16px;background:rgba(255,255,255,.97);box-shadow:0 5px 20px rgba(11,18,32,.17);backdrop-filter:blur(12px)}
+.coligo-map-search>span{font-size:24px;color:#64748b;line-height:1}
+.coligo-map-search input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;padding:8px 2px!important;color:#0b1220;font-size:13px;min-height:38px}
+.coligo-map-search button{border:0;border-radius:11px;background:#0b1220;color:#fff;padding:10px 13px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;min-height:38px}
+.coligo-map-search button:disabled{opacity:.55}
+.coligo-map-tool-row{display:flex;gap:7px;flex-wrap:wrap}
+.coligo-map-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:8px 11px;border:1px solid rgba(15,23,42,.08);border-radius:12px;background:rgba(255,255,255,.96);color:#172338;box-shadow:0 3px 12px rgba(11,18,32,.12);font-size:11px;font-weight:800;cursor:pointer;backdrop-filter:blur(10px)}
+.coligo-map-action:hover{background:#fff;transform:translateY(-1px)}
+.coligo-map-action.is-primary{background:#ff6b00;color:#fff;border-color:#ff6b00}
+.coligo-map-action:focus-visible,.coligo-map-search button:focus-visible,.coligo-map-route:focus-visible{outline:3px solid rgba(255,107,0,.35);outline-offset:2px}
+.coligo-map-popup{min-width:180px;color:#0b1220}
+.coligo-map-popup strong{display:block;font-size:13px}
+.coligo-map-popup p{margin:4px 0 10px;color:#64748b;font-size:12px}
+.coligo-map-route{width:100%;border:0;border-radius:10px;background:#ff6b00;color:#fff;padding:10px 12px;font-size:12px;font-weight:800;cursor:pointer}
+.space-live-map-panel .snap-map-bottom-card{left:14px;right:14px;bottom:14px;max-width:460px}
+.space-live-map-panel .snap-map-bottom-card small{line-height:1.45}
+.space-live-map-panel [data-map-status][data-error="true"]{color:#b42318}
+.space-live-map-panel .leaflet-control-zoom a{width:38px;height:38px;line-height:38px;font-size:20px}
+.space-live-map-panel .leaflet-control-scale-line{border-color:#475569;color:#334155;background:rgba(255,255,255,.85)}
+.space-live-map-panel:fullscreen{padding:0!important;border:0;border-radius:0;background:#fff}
+.space-live-map-panel:fullscreen .snap-map-shell{height:100vh;border:0;border-radius:0}
+.space-live-map-panel:fullscreen #space-live-map{height:100vh;min-height:100vh}
+@media(max-width:680px){
+ .space-live-map-panel #space-live-map{height:calc(100svh - 245px);min-height:430px;max-height:720px}
+ .coligo-map-tools{top:9px;left:9px;width:calc(100% - 72px);gap:7px}
+ .coligo-map-search{min-height:46px;border-radius:14px;padding-left:10px}
+ .coligo-map-search input{font-size:12px}
+ .coligo-map-search button{padding:9px 10px;font-size:11px}
+ .coligo-map-tool-row{gap:5px}
+ .coligo-map-action{min-height:35px;padding:7px 9px;border-radius:10px;font-size:10px}
+ .space-live-map-panel .snap-map-top-controls{top:9px;right:9px}
+ .space-live-map-panel .snap-map-control{width:42px;height:42px}
+ .space-live-map-panel .snap-map-bottom-card{left:9px;right:9px;bottom:9px;padding:10px 11px}
+}
+@media(max-width:390px){
+ .coligo-map-tool-row{max-width:100%}
+ .coligo-map-action{font-size:9px;padding:6px 7px}
+ .coligo-map-search button{font-size:10px;padding:8px}
+}
