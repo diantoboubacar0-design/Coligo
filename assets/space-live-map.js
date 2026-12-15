@@ -72,6 +72,89 @@ if (panel) {
     tools.querySelector('form').addEventListener('submit', searchPlace);
   }
 
+
+  let adminRows = [];
+  let adminFilter = 'all';
+  let adminSearch = '';
+
+  function buildAdminOverview() {
+    if (space !== 'admin' || panel.querySelector('.admin-gps-toolbar')) return;
+    const overview = panel.querySelector('[data-admin-gps-overview]');
+    if (!overview) return;
+    overview.innerHTML = '<div class="admin-gps-summary" data-admin-gps-summary><div class="admin-gps-stat"><span>Livraisons suivies</span><strong data-admin-total>—</strong></div><div class="admin-gps-stat"><span>Colis récupérés / en transit</span><strong data-admin-moving>—</strong></div><div class="admin-gps-stat"><span>Positions à actualiser</span><strong data-admin-stale>—</strong></div></div><div class="admin-gps-toolbar"><label class="admin-gps-search"><span>Rechercher</span><input type="search" data-admin-search placeholder="Identifiant de livraison…" autocomplete="off"></label><label class="admin-gps-filter"><span>Filtrer</span><select data-admin-filter><option value="all">Toutes les livraisons</option><option value="assigned">Livreur confirmé</option><option value="pickup_started">Vers la collecte</option><option value="picked_up">Colis récupéré</option><option value="in_transit">En transit</option><option value="stale">Position à actualiser</option></select></label></div><div class="admin-gps-list-head"><strong>Livraisons sur la carte</strong><span data-admin-list-count>0 résultat</span></div><div class="admin-gps-list" data-admin-list><p class="admin-gps-empty">Chargement des livraisons…</p></div>';
+    overview.querySelector('[data-admin-filter]').addEventListener('change', event => {
+      adminFilter = event.target.value;
+      renderAdminOverview();
+    });
+    overview.querySelector('[data-admin-search]').addEventListener('input', event => {
+      adminSearch = event.target.value.trim().toLowerCase();
+      renderAdminOverview();
+    });
+  }
+
+  function positionAgeSeconds(item) {
+    const stamp = item.recorded_at || item.updated_at;
+    if (!stamp) return null;
+    const value = Date.parse(stamp);
+    return Number.isFinite(value) ? Math.max(0, Math.floor((Date.now() - value) / 1000)) : null;
+  }
+
+  function renderAdminOverview() {
+    if (space !== 'admin') return;
+    const root = panel.querySelector('[data-admin-gps-overview]');
+    if (!root) return;
+    const moving = adminRows.filter(item => ['picked_up', 'in_transit'].includes(item.status)).length;
+    const stale = adminRows.filter(item => {
+      const age = positionAgeSeconds(item);
+      return age !== null && age > 45;
+    }).length;
+    root.querySelector('[data-admin-total]').textContent = String(adminRows.length);
+    root.querySelector('[data-admin-moving]').textContent = String(moving);
+    root.querySelector('[data-admin-stale]').textContent = String(stale);
+    const filtered = adminRows.filter(item => {
+      const id = String(item.mission_id || '').toLowerCase();
+      const age = positionAgeSeconds(item);
+      const matchesSearch = !adminSearch || id.includes(adminSearch);
+      const matchesFilter = adminFilter === 'all'
+        || (adminFilter === 'stale' ? age !== null && age > 45 : item.status === adminFilter);
+      return matchesSearch && matchesFilter;
+    });
+    const list = root.querySelector('[data-admin-list]');
+    root.querySelector('[data-admin-list-count]').textContent = filtered.length + (filtered.length > 1 ? ' résultats' : ' résultat');
+    list.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement('p');
+      empty.className = 'admin-gps-empty';
+      empty.textContent = adminRows.length ? 'Aucune livraison ne correspond à ce filtre.' : 'Aucune livraison active avec une position GPS récente.';
+      list.append(empty);
+      return;
+    }
+    for (const item of filtered) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'admin-gps-row';
+      const info = document.createElement('span');
+      info.className = 'admin-gps-row-info';
+      const title = document.createElement('strong');
+      title.textContent = 'Livraison ' + String(item.mission_id || '').slice(0, 8);
+      const detail = document.createElement('small');
+      const age = positionAgeSeconds(item);
+      detail.textContent = (labels[item.status] || 'Livraison active') + (age === null ? '' : ' · position ' + (age < 60 ? age + ' s' : Math.floor(age / 60) + ' min'));
+      info.append(title, detail);
+      const state = document.createElement('span');
+      state.className = 'admin-gps-state' + (age !== null && age > 45 ? ' is-stale' : '');
+      state.textContent = age !== null && age > 45 ? 'À actualiser' : 'GPS récent';
+      row.append(info, state);
+      row.addEventListener('click', () => {
+        const marker = markers.get(String(item.mission_id));
+        if (!marker || !map) return;
+        map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16), { animate: true });
+        marker.openPopup();
+      });
+      list.append(row);
+    }
+  }
+
   function ensureMap() {
     if (map || !mapEl) return;
     map = L.map(mapEl, { scrollWheelZoom: true, zoomControl: false, preferCanvas: true }).setView([11.177, -4.297], 12);
@@ -130,6 +213,7 @@ if (panel) {
       const { data, error } = await supabase.rpc('delivery_list_space_live_positions');
       if (error) throw error;
       const rows = Array.isArray(data) ? data : [];
+      adminRows = rows;
       const seen = new Set();
       const bounds = [];
       for (const item of rows) {
@@ -156,6 +240,7 @@ if (panel) {
         }
       }
       if (count) count.textContent = rows.length + (rows.length > 1 ? ' livraisons suivies' : ' livraison suivie');
+      renderAdminOverview();
       if (rows.length) {
         if (summary) summary.textContent = space === 'driver' ? 'Votre livraison active' : 'Livraisons en cours';
         setStatus('Positions actualisées à ' + new Date().toLocaleTimeString('fr-FR') + ' · actualisation automatique.');
@@ -290,6 +375,7 @@ if (panel) {
 
   refreshButton?.addEventListener('click', refresh);
   locateButton?.addEventListener('click', locateMe);
+  buildAdminOverview();
   ensureMap();
   refresh();
   poll = window.setInterval(refresh, 5000);
