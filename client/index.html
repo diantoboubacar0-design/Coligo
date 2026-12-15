@@ -213,10 +213,23 @@ function ensurePublicCourierMap(){
       if(!publicCourierMap)return;
       publicClientLocationKnown=true;
       publicMapFirstFrame=false;
+      setPublicClientLocation(coords.latitude,coords.longitude);
       publicCourierMap.setView([coords.latitude,coords.longitude],14,{animate:true});
     },()=>{}, {enableHighAccuracy:false,timeout:7000,maximumAge:60000});
   }
   setTimeout(()=>publicCourierMap?.invalidateSize(),250);
+}
+function setPublicClientLocation(lat,lng){
+  if(!publicCourierMap)return;
+  const point=[lat,lng];
+  if(!publicClientMarker){
+    publicClientMarker=L.circleMarker(point,{
+      radius:9,color:'#ffffff',weight:3,fillColor:'#2563eb',fillOpacity:1
+    }).bindTooltip('Votre position');
+    publicClientMarker.addTo(publicCourierMap);
+  }else{
+    publicClientMarker.setLatLng(point);
+  }
 }
 function courierAvatarIcon(key){
   let hash=0;
@@ -288,7 +301,7 @@ q('public-map-locate')?.addEventListener('click',()=>{
   if(!navigator.geolocation){q('public-courier-map-status').textContent='La géolocalisation n’est pas disponible sur cet appareil.';return;}
   q('public-courier-map-status').textContent='Recherche de votre position…';
   navigator.geolocation.getCurrentPosition(({coords})=>{
-    if(publicCourierMap){publicClientLocationKnown=true;publicMapFirstFrame=false;publicCourierMap.setView([coords.latitude,coords.longitude],15,{animate:true});}
+    if(publicCourierMap){publicClientLocationKnown=true;publicMapFirstFrame=false;setPublicClientLocation(coords.latitude,coords.longitude);publicCourierMap.setView([coords.latitude,coords.longitude],15,{animate:true});}
     publicCourierMap?.invalidateSize();
     q('public-courier-map-status').textContent='Carte centrée sur votre position. Votre position personnelle n’est pas publiée.';
   },()=>{
