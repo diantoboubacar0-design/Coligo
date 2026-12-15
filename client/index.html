@@ -1195,6 +1195,8 @@ q('nego-cancel').onclick = ()=> refuseNegotiation();
 
 startPublicCourierMapPolling();
 await loadShops();
+const initialSearch = new URLSearchParams(window.location.search).get('search') || '';
+if (initialSearch) { q('market-search').value = initialSearch; await searchMarketplace(initialSearch); }
 await loadOrders();
 await loadPersonalDeliveryRequests();
 await loadClientMissions();
