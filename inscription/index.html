@@ -35,7 +35,7 @@
         </div>
         <p id="signup-id-msg" class="muted" role="status" style="font-size:12px;margin-top:8px"></p>
       </section>
-      <p class="muted" style="margin-top:10px;font-size:12px">Les justificatifs d’identité des comptes professionnels (Livreur, Boutique et Restaurant) se déposent après la création du compte, depuis l’espace « Mon compte ». Connectez-vous, ouvrez la section « Vérification d’identité », puis envoyez le selfie et les photos recto-verso de votre pièce. La demande professionnelle reste soumise à l’approbation administrative. Les clients n’ont aucun document à fournir.</p>
+      <p class="muted" style="margin-top:10px;font-size:12px">Pour les comptes Livreur, Boutique et Restaurant, les justificatifs sont sélectionnés ici et conservés pour ce compte. Après confirmation de votre e-mail et connexion, ils sont transmis en privé pour vérification. La demande professionnelle reste soumise à l’approbation administrative. Les clients n’ont aucun document à fournir.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
         <button class="btn btn-primary btn-sm" id="signup-btn" type="submit">Créer mon compte</button>
         <a class="btn btn-outline btn-sm" href="../connexion/">J’ai déjà un compte</a>
@@ -144,8 +144,8 @@ form.addEventListener('submit', async (e)=>{
     }
   }
   setMsg(msg,data.session
-    ? 'Compte créé. Pour un compte professionnel, ouvrez « Mon compte » puis « Vérification d’identité » afin de transmettre vos justificatifs. La demande reste soumise à validation administrative.'
-    : 'Compte créé. Vérifiez votre e-mail puis connectez-vous. Pour un compte professionnel, transmettez ensuite vos justificatifs depuis « Mon compte ».', 'ok');
+    ? 'Compte créé. Vos justificatifs professionnels sont conservés pour ce compte et seront transmis en privé après confirmation de votre e-mail et connexion. La demande reste soumise à validation administrative.'
+    : 'Compte créé. Vérifiez votre e-mail puis connectez-vous : vos justificatifs sélectionnés seront transmis automatiquement en privé. La demande reste soumise à validation administrative.', 'ok');
   form.reset(); updateNameLabel(); updateSignupIdentityVisibility(); btn.disabled=false;
 });
 </script><script src="../assets/global-locality.js" defer></script></body></html>
