@@ -193,16 +193,38 @@ let clientLivePollTimer=null;
 let publicCourierMap=null;
 let publicCourierMarkers=null;
 let publicCourierPollTimer=null;
+let publicCourierMarkerByKey=new Map();
+let publicClientMarker=null;
+let publicMapFirstFrame=true;
 function ensurePublicCourierMap(){
   if(publicCourierMap)return;
   const el=q('public-courier-map');
   if(!el)return;
-  publicCourierMap=L.map(el,{scrollWheelZoom:true,zoomControl:false}).setView([12.37,-1.52],6);
+  publicCourierMap=L.map(el,{scrollWheelZoom:true,zoomControl:false}).setView([11.177,-4.297],12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom:19,attribution:'&copy; OpenStreetMap'
   }).addTo(publicCourierMap);
   L.control.zoom({position:'bottomright'}).addTo(publicCourierMap);
   publicCourierMarkers=L.layerGroup().addTo(publicCourierMap);
+  // Centre la carte sur le client sans publier sa propre position.
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      if(!publicCourierMap||!publicMapFirstFrame)return;
+      publicCourierMap.setView([coords.latitude,coords.longitude],14,{animate:true});
+    },()=>{}, {enableHighAccuracy:false,timeout:7000,maximumAge:60000});
+  }
+  setTimeout(()=>publicCourierMap?.invalidateSize(),250);
+}
+function courierAvatarIcon(key){
+  let hash=0;
+  for(let i=0;i<key.length;i++)hash=(hash*31+key.charCodeAt(i))|0;
+  const colors=['#ff6b00','#2563eb','#7c3aed','#0891b2','#db2777','#15803d'];
+  const color=colors[Math.abs(hash)%colors.length];
+  return L.divIcon({
+    className:'snap-courier-marker',
+    html:'<span class="snap-courier-avatar" style="--courier-color:'+color+'"><span aria-hidden="true">🛵</span><i aria-hidden="true"></i></span>',
+    iconSize:[58,64],iconAnchor:[29,34]
+  });
 }
 async function refreshPublicCourierMap(){
   ensurePublicCourierMap();
@@ -212,30 +234,41 @@ async function refreshPublicCourierMap(){
     const {data,error}=await supabase.rpc('driver_list_public_positions');
     if(error)throw error;
     const positions=Array.isArray(data)?data:[];
-    publicCourierMarkers.clearLayers();
+    const visibleKeys=new Set();
     const points=[];
-    positions.forEach(pos=>{
+    positions.forEach((pos,index)=>{
       const lat=Number(pos.latitude),lng=Number(pos.longitude);
-      if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
-      const courierIcon=L.divIcon({
-        className:'snap-courier-marker',
-        html:'<span aria-hidden="true">🛵</span>',
-        iconSize:[48,48],iconAnchor:[24,24]
-      });
-      const marker=L.marker([lat,lng],{icon:courierIcon})
-        .bindPopup('<strong>Livreur disponible</strong><br><small>Prêt à recevoir une mission</small>');
-      publicCourierMarkers.addLayer(marker);
-      points.push([lat,lng]);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180)return;
+      // Clé pseudonyme renouvelée chaque jour : aucun nom, compte ou profil n'est exposé.
+      const key=String(pos.courier_key||('anonymous-'+index));
+      visibleKeys.add(key);
+      const point=[lat,lng];
+      let marker=publicCourierMarkerByKey.get(key);
+      if(!marker){
+        marker=L.marker(point,{icon:courierAvatarIcon(key),keyboard:true,alt:'Livreur disponible'})
+          .bindPopup('<strong>Livreur disponible</strong><br><small>Prêt à recevoir une mission</small>');
+        publicCourierMarkerByKey.set(key,marker);
+        publicCourierMarkers.addLayer(marker);
+      }else{
+        marker.setLatLng(point);
+      }
+      points.push(point);
     });
+    for(const [key,marker] of publicCourierMarkerByKey){
+      if(!visibleKeys.has(key)){
+        publicCourierMarkers.removeLayer(marker);
+        publicCourierMarkerByKey.delete(key);
+      }
+    }
     count.textContent=String(points.length);
     q('public-map-summary').textContent=points.length
       ?points.length+' livreur(s) disponible(s) près de vous'
       :'Aucun livreur disponible pour le moment';
-    status.textContent='Carte actualisée automatiquement · les livreurs en mission sont masqués.';
-    if(points.length && !publicCourierMap._coligoHasFramedCouriers){
+    status.textContent='Positions actualisées en direct · livreurs en mission masqués.';
+    if(points.length && publicMapFirstFrame){
       if(points.length===1)publicCourierMap.setView(points[0],14);
       else publicCourierMap.fitBounds(points,{padding:[48,48],maxZoom:14});
-      publicCourierMap._coligoHasFramedCouriers=true;
+      publicMapFirstFrame=false;
     }
   }catch(error){
     count.textContent='Indisponible';
@@ -245,7 +278,7 @@ async function refreshPublicCourierMap(){
 function startPublicCourierMapPolling(){
   refreshPublicCourierMap();
   if(publicCourierPollTimer)clearInterval(publicCourierPollTimer);
-  publicCourierPollTimer=setInterval(refreshPublicCourierMap,10000);
+  publicCourierPollTimer=setInterval(refreshPublicCourierMap,5000);
 }
 q('public-map-refresh')?.addEventListener('click',refreshPublicCourierMap);
 q('public-map-locate')?.addEventListener('click',()=>{
@@ -253,7 +286,8 @@ q('public-map-locate')?.addEventListener('click',()=>{
   q('public-courier-map-status').textContent='Recherche de votre position…';
   navigator.geolocation.getCurrentPosition(({coords})=>{
     if(publicCourierMap)publicCourierMap.setView([coords.latitude,coords.longitude],15,{animate:true});
-    q('public-courier-map-status').textContent='Vous êtes centré sur votre position. Votre position personnelle n’est pas publiée.';
+    publicCourierMap?.invalidateSize();
+    q('public-courier-map-status').textContent='Carte centrée sur votre position. Votre position personnelle n’est pas publiée.';
   },()=>{
     q('public-courier-map-status').textContent='Autorisez la localisation dans votre navigateur pour vous centrer sur la carte.';
   },{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
