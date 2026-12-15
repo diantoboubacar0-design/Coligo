@@ -129,8 +129,10 @@ for rel in ['supabase/functions/saspay-init/index.ts','supabase/functions/saspay
     s=read(rel)
     if 'new URL(' not in s: errors.append(f'{rel}: missing new URL() strict parsing')
     if "protocol !== \"https:\"" not in s and "protocol !== 'https:'" not in s: errors.append(f'{rel}: missing https enforcement')
-    if "hostname !== \"sandbox-api.saspay.me\"" not in s and "hostname !== 'sandbox-api.saspay.me'" not in s:
-        errors.append(f'{rel}: missing exact hostname equality check')
+    exact_pair = 'hostname !== "sandbox-api.saspay.me"' in s and 'hostname !== "api.saspay.me"' in s
+    explicit_allowlist = 'new Set(["sandbox-api.saspay.me", "api.saspay.me"]).has(url.hostname)' in s
+    if not exact_pair and not explicit_allowlist:
+        errors.append(f'{rel}: missing exact sandbox/production hostname allowlist')
     if re.search(r"includes\(\s*[\"']sandbox-api\.saspay\.me[\"']\s*\)", s):
         errors.append(f'{rel}: still uses permissive includes() host check')
     if "pathname" not in s or "/api/v1" not in s:
