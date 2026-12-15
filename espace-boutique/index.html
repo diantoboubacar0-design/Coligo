@@ -26,6 +26,19 @@
   <div class="kpi-card"><div class="kpi-label">Revenu brut</div><div class="kpi-value" id="k-gross">-</div><div class="kpi-sub">Produits + livraison</div></div>
   <div class="kpi-card"><div class="kpi-label">Net estim?</div><div class="kpi-value" id="k-net">-</div><div class="kpi-sub">Brut payé (indicatif)</div></div>
 </section>
+
+<section class="snap-map-panel space-live-map-panel" data-space="merchant" style="margin:0 0 22px">
+  <div class="snap-map-heading">
+    <div><p class="eyebrow">COLIGO MAP · CARTE DES LIVRAISONS</p><h2>Carte des livraisons</h2><p>Suivez uniquement les livreurs affectés aux commandes de votre établissement.</p></div>
+    <span class="snap-map-count" data-map-count>Actualisation live</span>
+  </div>
+  <div class="snap-map-shell">
+    <div id="space-live-map" role="application" aria-label="Carte GPS de cet espace"></div>
+    <div class="snap-map-top-controls"><button type="button" class="snap-map-control" data-map-locate aria-label="Me localiser" title="Me localiser">◎</button><button type="button" class="snap-map-control" data-map-refresh aria-label="Actualiser la carte" title="Actualiser">↻</button></div>
+    <div class="snap-map-bottom-card"><div class="snap-map-live-dot"></div><div><strong data-map-summary>Chargement de la carte…</strong><small data-map-status>Positions actualisées automatiquement.</small></div></div>
+  </div>
+  <p class="snap-map-privacy" data-map-privacy>Les positions affichées sont limitées aux livraisons auxquelles cet espace est autorisé à accéder.</p>
+</section>
 <section class="panel" id="finance" style="margin-top:0">
   <div class="panel-h"><div><h2>Finance & transparence (SasPay / ColiGo)</h2><p>Montants calcul?s c?t? serveur. Commission ColiGo = 20% initial (configurable) sur <strong>frais de livraison uniquement</strong>, jamais sur les produits. Frais Saspay comptabilis?s s?par?ment.</p></div><span class="pill warn">Config requise / sandbox</span></div>
   <table class="table"><thead><tr><th>R?f?rence</th><th>Produits</th><th>Livraison</th><th>Frais Saspay total</th><th>Part commer?ant frais Saspay</th><th>Commission ColiGo (livraison)</th><th>Net commer?ant</th><th>Statut</th></tr></thead>
@@ -125,4 +138,4 @@ if(g) bindLogout('#logout-btn');
 <script type="module" src="../assets/merchant-withdrawals.js"></script>
 <script type="module" src="../assets/merchant-app.js"></script>
 <script type="module" src="../assets/chat.js"></script>
-</body></html>
+<script type="module" src="../assets/space-live-map.js"></script></body></html>
