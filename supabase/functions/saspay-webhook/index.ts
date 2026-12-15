@@ -8,8 +8,9 @@
  * Regle: comparer en temps constant + tolerance anti-rejeu.
  * IMPORTANT: on ne marque "payé" qu'apres verification serveur du statut transaction (GET /payments/{id}/verify/).
  */
-import { createClient as _createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const createClient: any = (globalThis as any).__COLIGO_CREATE_CLIENT__ ?? _createClient;
+const injectedCreateClient = (globalThis as any).__COLIGO_CREATE_CLIENT__;
+const _createClient = injectedCreateClient ? null : (await import("https://esm.sh/@supabase/supabase-js@2")).createClient;
+const createClient: any = injectedCreateClient ?? _createClient;
 const fetchFn: any = (globalThis as any).__COLIGO_FETCH__ ?? fetch;
 import { computeBreakdown, normalizeConfig, DEFAULT_CONFIG, extractReportedFeeXof } from "../_shared/finance.ts";
 import { verifySaspayPayment, decidePaymentStatus } from "../_shared/saspay.ts";

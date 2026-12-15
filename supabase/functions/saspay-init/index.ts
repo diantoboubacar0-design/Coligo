@@ -12,8 +12,9 @@
  *   SUPABASE_SERVICE_ROLE_KEY=...
  *   PUBLIC_SITE_URL=https://<site-coligo>
  */
-import { createClient as _createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const createClient: any = (globalThis as any).__COLIGO_CREATE_CLIENT__ ?? _createClient;
+const injectedCreateClient = (globalThis as any).__COLIGO_CREATE_CLIENT__;
+const _createClient = injectedCreateClient ? null : (await import("https://esm.sh/@supabase/supabase-js@2")).createClient;
+const createClient: any = injectedCreateClient ?? _createClient;
 const fetchFn: any = (globalThis as any).__COLIGO_FETCH__ ?? fetch;
 import { computeBreakdown, normalizeConfig, DEFAULT_CONFIG } from "../_shared/finance.ts";
 
