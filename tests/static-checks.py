@@ -161,12 +161,15 @@ for rel in ['espace-boutique/index.html','espace-restaurant/index.html']:
     if 'id="availability-form"' not in read(rel):
         errors.append(f'{rel}: missing availability settings form')
 
+home = read('index.html')
+if not re.search(r'<form class="search"[^>]*action="client/"[^>]*method="get"', home, re.I) or not re.search(r'<input[^>]*type="search"[^>]*name="search"', home, re.I):
+    errors.append('homepage: global search must open the live client catalog with the search term')
 # 8) public marketplace search cards must not be inert placeholders
 for rel in ['boutiques/index.html', 'restaurants/index.html']:
     page = read(rel)
-    if re.search(r'<a\\s+class="product-card"\\s+href="#"', page, re.I):
+    if re.search(r'<a\s+class="product-card"\s+href="#"', page, re.I):
         errors.append(f'{rel}: inert placeholder product cards must not be clickable')
-    if not re.search(r'<form\\s+class="search"[^>]*action="../client/"[^>]*method="get"', page, re.I):
+    if not re.search(r'<form\s+class="search"[^>]*action="../client/"[^>]*method="get"', page, re.I):
         errors.append(f'{rel}: search form must navigate to the live client catalog')
     if not re.search(r'<input[^>]*type="search"[^>]*name="search"', page, re.I):
         errors.append(f'{rel}: search term must be passed to the client catalog')
