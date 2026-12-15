@@ -43,7 +43,7 @@
       <p id="phone-msg" class="muted" style="margin-top:8px" role="status"></p>
 
       <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
-      <h3>MFA administrateur (TOTP) — obligatoire pour les admins</h3>
+      <section id="admin-mfa-section" style="display:none">\n      <h3>MFA administrateur (TOTP) — obligatoire pour les admins</h3>
       <p class="muted" style="font-size:12px">Les actions admin exigent: rôle admin approuvé + e-mail confirmé + MFA TOTP active (AAL2). Aucun rôle admin n'est attribué automatiquement.</p>
       <div id="mfa-status" class="muted" style="margin-bottom:10px">Chargement...</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
@@ -67,7 +67,7 @@
           <button class="btn btn-outline btn-sm" id="mfa-cancel" type="button">Annuler</button>
         </div>
       </div>
-      <p id="mfa-msg" class="muted" style="margin-top:8px" role="status"></p>
+      <p id="mfa-msg" class="muted" style="margin-top:8px" role="status"></p>\n      </section>
 
       <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
       <h3 style="margin-top:0">Rôles</h3>
@@ -207,6 +207,10 @@ async function refresh(){
     if(params.get('mfa')==='required'){ setMsg(q('mfa-msg'),'Action admin bloquée: session AAL2 requise. Validez votre code TOTP pour élever cette session.', 'err'); q('mfa-challenge-block').style.display='block'; }
 
     const { profile, roles } = await withTimeout(getProfile());
+    const hasApprovedAdminRole = (roles || []).some(role => role.role === 'admin' && role.status === 'approved');
+    const adminMfaSection = q('admin-mfa-section');
+    if (adminMfaSection) adminMfaSection.style.display = hasApprovedAdminRole ? 'block' : 'none';
+
     q('who').textContent = `${profile?.display_name || user.email || 'Utilisateur'} (${user.email||''})`;
     await loadProfileAvatar(user.id);
     await loadIdentityDocuments(user.id);
