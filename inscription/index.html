@@ -24,6 +24,17 @@
         <option value="commerce:restaurant">Restaurant (validation admin requise)</option>
         <option value="entreprise">Entreprise (validation admin requise)</option>
       </select></div></label>
+      <section id="signup-identity-verification" class="commission-box" style="margin-top:14px;display:none">
+        <h3 style="margin-top:0">Justificatifs d’identité</h3>
+        <p class="muted" style="font-size:12px">Pour les comptes Livreur, Boutique et Restaurant : ajoutez un selfie du responsable/candidat et les deux faces d’une pièce (CNIB, passeport ou permis). Les fichiers seront transmis en privé après votre connexion. Aucun RCCM n’est demandé pour une Boutique.</p>
+        <label class="field"><span>Selfie du responsable / candidat *</span><div class="input-affix"><input id="signup-id-selfie" type="file" accept="image/jpeg,image/png,image/webp"></div></label>
+        <label class="field" style="margin-top:10px"><span>Type de pièce d’identité *</span><div class="input-affix"><select id="signup-id-kind"><option value="identity_document">CNIB ou passeport</option><option value="driving_license">Permis de conduire</option></select></div></label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px">
+          <label class="field"><span>Photo du RECTO *</span><div class="input-affix"><input id="signup-id-front" type="file" accept="image/jpeg,image/png,image/webp"></div></label>
+          <label class="field"><span>Photo du VERSO *</span><div class="input-affix"><input id="signup-id-back" type="file" accept="image/jpeg,image/png,image/webp"></div></label>
+        </div>
+        <p id="signup-id-msg" class="muted" role="status" style="font-size:12px;margin-top:8px"></p>
+      </section>
       <p class="muted" style="margin-top:10px;font-size:12px">Les justificatifs d’identité des comptes professionnels (Livreur, Boutique et Restaurant) se déposent après la création du compte, depuis l’espace « Mon compte ». Connectez-vous, ouvrez la section « Vérification d’identité », puis envoyez le selfie et les photos recto-verso de votre pièce. La demande professionnelle reste soumise à l’approbation administrative. Les clients n’ont aucun document à fournir.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
         <button class="btn btn-primary btn-sm" id="signup-btn" type="submit">Créer mon compte</button>
@@ -62,6 +73,14 @@ q('facebook-signup').addEventListener('click',()=>continueWithProvider('facebook
 const nameLabel=q('signup-name-label');
 function updateNameLabel(){nameLabel.textContent=q('role').value==='entreprise'?"Nom de l'entreprise":"Nom complet";}
 updateNameLabel();
+function updateSignupIdentityVisibility(){
+  const role=q('role').value;
+  const required=['livreur','commerce:boutique','commerce:restaurant'].includes(role);
+  q('signup-identity-verification').style.display=required?'block':'none';
+  ['signup-id-selfie','signup-id-front','signup-id-back'].forEach(id=>{q(id).required=required;});
+}
+q('role').addEventListener('change',()=>{updateNameLabel();updateSignupIdentityVisibility();});
+updateSignupIdentityVisibility();
 function parseRoleSelection(raw){
   const v = String(raw||'');
   if(v.startsWith('commerce:')){
@@ -79,6 +98,18 @@ form.addEventListener('submit', async (e)=>{
   const sel = parseRoleSelection(rawRole);
   const role = sel.role;
   const establishment_kind = sel.establishment_kind;
+  const professionalNeedsIdentity=['livreur','commerce:boutique','commerce:restaurant'].includes(rawRole);
+  const selectedIdentityFiles=professionalNeedsIdentity ? [
+    {type:'selfie',file:q('signup-id-selfie').files?.[0]},
+    {type:q('signup-id-kind').value+'_front',file:q('signup-id-front').files?.[0]},
+    {type:q('signup-id-kind').value+'_back',file:q('signup-id-back').files?.[0]}
+  ] : [];
+  if(selectedIdentityFiles.some(item=>!item.file)){
+    setMsg(q('signup-id-msg'),'Ajoutez le selfie, le recto et le verso avant de créer votre compte.','err');btn.disabled=false;return;
+  }
+  if(selectedIdentityFiles.some(item=>!['image/jpeg','image/png','image/webp'].includes(item.file.type)||item.file.size<=0||item.file.size>10*1024*1024)){
+    setMsg(q('signup-id-msg'),'Format non accepté ou fichier supérieur à 10 Mo.','err');btn.disabled=false;return;
+  }
   const redirectTo = new URL('../compte/', location.href).toString();
   const { data, error } = await supabase.auth.signUp({ email, password, options:{ emailRedirectTo: redirectTo, data:{ full_name, phone_contact: phone || null, country_code: q("coligo-country").value, country_name: q("coligo-country").selectedOptions[0]?.textContent || null, city: q("coligo-city").value.trim(), preferred_language: q("coligo-language").value, requested_role: role, requested_establishment_kind: establishment_kind } } });
   const duplicateAccount = (!error && data?.user && !data?.session && Array.isArray(data.user.identities) && data.user.identities.length === 0)
@@ -95,9 +126,26 @@ form.addEventListener('submit', async (e)=>{
   if(user){
     await supabase.from('profiles').update({ display_name: full_name }).eq('id', user.id);
   }
+  if(user && selectedIdentityFiles.length){
+    try{
+      const db=await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('coligo-signup-documents',1);
+        req.onupgradeneeded=()=>req.result.createObjectStore('pending',{keyPath:'id'});
+        req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+      });
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction('pending','readwrite'),store=tx.objectStore('pending');
+        for(const item of selectedIdentityFiles) store.put({id:crypto.randomUUID(),userId:user.id,type:item.type,file:item.file});
+        tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+      });
+      db.close();
+    }catch(storageError){
+      setMsg(q('signup-id-msg'),'Compte créé, mais conservation locale des justificatifs impossible. Connectez-vous puis envoyez les trois photos depuis Mon compte.','warn');
+    }
+  }
   setMsg(msg,data.session
     ? 'Compte créé. Pour un compte professionnel, ouvrez « Mon compte » puis « Vérification d’identité » afin de transmettre vos justificatifs. La demande reste soumise à validation administrative.'
     : 'Compte créé. Vérifiez votre e-mail puis connectez-vous. Pour un compte professionnel, transmettez ensuite vos justificatifs depuis « Mon compte ».', 'ok');
-  form.reset(); updateNameLabel(); btn.disabled=false;
+  form.reset(); updateNameLabel(); updateSignupIdentityVisibility(); btn.disabled=false;
 });
 </script><script src="../assets/global-locality.js" defer></script></body></html>
