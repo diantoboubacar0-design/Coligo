@@ -58,10 +58,11 @@ need('admin/index.html', r"admin-app\.js", 'admin page: must load admin-app.js (
 
 # Auth/signup
 need('inscription/index.html', r"requested_establishment_kind", 'signup: must store requested_establishment_kind')
-for rel,label in [('inscription/index.html','signup'), ('compte/index.html','compte')]:
-    txt=read(rel)
-    if not re.search(r"request_role", txt) or not re.search(r"p_role\s*:\s*role", txt):
-        errors.append(f'{label}: request_role must use parsed commerce role')
+txt=read('compte/index.html')
+if not re.search(r"request_role", txt) or not re.search(r"p_role\s*:\s*role", txt):
+    errors.append('compte: request_role must use parsed commerce role')
+need('inscription/index.html', r"requested_role:\s*role", 'signup: selected parsed role must be stored in signup metadata')
+need('inscription/index.html', r"requested_establishment_kind:\s*establishment_kind", 'signup: selected establishment kind must be stored in signup metadata')
 forbid('inscription/index.html', r"p_role\s*:\s*'boutique'|p_role\s*:\s*'restaurant'", 'signup: must not send boutique/restaurant as role')
 
 # Professional account requests must preserve the distinct establishment kind
