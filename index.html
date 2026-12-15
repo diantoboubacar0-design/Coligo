@@ -24,9 +24,8 @@
   <header class="site-header">
     <div class="container nav">
       <a class="brand" href="index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
-      <form class="search" action="boutiques/index.html" role="search">
-        <select aria-label="Catégorie"><option value="all">Tout</option><option>Boutiques</option><option>Restaurants</option><option>Livraison</option></select>
-        <input type="search" placeholder="Rechercher un produit, un restaurant, une boutique..." aria-label="Recherche">
+      <form class="search" action="client/" method="get" role="search">
+        <input type="search" name="search" placeholder="Rechercher un produit, un restaurant, une boutique..." aria-label="Recherche">
         <button type="submit">Rechercher</button>
       </form>
       <nav class="nav-actions">
