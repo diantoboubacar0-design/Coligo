@@ -189,3 +189,32 @@ button,.btn,.btn-xs,.side-link{touch-action:manipulation}
   .admin-mobile-tab.is-active{color:#ff6b00}
   .admin-mobile-tab:focus-visible{outline:2px solid #ff6b00;outline-offset:2px;border-radius:8px}
 }
+
+/* Snapchat-inspired public courier map */
+.snap-map-panel{margin:0 0 22px;padding:18px;background:#fff;border:1px solid #e7ebf1;border-radius:22px;box-shadow:0 12px 34px rgba(11,18,32,.07)}
+.snap-map-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.snap-map-heading .eyebrow{margin:0 0 4px;color:#ff6b00;font-size:10px;font-weight:800;letter-spacing:.16em}
+.snap-map-heading h2{margin:0;font-size:22px;font-weight:800;color:#0b1220}
+.snap-map-heading p:last-child{margin:5px 0 0;color:#687386;font-size:13px}
+.snap-map-count{flex:0 0 auto;padding:9px 13px;border-radius:999px;background:#eaf8ef;color:#16713b;font-size:13px;font-weight:800}
+.snap-map-shell{position:relative;overflow:hidden;border-radius:20px;background:#e8edf0}
+#public-courier-map{width:100%;height:clamp(420px,68vh,720px);background:#e8edf0}
+.snap-map-top-controls{position:absolute;z-index:450;top:14px;right:14px;display:flex;flex-direction:column;gap:9px}
+.snap-map-control{width:46px;height:46px;border:0;border-radius:16px;background:#fff;color:#172338;font-size:25px;font-weight:800;box-shadow:0 4px 16px rgba(11,18,32,.18);cursor:pointer}
+.snap-map-control:active{transform:scale(.96)}
+.snap-map-bottom-card{position:absolute;z-index:450;left:14px;right:14px;bottom:14px;display:flex;align-items:center;gap:11px;padding:13px 15px;border-radius:18px;background:rgba(255,255,255,.96);box-shadow:0 5px 22px rgba(11,18,32,.16);backdrop-filter:blur(12px);pointer-events:none}
+.snap-map-live-dot{width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 5px rgba(22,163,74,.13)}
+.snap-map-bottom-card strong,.snap-map-bottom-card small{display:block}
+.snap-map-bottom-card strong{font-size:13px;color:#0b1220}
+.snap-map-bottom-card small{margin-top:3px;color:#64748b;font-size:11px}
+.snap-map-privacy{margin:10px 2px 0;color:#738095;font-size:11px;line-height:1.5}
+.snap-courier-marker{background:transparent;border:0}
+.snap-courier-marker span{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:3px solid #fff;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#ff6b00;color:#fff;font-size:23px;box-shadow:0 4px 13px rgba(11,18,32,.3)}
+.snap-courier-marker span::first-letter{transform:rotate(45deg)}
+@media(max-width:680px){
+  .snap-map-panel{padding:12px;border-radius:18px}
+  .snap-map-heading h2{font-size:19px}
+  #public-courier-map{height:calc(100svh - 245px);min-height:390px;max-height:680px}
+  .snap-map-control{width:44px;height:44px;border-radius:15px}
+  .snap-map-bottom-card{left:10px;right:10px;bottom:10px;padding:11px 12px}
+}
