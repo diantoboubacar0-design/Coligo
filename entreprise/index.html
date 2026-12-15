@@ -19,6 +19,19 @@
 </aside>
 <div class="admin-main">
 <header class="admin-top"><div><p class="eyebrow">Espace entreprise</p><h1 id="welcome-title">Vos expéditions</h1><p class="muted" style="margin-top:6px">Créez une expédition, négociez le prix avec votre livreur rattaché, puis payez avant le démarrage de la mission.</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>Compte approuvé</span></div></header>
+
+<section class="snap-map-panel space-live-map-panel" data-space="enterprise" style="margin:0 0 22px">
+  <div class="snap-map-heading">
+    <div><p class="eyebrow">COLIGO MAP · CARTE DE MES EXPÉDITIONS</p><h2>Carte de mes expéditions</h2><p>Suivez uniquement les livreurs de vos expéditions en cours.</p></div>
+    <span class="snap-map-count" data-map-count>Actualisation live</span>
+  </div>
+  <div class="snap-map-shell">
+    <div id="space-live-map" role="application" aria-label="Carte GPS de cet espace"></div>
+    <div class="snap-map-top-controls"><button type="button" class="snap-map-control" data-map-locate aria-label="Me localiser" title="Me localiser">◎</button><button type="button" class="snap-map-control" data-map-refresh aria-label="Actualiser la carte" title="Actualiser">↻</button></div>
+    <div class="snap-map-bottom-card"><div class="snap-map-live-dot"></div><div><strong data-map-summary>Chargement de la carte…</strong><small data-map-status>Positions actualisées automatiquement.</small></div></div>
+  </div>
+  <p class="snap-map-privacy" data-map-privacy>Les positions affichées sont limitées aux livraisons auxquelles cet espace est autorisé à accéder.</p>
+</section>
 <section class="kpi-grid" id="dashboard">
 <div class="kpi-card"><div class="kpi-label">Expéditions</div><div class="kpi-value" id="kpi-total">0</div><div class="kpi-sub">Vos demandes</div></div>
 <div class="kpi-card"><div class="kpi-label">À régler</div><div class="kpi-value" id="kpi-pay">0</div><div class="kpi-sub">Accord conclu</div></div>
@@ -158,4 +171,4 @@ $('shipment-form').addEventListener('submit',async(e)=>{
 $('refresh-shipments').onclick=loadShipments;
 await loadShipments();
 </script>
-</body></html>
+<script type="module" src="../assets/space-live-map.js"></script></body></html>
