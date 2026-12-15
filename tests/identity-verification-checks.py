@@ -12,7 +12,7 @@ def require(condition, message):
 
 account = read('compte/index.html')
 admin = read('assets/admin-identity.js')
-admin_page = read('admin/index.html')
+admin_page = read('admin/verifications.html')
 private_storage = read('supabase/migrations/20261212100000_private_identity_verification.sql')
 request_gate = read('supabase/migrations/20261212110000_gate_professional_role_approval_on_identity.sql')
 latest_gate = read('supabase/migrations/20261212113000_harden_latest_identity_submission_gate.sql')
