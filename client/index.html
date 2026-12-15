@@ -45,12 +45,24 @@
   <a class="btn btn-outline btn-sm" href="#suivi-livraison">Suivre une livraison</a>
   <a class="btn btn-outline btn-sm" href="#coligo-chat">Ouvrir la messagerie</a>
 </nav>
-<section class="panel" id="available-couriers-map" style="margin:0 0 22px">
-  <div class="panel-h"><div><h2>Livreurs publics disponibles</h2><p>Positions GPS actualisées automatiquement. Seuls les livreurs publics disponibles sont affichés sur la carte.</p></div><span class="pill ok" id="public-courier-count">Chargement…</span></div>
-  <p id="public-courier-map-status" class="muted" role="status">Chargement des livreurs disponibles…</p>
-  <div id="public-courier-map" role="img" aria-label="Carte des livreurs publics actuellement disponibles" style="height:300px;width:100%;border-radius:14px;overflow:hidden;background:#e5e7eb"></div>
-  <p class="muted" style="font-size:11px;margin-top:8px">La position publique est masquée dès qu’un livreur accepte une mission. Pendant la livraison, seuls ce livreur et son client voient sa position exacte.</p>
- </section>
+<section class="snap-map-panel" id="available-couriers-map" aria-label="Carte des livreurs disponibles">
+  <div class="snap-map-heading">
+    <div><p class="eyebrow">COLIGO MAP</p><h2>Autour de vous</h2><p>Repérez les livreurs publics disponibles près de vous.</p></div>
+    <span class="snap-map-count" id="public-courier-count">Chargement…</span>
+  </div>
+  <div class="snap-map-shell">
+    <div id="public-courier-map" role="application" aria-label="Carte interactive des livreurs publics disponibles"></div>
+    <div class="snap-map-top-controls">
+      <button type="button" class="snap-map-control" id="public-map-locate" aria-label="Me localiser" title="Me localiser">◎</button>
+      <button type="button" class="snap-map-control" id="public-map-refresh" aria-label="Actualiser la carte" title="Actualiser">↻</button>
+    </div>
+    <div class="snap-map-bottom-card">
+      <div class="snap-map-live-dot"></div>
+      <div><strong id="public-map-summary">Recherche des livreurs…</strong><small id="public-courier-map-status" role="status">Positions actualisées automatiquement.</small></div>
+    </div>
+  </div>
+  <p class="snap-map-privacy">Les livreurs en mission disparaissent de la carte publique. Leur position exacte est alors réservée au livreur et à son client.</p>
+</section>
  <section class="panel" id="envoi-personnel" style="margin-top:18px">
   <div class="panel-h"><div><h2>Envoyer mon propre colis</h2><p>Vous n’avez pas besoin de commander dans une Boutique ou un Restaurant. Décrivez votre colis, indiquez le départ et l’arrivée, puis proposez vos frais de livraison.</p></div><span class="pill neutral">Livraison personnelle</span></div>
   <form id="personal-delivery-form" class="panel-grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">
@@ -181,15 +193,54 @@ let clientLivePollTimer=null;
 let publicCourierMap=null;
 let publicCourierMarkers=null;
 let publicCourierPollTimer=null;
+let publicCourierMarkerByKey=new Map();
+let publicClientMarker=null;
+let publicMapFirstFrame=true;
+let publicClientLocationKnown=false;
 function ensurePublicCourierMap(){
   if(publicCourierMap)return;
   const el=q('public-courier-map');
   if(!el)return;
-  publicCourierMap=L.map(el,{scrollWheelZoom:false}).setView([12,0],3);
+  publicCourierMap=L.map(el,{scrollWheelZoom:true,zoomControl:false}).setView([11.177,-4.297],12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom:19,attribution:'&copy; OpenStreetMap'
   }).addTo(publicCourierMap);
+  L.control.zoom({position:'bottomright'}).addTo(publicCourierMap);
   publicCourierMarkers=L.layerGroup().addTo(publicCourierMap);
+  // Centre la carte sur le client sans publier sa propre position.
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      if(!publicCourierMap)return;
+      publicClientLocationKnown=true;
+      publicMapFirstFrame=false;
+      setPublicClientLocation(coords.latitude,coords.longitude);
+      publicCourierMap.setView([coords.latitude,coords.longitude],14,{animate:true});
+    },()=>{}, {enableHighAccuracy:false,timeout:7000,maximumAge:60000});
+  }
+  setTimeout(()=>publicCourierMap?.invalidateSize(),250);
+}
+function setPublicClientLocation(lat,lng){
+  if(!publicCourierMap)return;
+  const point=[lat,lng];
+  if(!publicClientMarker){
+    publicClientMarker=L.circleMarker(point,{
+      radius:9,color:'#ffffff',weight:3,fillColor:'#2563eb',fillOpacity:1
+    }).bindTooltip('Votre position');
+    publicClientMarker.addTo(publicCourierMap);
+  }else{
+    publicClientMarker.setLatLng(point);
+  }
+}
+function courierAvatarIcon(key){
+  let hash=0;
+  for(let i=0;i<key.length;i++)hash=(hash*31+key.charCodeAt(i))|0;
+  const colors=['#ff6b00','#2563eb','#7c3aed','#0891b2','#db2777','#15803d'];
+  const color=colors[Math.abs(hash)%colors.length];
+  return L.divIcon({
+    className:'snap-courier-marker',
+    html:'<span class="snap-courier-avatar" style="--courier-color:'+color+'"><span aria-hidden="true">🛵</span><i aria-hidden="true"></i></span>',
+    iconSize:[58,64],iconAnchor:[29,34]
+  });
 }
 async function refreshPublicCourierMap(){
   ensurePublicCourierMap();
@@ -199,24 +250,41 @@ async function refreshPublicCourierMap(){
     const {data,error}=await supabase.rpc('driver_list_public_positions');
     if(error)throw error;
     const positions=Array.isArray(data)?data:[];
-    publicCourierMarkers.clearLayers();
+    const visibleKeys=new Set();
     const points=[];
-    positions.forEach(pos=>{
+    positions.forEach((pos,index)=>{
       const lat=Number(pos.latitude),lng=Number(pos.longitude);
-      if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
-      const marker=L.circleMarker([lat,lng],{
-        radius:8,color:'#ffffff',weight:2,fillColor:'#16a34a',fillOpacity:0.95
-      }).bindTooltip('Livreur disponible');
-      publicCourierMarkers.addLayer(marker);
-      points.push([lat,lng]);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180)return;
+      // Clé pseudonyme renouvelée chaque jour : aucun nom, compte ou profil n'est exposé.
+      const key=String(pos.courier_key||('anonymous-'+index));
+      visibleKeys.add(key);
+      const point=[lat,lng];
+      let marker=publicCourierMarkerByKey.get(key);
+      if(!marker){
+        marker=L.marker(point,{icon:courierAvatarIcon(key),keyboard:true,alt:'Livreur disponible'})
+          .bindPopup('<strong>Livreur disponible</strong><br><small>Prêt à recevoir une mission</small>');
+        publicCourierMarkerByKey.set(key,marker);
+        publicCourierMarkers.addLayer(marker);
+      }else{
+        marker.setLatLng(point);
+      }
+      points.push(point);
     });
-    count.textContent=String(points.length)+' disponible(s)';
-    status.textContent=points.length
-      ?'Les positions sont mises à jour automatiquement. Les livreurs en mission ne figurent pas sur cette carte.'
-      :'Aucun livreur public n’est actuellement disponible.';
-    if(points.length){
+    for(const [key,marker] of publicCourierMarkerByKey){
+      if(!visibleKeys.has(key)){
+        publicCourierMarkers.removeLayer(marker);
+        publicCourierMarkerByKey.delete(key);
+      }
+    }
+    count.textContent=String(points.length);
+    q('public-map-summary').textContent=points.length
+      ?points.length+' livreur(s) disponible(s) près de vous'
+      :'Aucun livreur disponible pour le moment';
+    status.textContent='Positions actualisées en direct · livreurs en mission masqués.';
+    if(points.length && publicMapFirstFrame && !publicClientLocationKnown){
       if(points.length===1)publicCourierMap.setView(points[0],14);
-      else publicCourierMap.fitBounds(points,{padding:[24,24],maxZoom:14});
+      else publicCourierMap.fitBounds(points,{padding:[48,48],maxZoom:14});
+      publicMapFirstFrame=false;
     }
   }catch(error){
     count.textContent='Indisponible';
@@ -226,8 +294,20 @@ async function refreshPublicCourierMap(){
 function startPublicCourierMapPolling(){
   refreshPublicCourierMap();
   if(publicCourierPollTimer)clearInterval(publicCourierPollTimer);
-  publicCourierPollTimer=setInterval(refreshPublicCourierMap,10000);
+  publicCourierPollTimer=setInterval(refreshPublicCourierMap,5000);
 }
+q('public-map-refresh')?.addEventListener('click',refreshPublicCourierMap);
+q('public-map-locate')?.addEventListener('click',()=>{
+  if(!navigator.geolocation){q('public-courier-map-status').textContent='La géolocalisation n’est pas disponible sur cet appareil.';return;}
+  q('public-courier-map-status').textContent='Recherche de votre position…';
+  navigator.geolocation.getCurrentPosition(({coords})=>{
+    if(publicCourierMap){publicClientLocationKnown=true;publicMapFirstFrame=false;setPublicClientLocation(coords.latitude,coords.longitude);publicCourierMap.setView([coords.latitude,coords.longitude],15,{animate:true});}
+    publicCourierMap?.invalidateSize();
+    q('public-courier-map-status').textContent='Carte centrée sur votre position. Votre position personnelle n’est pas publiée.';
+  },()=>{
+    q('public-courier-map-status').textContent='Autorisez la localisation dans votre navigateur pour vous centrer sur la carte.';
+  },{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
+});
 window.addEventListener('pagehide',()=>{if(publicCourierPollTimer)clearInterval(publicCourierPollTimer);});
 
 function clearClientLiveMaps(){
