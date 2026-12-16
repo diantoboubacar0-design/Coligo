@@ -293,3 +293,15 @@ input,select,textarea{min-height:44px}
   .hero-cta .btn{font-size:11px}
   .product-body{padding:8px}
 }
+
+
+/* Boutique profile verification: aligned two-column checklist */
+.merchant-verification-summary{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.merchant-verification-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.merchant-verification-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.merchant-verification-label{display:flex;align-items:center;gap:9px;min-width:0;font-size:13px;font-weight:600;color:var(--ink)}
+.merchant-verification-number{display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border-radius:50%;background:#EEF2F7;color:#526277;font-size:11px;font-weight:800}
+.merchant-verification-status{flex:0 0 auto;font-size:11px;font-weight:800;white-space:nowrap}
+.merchant-verification-status.is-ok{color:#16734A}
+.merchant-verification-status.is-pending{color:#A85C00}
+@media(max-width:700px){.merchant-verification-grid{grid-template-columns:1fr}.merchant-verification-row{align-items:flex-start}}
