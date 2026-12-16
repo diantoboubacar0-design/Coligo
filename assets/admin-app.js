@@ -417,6 +417,45 @@ function bindColigoCommissionWallet(){
   if(btn)btn.addEventListener('click',()=>requestColigoCommissionWithdrawal().catch(e=>setMsg('commission-withdrawal-status',e.message,false)));
 }
 
+
+function formatXof(value){return Number(value||0).toLocaleString('fr-FR')+' XOF';}
+async function loadSasPayWalletSnapshot(){
+  const status=q('saspay-wallet-status');
+  const body=q('saspay-history-body');
+  if(status)status.textContent='Chargement du dernier relevé…';
+  const {data,error}=await supabase.rpc('admin_get_saspay_wallet_snapshot');
+  if(error){setMsg('saspay-wallet-status','Lecture impossible : '+error.message,false);if(body)body.innerHTML='<tr><td colspan="4">Impossible de charger l’historique.</td></tr>';return;}
+  const latest=data?.latest||null;
+  const balance=q('saspay-balance'), checked=q('saspay-checked-at');
+  if(balance)balance.textContent=latest?formatXof(latest.balance_xof):'— XOF';
+  if(checked)checked.textContent=latest?'Vérifié le '+fmtDate(latest.checked_at):'Aucun relevé enregistré';
+  const rows=data?.history||[];
+  if(body)body.innerHTML=rows.length?rows.map(row=>'<tr><td>'+esc(fmtDate(row.checked_at))+'</td><td><strong>'+esc(formatXof(row.balance_xof))+'</strong></td><td>'+esc(row.note||'-')+'</td><td>'+esc(fmtDate(row.created_at))+'</td></tr>').join(''):'<tr class="empty-row"><td colspan="4">Aucun relevé enregistré.</td></tr>';
+  if(status)status.textContent='Dernier relevé enregistré. Ce montant est une saisie manuelle, pas une synchronisation automatique.';
+}
+async function saveSasPayWalletSnapshot(){
+  const amountRaw=q('saspay-balance-input')?.value;
+  const amount=Number(amountRaw);
+  if(amountRaw===''||!Number.isSafeInteger(amount)||amount<0){setMsg('saspay-wallet-status','Saisis un solde entier positif ou égal à zéro en XOF.',false);return;}
+  const dateRaw=q('saspay-checked-input')?.value;
+  const checkedAt=dateRaw?new Date(dateRaw):new Date();
+  if(Number.isNaN(checkedAt.getTime())||checkedAt.getTime()>Date.now()+5*60*1000){setMsg('saspay-wallet-status','Vérifie la date et l’heure du relevé.',false);return;}
+  const note=q('saspay-note-input')?.value?.trim()||null;
+  if(!confirm('Enregistrer '+formatXof(amount)+' comme solde disponible relevé dans le portefeuille SasPay BF ?'))return;
+  setMsg('saspay-wallet-status','Enregistrement du relevé…',true);
+  const {error}=await supabase.rpc('admin_record_saspay_wallet_snapshot',{p_balance_xof:amount,p_checked_at:checkedAt.toISOString(),p_note:note});
+  if(error){setMsg('saspay-wallet-status','Enregistrement impossible : '+error.message,false);return;}
+  if(q('saspay-balance-input'))q('saspay-balance-input').value='';
+  if(q('saspay-note-input'))q('saspay-note-input').value='';
+  setMsg('saspay-wallet-status','Relevé enregistré et journalisé. Aucun transfert n’a été effectué.',true);
+  await Promise.all([loadSasPayWalletSnapshot(),loadAudit()]);
+}
+function bindSasPayWalletSnapshot(){
+  const save=q('saspay-save'), reload=q('saspay-reload');
+  if(save)save.addEventListener('click',()=>saveSasPayWalletSnapshot().catch(e=>setMsg('saspay-wallet-status',e.message,false)));
+  if(reload)reload.addEventListener('click',()=>loadSasPayWalletSnapshot().catch(e=>setMsg('saspay-wallet-status',e.message,false)));
+}
+
 async function refreshCurrentPage(){
   const page = location.pathname.split('/').pop() || 'index.html';
   const loaders = {
@@ -429,7 +468,7 @@ async function refreshCurrentPage(){
     'withdrawals.html': [loadWithdrawals, loadDriverWithdrawals],
     'commission.html': [loadFinanceConfig],
     'commissions.html': [loadColigoCommissionWallet],
-    'payments.html': [],
+    'payments.html': [loadSasPayWalletSnapshot],
     'audit.html': [loadAudit]
   };
   await Promise.all((loaders[page] || [loadOverview]).map(fn => fn()));
@@ -443,6 +482,7 @@ async function main(){
   const aal = q('admin-aal'); if(aal) aal.textContent = (g.aal||'').toUpperCase() || 'AAL?';
   bindFinance();
   bindColigoCommissionWallet();
+  bindSasPayWalletSnapshot();
   await refreshCurrentPage();
   const refresh = q('admin-refresh'); if(refresh) refresh.addEventListener('click', ()=>refreshCurrentPage().catch(console.error));
   const ordersRefresh=q('orders-refresh'); if(ordersRefresh) ordersRefresh.addEventListener('click', ()=>loadOrders().catch(console.error));

@@ -6,21 +6,27 @@
       <a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a>
     </div>
   </aside><div class="admin-main"><header class="admin-top">
-      <div>
-        <p class="eyebrow">Administration</p>
-        <h1>Paiements</h1>
-        <p class="muted" style="margin-top:6px;font-size:13px">Données réelles uniquement. Actions sensibles auditables serveur. Admin = MFA AAL2 + rôle approuvé.</p>
-      </div>
-      <div class="admin-top-actions">
-        <span class="mfa-pill"><span class="dot ok"></span><span id="admin-who">Admin</span> · <span id="admin-aal">AAL?</span></span>
-        <button class="btn btn-outline btn-sm" id="admin-refresh" type="button">Actualiser</button>
-      </div>
-    </header><main class="admin-page-content"><div class="panel" id="paiements">
-        <div class="panel-h"><div><h2>Paiements (SasPay)</h2><p>Burkina Faso · XOF · Mobile Money/carte selon compte. Vérification serveur obligatoire.</p></div><span class="pill warn">Sandbox / config requise</span></div>
-        <div class="empty-state" style="text-align:left;max-width:none">
-          <h3 style="margin-top:0">Intégration SasPay (sandbox)</h3>
-          <p style="max-width:none">Endpoints: <code>saspay-init</code>, <code>saspay-verify</code>, <code>saspay-webhook</code> (Supabase Edge Functions) + page <code>/paiement</code>. Aucun paiement réel. Statut payé uniquement après vérification serveur SasPay.</p>
-          <p style="max-width:none;margin-top:10px"><strong>Règles:</strong> SasPay uniquement. Orange Money exclu. Secrets serveur uniquement. Webhook HMAC signé.</p>
-          <a class="btn btn-outline btn-sm" href="../paiement/index.html">Ouvrir la page paiement</a>
+      <div><p class="eyebrow">Administration</p><h1>Paiements</h1><p class="muted" style="margin-top:6px;font-size:13px">Données réelles uniquement. Actions sensibles auditables serveur. Admin = MFA AAL2 + rôle approuvé.</p></div>
+      <div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span><span id="admin-who">Admin</span> · <span id="admin-aal">AAL?</span></span><button class="btn btn-outline btn-sm" id="admin-refresh" type="button">Actualiser</button></div>
+    </header><main class="admin-page-content">
+      <section class="panel" id="saspay-wallet">
+        <div class="panel-h"><div><h2>Portefeuille SasPay — Burkina Faso</h2><p>Devise ColiGo : XOF uniquement. Relevé manuel du solde disponible affiché dans SasPay.</p></div><span class="pill warn">Saisie manuelle</span></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+          <div class="stat-card"><span class="muted">Dernier solde SasPay relevé</span><strong id="saspay-balance" style="display:block;font-size:28px;margin-top:8px">— XOF</strong><span class="muted" id="saspay-checked-at">Aucun relevé enregistré</span></div>
+          <div class="stat-card"><span class="muted">Source</span><strong style="display:block;margin-top:8px">Portefeuille marchand BF</strong><span class="muted">Valeur saisie après vérification dans SasPay</span></div>
         </div>
-      </div></main><footer class="admin-footer"><span>ColiGo Admin — données réelles uniquement.</span><span>SasPay · MFA AAL2 · audit serveur</span></footer></div></div><script src="../assets/config.js"></script><script type="module" src="../assets/admin-app.js?v=admin-pages-v1"></script></body></html>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px;align-items:end">
+          <label>Solde disponible affiché par SasPay (XOF)<input id="saspay-balance-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex. 1000"></label>
+          <label>Date et heure du relevé<input id="saspay-checked-input" type="datetime-local"></label>
+          <label>Note / référence (facultatif)<input id="saspay-note-input" type="text" maxlength="500" placeholder="Ex. relevé du portefeuille BF"></label>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary" id="saspay-save" type="button">Enregistrer le relevé</button><button class="btn btn-outline btn-sm" id="saspay-reload" type="button">Actualiser l’historique</button></div>
+        <p id="saspay-wallet-status" class="muted" role="status" style="margin-top:12px">Le solde n’est pas synchronisé automatiquement avec SasPay. Saisis uniquement le montant réellement affiché dans le portefeuille BF.</p>
+      </section>
+      <section class="panel" style="margin-top:18px"><div class="panel-h"><div><h2>Historique des relevés SasPay</h2><p>Les précédentes valeurs restent consultables pour le rapprochement.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Date du relevé</th><th>Solde SasPay</th><th>Note</th><th>Enregistré le</th></tr></thead><tbody id="saspay-history-body"><tr><td colspan="4">Chargement…</td></tr></tbody></table></div>
+      </section>
+      <section class="panel" id="paiements" style="margin-top:18px"><div class="panel-h"><div><h2>Paiements (SasPay)</h2><p>Burkina Faso · XOF · Mobile Money/carte selon compte. Vérification serveur obligatoire.</p></div><span class="pill warn">Sandbox / config requise</span></div>
+        <div class="empty-state" style="text-align:left;max-width:none"><h3 style="margin-top:0">Intégration SasPay (sandbox)</h3><p style="max-width:none">Endpoints: <code>saspay-init</code>, <code>saspay-verify</code>, <code>saspay-webhook</code> (Supabase Edge Functions) + page <code>/paiement</code>. Aucun paiement réel. Statut payé uniquement après vérification serveur SasPay.</p><p style="max-width:none;margin-top:10px"><strong>Règles:</strong> SasPay uniquement. Orange Money exclu. Secrets serveur uniquement. Webhook HMAC signé.</p><a class="btn btn-outline btn-sm" href="../paiement/index.html">Ouvrir la page paiement</a></div>
+      </section>
+    </main><footer class="admin-footer"><span>ColiGo Admin — données réelles uniquement.</span><span>SasPay · MFA AAL2 · audit serveur</span></footer></div></div><script src="../assets/config.js"></script><script type="module" src="../assets/admin-app.js?v=admin-saspay-wallet-v1"></script></body></html>
