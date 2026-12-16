@@ -103,23 +103,40 @@ async function renderMerchantProfileChecklist(){
     if(!user){box.textContent='Connectez-vous pour vérifier votre profil.';return;}
     const [{data:profile,error:profileError},{data:docs,error:docsError}]=await Promise.all([
       supabase.from('profiles').select('display_name').eq('id',user.id).maybeSingle(),
-      supabase.from('identity_verification_documents').select('document_type,status,storage_path,created_at,id').eq('user_id',user.id).in('document_type',['selfie','identity_document_front','identity_document_back']).order('created_at',{ascending:false}).order('id',{ascending:false})
+      supabase.from('identity_verification_documents')
+        .select('document_type,status,storage_path,created_at,id')
+        .eq('user_id',user.id)
+        .in('document_type',['selfie','identity_document_front','identity_document_back','driving_license_front','driving_license_back'])
+        .order('created_at',{ascending:false}).order('id',{ascending:false})
     ]);
     if(profileError) throw profileError;
     if(docsError) throw docsError;
     const latest={};
     for(const d of (docs||[])){if(!latest[d.document_type]) latest[d.document_type]=d;}
+    const selfie=latest.selfie||null;
+    // CNIB/passeport or permis: use one complete pair, never mix recto and verso.
+    const identityFront=latest.identity_document_front||null;
+    const identityBack=latest.identity_document_back||null;
+    const licenceFront=latest.driving_license_front||null;
+    const licenceBack=latest.driving_license_back||null;
+    const identityPair=!!identityFront&&!!identityBack;
+    const licencePair=!!licenceFront&&!!licenceBack;
+    const useLicence=!identityPair&&licencePair;
+    const front=useLicence?licenceFront:identityFront;
+    const back=useLicence?licenceBack:identityBack;
+    const documentLabel=useLicence?'Permis de conduire':'CNIB / passeport';
     const checks=[
-      {label:'Nom du responsable renseigné',ok:!!profile?.display_name?.trim()},
-      {label:'Photo selfie approuvée',ok:latest.selfie?.status==='approved'&&!!latest.selfie?.storage_path,status:latest.selfie?.status},
-      {label:'Pièce d’identité – recto approuvée',ok:latest.identity_document_front?.status==='approved'&&!!latest.identity_document_front?.storage_path,status:latest.identity_document_front?.status},
-      {label:'Pièce d’identité – verso approuvée',ok:latest.identity_document_back?.status==='approved'&&!!latest.identity_document_back?.storage_path,status:latest.identity_document_back?.status},
-      {label:'Établissement approuvé',ok:currentEst?.status==='approved',status:currentEst?.status}
+      {label:'Nom du responsable renseigné',ok:!!profile?.display_name?.trim(),status:profile?.display_name?'renseigné':'manquant'},
+      {label:'Photo selfie approuvée',ok:selfie?.status==='approved'&&!!selfie?.storage_path,status:selfie?.status||'à envoyer'},
+      {label:documentLabel+' — recto approuvé',ok:front?.status==='approved'&&!!front?.storage_path,status:front?.status||'à envoyer'},
+      {label:documentLabel+' — verso approuvé',ok:back?.status==='approved'&&!!back?.storage_path,status:back?.status||'à envoyer'},
+      {label:'Établissement approuvé',ok:currentEst?.status==='approved',status:currentEst?.status||'à créer'}
     ];
     const done=checks.filter(x=>x.ok).length;
     const all=done===checks.length;
-    box.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><strong>'+done+'/'+checks.length+' vérifications validées</strong><p class="muted" style="margin:4px 0 0">'+(all?'Votre profil est complet. Vous pouvez publier vos articles.':'Complétez les éléments ci-dessous avant toute publication.')+'</p></div><span class="pill '+(all?'ok':'warn')+'">'+(all?'Profil complet':'Publication bloquée')+'</span></div>'+
-      '<ul style="list-style:none;padding:0;margin:14px 0 0;display:grid;gap:9px">'+checks.map(x=>'<li style="display:flex;gap:9px;align-items:flex-start"><span style="font-weight:800;color:'+(x.ok?'#15803d':'#b45309')+'">'+(x.ok?'✓':'○')+'</span><span>'+esc(x.label)+(x.ok?'':' <span class="muted">— '+esc(x.status||'à compléter')+'</span>')+'</span></li>').join('')+'</ul>'+
+    box.innerHTML='<div class="merchant-verification-summary"><div><strong>'+done+'/'+checks.length+' vérifications validées</strong><p class="muted" style="margin:4px 0 0">'+(all?'Votre profil est complet. Vous pouvez publier vos articles.':'Complétez les éléments ci-dessous avant toute publication.')+'</p></div><span class="pill '+(all?'ok':'warn')+'">'+(all?'Profil complet':'Publication bloquée')+'</span></div>'+
+      '<div class="merchant-verification-grid">'+checks.map((x,index)=>'<div class="merchant-verification-row"><span class="merchant-verification-label"><span class="merchant-verification-number">'+(index+1)+'</span>'+esc(x.label)+'</span><span class="merchant-verification-status '+(x.ok?'is-ok':'is-pending')+'">'+(x.ok?'✓ Validé':'○ '+esc(x.status))+'</span></div>').join('')+'</div>'+
+      '<p class="muted" style="font-size:12px;margin:12px 0 0">Pour une boutique, aucun RCCM n’est obligatoire. Une selfie et les deux côtés d’une seule pièce d’identité (CNIB, passeport ou permis) sont requis.</p>'+
       (!all?'<p style="margin:14px 0 0"><a class="btn btn-outline btn-sm" href="../compte/">Compléter mon profil / envoyer mes documents</a></p>':'');
   }catch(error){
     box.innerHTML='<p class="muted">Impossible de vérifier le profil pour le moment : '+esc(error.message||'erreur')+'. La sécurité de publication reste contrôlée par le serveur.</p><a class="btn btn-outline btn-sm" href="../compte/">Ouvrir Mon compte</a>';
