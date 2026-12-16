@@ -104,7 +104,7 @@ export async function guardPage({ rolesAllowed = null, requireApprovedRole = fal
 
   const metadata = user.user_metadata || {};
   const rawName = profile.display_name || metadata.first_name || metadata.given_name || metadata.prenom || metadata.full_name || metadata.name || '';
-  const firstName = String(rawName).trim().split(/\\s+/)[0] || '';
+  const firstName = String(rawName).trim().split(/\s+/)[0] || '';
   const greeting = firstName ? 'Bonjour ' + firstName : 'Bonjour';
   const heading = document.querySelector('.admin-top h1');
   if (heading) heading.textContent = greeting;
