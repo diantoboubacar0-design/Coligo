@@ -5,12 +5,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/styles.css">
 </head><body class="admin-body"><div class="admin-main" style="max-width:760px;margin:40px auto;padding:0 16px">
-  <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Connexion</h1><p>Accès sécurisé par e-mail et mot de passe (Supabase Auth).</p></div></div>
+  <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Connexion</h1><p>Accès sécurisé par e-mail et mot de passe, ou avec votre compte Google.</p></div></div>
     <form id="login-form" class="commission-box" novalidate>
       <label class="field"><span>E-mail</span><div class="input-affix"><input id="email" type="email" autocomplete="email" required></div></label>
       <label class="field" style="margin-top:12px"><span>Mot de passe</span><div class="input-affix"><input id="password" type="password" autocomplete="current-password" required></div></label>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
         <button class="btn btn-primary btn-sm" id="login-btn" type="submit">Se connecter</button>
+        <button class="btn btn-outline btn-sm" id="google-login" type="button">Continuer avec Google</button>
         <a class="btn btn-outline btn-sm" href="../inscription/">Créer un compte</a>
         <a class="btn btn-outline btn-sm" href="./mot-de-passe-oublie.html">Mot de passe oublié</a>
       </div>
@@ -21,7 +22,14 @@
 <script src="../assets/config.js"></script>
 <script type="module">
 import { supabase, q, setMsg, getProfile, roleHome } from '../assets/supabase-client.js';
-const form=q('login-form'), msg=q('msg'), btn=q('login-btn');
+const form=q('login-form'), msg=q('msg'), btn=q('login-btn'), googleBtn=q('google-login');
+googleBtn.addEventListener('click', async ()=>{
+  googleBtn.disabled=true;
+  setMsg(msg,'Redirection vers Google…','info');
+  const redirectTo=new URL('../compte/',location.href).toString();
+  const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo}});
+  if(error){ setMsg(msg,error.message || 'Connexion Google impossible. Réessayez.','err'); googleBtn.disabled=false; }
+});
 const params=new URLSearchParams(location.search);
 if(params.get('verified')==='1') setMsg(msg,'E-mail vérifié. Vous pouvez vous connecter.','ok');
 if(params.get('reset')==='1') setMsg(msg,'Mot de passe mis à jour. Connectez-vous.','ok');
