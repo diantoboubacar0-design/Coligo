@@ -17,10 +17,31 @@
       </div>
     </header><main class="admin-page-content"><div class="panel" id="paiements">
         <div class="panel-h"><div><h2>Paiements (SasPay)</h2><p>Burkina Faso · XOF · Mobile Money/carte selon compte. Vérification serveur obligatoire.</p></div><span class="pill warn">Sandbox / config requise</span></div>
-        <div class="empty-state" style="text-align:left;max-width:none">
-          <h3 style="margin-top:0">Intégration SasPay (sandbox)</h3>
-          <p style="max-width:none">Endpoints: <code>saspay-init</code>, <code>saspay-verify</code>, <code>saspay-webhook</code> (Supabase Edge Functions) + page <code>/paiement</code>. Aucun paiement réel. Statut payé uniquement après vérification serveur SasPay.</p>
-          <p style="max-width:none;margin-top:10px"><strong>Règles:</strong> SasPay uniquement. Orange Money exclu. Secrets serveur uniquement. Webhook HMAC signé.</p>
+        <div class="panel-grid" style="grid-template-columns:1fr 1fr">
+          <section class="commission-value">
+            <span class="label">Portefeuille marchand SasPay · Burkina Faso</span>
+            <strong id="saspay-wallet-current">Chargement…</strong>
+            <p class="commission-note" id="saspay-wallet-updated">Lecture du dernier relevé…</p>
+            <p class="commission-note" style="margin-top:8px">Montant déclaré manuellement depuis SasPay. Aucun accès automatique au portefeuille.</p>
+          </section>
+          <section class="commission-value">
+            <span class="label">Mettre à jour le relevé XOF</span>
+            <label for="saspay-wallet-amount">Solde disponible SasPay (XOF)</label>
+            <input id="saspay-wallet-amount" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex. 1000">
+            <label for="saspay-wallet-observed" style="display:block;margin-top:10px">Date et heure de vérification</label>
+            <input id="saspay-wallet-observed" type="datetime-local">
+            <label for="saspay-wallet-reference" style="display:block;margin-top:10px">Référence (facultatif)</label>
+            <input id="saspay-wallet-reference" type="text" maxlength="120" placeholder="Référence SasPay">
+            <label for="saspay-wallet-note" style="display:block;margin-top:10px">Note (facultatif)</label>
+            <input id="saspay-wallet-note" type="text" maxlength="300" placeholder="Ex. Vérifié dans Wallet BF">
+            <button class="btn btn-primary btn-sm" id="saspay-wallet-save" type="button" style="margin-top:14px">Enregistrer le relevé</button>
+            <p id="saspay-wallet-status" class="commission-note" role="status" aria-live="polite" style="margin-top:10px"></p>
+          </section>
+        </div>
+        <div class="empty-state" style="text-align:left;max-width:none;padding-bottom:0">
+          <h3 style="margin-top:0">Règles de rapprochement</h3>
+          <p style="max-width:none">Devise suivie : XOF uniquement (Burkina Faso). Les autres portefeuilles SasPay sont ignorés. Le solde saisi représente la trésorerie SasPay, pas le bénéfice ColiGo ni le total dû aux livreurs et boutiques. Les retraits restent manuels depuis SasPay ; confirme un retrait dans ColiGo uniquement après son exécution réelle.</p>
+          <p style="max-width:none;margin-top:10px"><strong>Paiements entrants :</strong> SasPay uniquement. Orange Money exclu. Secrets serveur uniquement. Statut payé après vérification serveur.</p>
           <a class="btn btn-outline btn-sm" href="../paiement/index.html">Ouvrir la page paiement</a>
         </div>
       </div></main><footer class="admin-footer"><span>ColiGo Admin — données réelles uniquement.</span><span>SasPay · MFA AAL2 · audit serveur</span></footer></div></div><script src="../assets/config.js"></script><script type="module" src="../assets/admin-app.js?v=admin-pages-v1"></script></body></html>
