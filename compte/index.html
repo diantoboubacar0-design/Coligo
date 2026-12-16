@@ -672,8 +672,9 @@ function updateIdentitySubmissionGate(){
   const submitted=new Set(currentIdentityDocuments.map(d=>d.document_type));
   const missing=[];
   if(!submitted.has('selfie')) missing.push('Selfie du responsable/candidat');
-  if(!(submitted.has('identity_document_front')||submitted.has('driving_license_front'))) missing.push('photo du recto');
-  if(!(submitted.has('identity_document_back')||submitted.has('driving_license_back'))) missing.push('photo du verso');
+  const hasIdentityPair=submitted.has('identity_document_front')&&submitted.has('identity_document_back');
+  const hasLicensePair=submitted.has('driving_license_front')&&submitted.has('driving_license_back');
+  if(!hasIdentityPair&&!hasLicensePair) missing.push('recto et verso de la même pièce (CNIB/passeport ou permis)');
   btn.disabled=missing.length>0;
   const note=q('identity-document-msg');
   if(missing.length&&note){
