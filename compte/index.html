@@ -214,6 +214,7 @@ async function refresh(){
       else if(roleSel && metaKind === 'boutique') roleSel.value = 'commerce:boutique';
       else if(roleSel && metaRole === 'livreur') roleSel.value = 'livreur';
       else if(roleSel && metaRole === 'entreprise') roleSel.value = 'entreprise';
+      else if(roleSel && savedProfessionalRole?.role === 'commerce') roleSel.value = 'commerce:' + (savedProfessionalRole.requested_establishment_kind || metaKind || 'boutique');
       else if(roleSel && savedProfessionalRole?.role) roleSel.value = savedProfessionalRole.role;
     }
     updateIdentityOptions();
@@ -633,7 +634,10 @@ function selectedProfessionalKind(){
 function updateIdentityOptions(){
   const kind=selectedProfessionalKind();
   const section=q('identity-verification');
-  section.style.display='block';
+  const roleValue=q('roleReq')?.value||'';
+  const shouldShow=['livreur','commerce:boutique','commerce:restaurant'].includes(roleValue);
+  section.style.display=shouldShow?'block':'none';
+  if(!shouldShow) return;
   const select=q('identity-document-type');
   const allowed=['selfie','identity_document','driving_license'];
   const previous=select.value;
