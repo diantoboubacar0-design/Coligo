@@ -417,6 +417,39 @@ function bindColigoCommissionWallet(){
   if(btn)btn.addEventListener('click',()=>requestColigoCommissionWithdrawal().catch(e=>setMsg('commission-withdrawal-status',e.message,false)));
 }
 
+
+async function loadSasPayWalletSnapshot(){
+  const {data,error}=await supabase.rpc('admin_get_saspay_wallet_snapshot');
+  if(error){setMsg('saspay-wallet-status','Lecture impossible : '+error.message,false);return;}
+  const amount=q('saspay-wallet-amount'), observed=q('saspay-wallet-observed'), ref=q('saspay-wallet-reference'), note=q('saspay-wallet-note');
+  const display=q('saspay-wallet-current');
+  if(display)display.textContent=data?.available_xof!==undefined?Number(data.available_xof).toLocaleString('fr-FR')+' XOF':'Non renseigné';
+  const stamp=q('saspay-wallet-updated');
+  if(stamp)stamp.textContent=data?.observed_at?'Vérifié le '+fmtDate(data.observed_at):'Aucune vérification enregistrée';
+  if(amount&&data?.available_xof!==undefined)amount.value=String(data.available_xof);
+  if(observed&&data?.observed_at)observed.value=new Date(data.observed_at).toISOString().slice(0,16);
+  if(ref)ref.value=data?.transaction_reference||'';
+  if(note)note.value=data?.note||'';
+  setMsg('saspay-wallet-status','Relevé XOF saisi manuellement. Aucune synchronisation automatique.',true);
+}
+async function saveSasPayWalletSnapshot(){
+  const amount=Number(q('saspay-wallet-amount')?.value), raw=q('saspay-wallet-observed')?.value;
+  const ref=q('saspay-wallet-reference')?.value?.trim()||null, note=q('saspay-wallet-note')?.value?.trim()||null;
+  if(!Number.isSafeInteger(amount)||amount<0){setMsg('saspay-wallet-status','Saisis un solde entier positif en XOF.',false);return;}
+  if(!raw){setMsg('saspay-wallet-status','Indique la date et l’heure de vérification.',false);return;}
+  const observed=new Date(raw);
+  if(Number.isNaN(observed.getTime())||observed.getTime()>Date.now()+300000){setMsg('saspay-wallet-status','Date de vérification invalide.',false);return;}
+  if(!confirm('Enregistrer ce solde relevé dans SasPay ? Aucun mouvement d’argent ne sera effectué.'))return;
+  setMsg('saspay-wallet-status','Enregistrement sécurisé...',true);
+  const {error}=await supabase.rpc('admin_set_saspay_wallet_snapshot',{p_available_xof:amount,p_observed_at:observed.toISOString(),p_transaction_reference:ref,p_note:note});
+  if(error){setMsg('saspay-wallet-status','Enregistrement impossible : '+error.message,false);return;}
+  await loadSasPayWalletSnapshot();
+}
+function bindSasPayWalletSnapshot(){
+  const save=q('saspay-wallet-save');
+  if(save)save.addEventListener('click',()=>saveSasPayWalletSnapshot().catch(e=>setMsg('saspay-wallet-status',e.message,false)));
+}
+
 async function refreshCurrentPage(){
   const page = location.pathname.split('/').pop() || 'index.html';
   const loaders = {
@@ -429,7 +462,7 @@ async function refreshCurrentPage(){
     'withdrawals.html': [loadWithdrawals, loadDriverWithdrawals],
     'commission.html': [loadFinanceConfig],
     'commissions.html': [loadColigoCommissionWallet],
-    'payments.html': [],
+    'payments.html': [loadSasPayWalletSnapshot],
     'audit.html': [loadAudit]
   };
   await Promise.all((loaders[page] || [loadOverview]).map(fn => fn()));
@@ -443,6 +476,7 @@ async function main(){
   const aal = q('admin-aal'); if(aal) aal.textContent = (g.aal||'').toUpperCase() || 'AAL?';
   bindFinance();
   bindColigoCommissionWallet();
+  bindSasPayWalletSnapshot();
   await refreshCurrentPage();
   const refresh = q('admin-refresh'); if(refresh) refresh.addEventListener('click', ()=>refreshCurrentPage().catch(console.error));
   const ordersRefresh=q('orders-refresh'); if(ordersRefresh) ordersRefresh.addEventListener('click', ()=>loadOrders().catch(console.error));
