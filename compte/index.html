@@ -695,29 +695,43 @@ async function loadIdentityDocuments(userId){
   updateIdentitySubmissionGate();
 }
 async function uploadIdentityDocument(){
-  const button=q('identity-document-upload'), baseType=q('identity-document-type').value;
-  const files=baseType==='selfie'
-    ? [{type:'selfie',file:q('identity-document-file').files?.[0]}]
-    : [{type:baseType+'_front',file:q('identity-document-front').files?.[0]},{type:baseType+'_back',file:q('identity-document-back').files?.[0]}];
-  if(files.some(x=>!x.file)){setMsg(q('identity-document-msg'),baseType==='selfie'?'Choisissez votre selfie.':'Ajoutez les deux photos : recto et verso.','err');return;}
-  if(files.some(x=>!['image/jpeg','image/png','image/webp'].includes(x.file.type)||x.file.size<=0||x.file.size>10*1024*1024)){setMsg(q('identity-document-msg'),'Format non accepté ou fichier supérieur à 10 Mo.','err');return;}
+  const button=q('identity-document-upload');
+  // Envoyer systématiquement les trois pièces ensemble : le sélecteur ne doit
+  // jamais permettre de croire que recto/verso ont été envoyés avec le selfie.
+  const files=[
+    {type:'selfie',file:q('identity-document-file').files?.[0]},
+    {type:'identity_document_front',file:q('identity-document-front').files?.[0]},
+    {type:'identity_document_back',file:q('identity-document-back').files?.[0]}
+  ];
+  const missing=files.filter(x=>!x.file);
+  if(missing.length){
+    const names={selfie:'le selfie',identity_document_front:'le RECTO',identity_document_back:'le VERSO'};
+    setMsg(q('identity-document-msg'),'Sélectionnez les trois photos avant l’envoi : '+missing.map(x=>names[x.type]).join(', ')+'.','err');
+    return;
+  }
+  if(files.some(x=>!['image/jpeg','image/png','image/webp'].includes(x.file.type)||x.file.size<=0||x.file.size>10*1024*1024)){
+    setMsg(q('identity-document-msg'),'Format non accepté ou fichier supérieur à 10 Mo. Formats acceptés : JPG, PNG ou WebP (10 Mo maximum par photo).','err');return;
+  }
   button.disabled=true;
+  const oldLabel=button.textContent;button.textContent='Envoi des 3 photos...';
   try{
     const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError||!user)throw userError||new Error('Session expirée.');
+    const uploaded=[];
     for(const item of files){
       const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[item.file.type];
       const path=user.id+'/'+item.type+'/'+crypto.randomUUID()+'.'+ext;
       const up=await supabase.storage.from('identity-verification').upload(path,item.file,{contentType:item.file.type,upsert:false});
-      if(up.error)throw up.error;
-      const ins=await supabase.from('identity_verification_documents').insert({user_id:user.id,document_type:item.type,storage_path:path,mime_type:item.file.type,file_size_bytes:item.file.size});
-      if(ins.error)throw ins.error;
+      if(up.error)throw new Error('Échec du dépôt '+item.type+' : '+up.error.message);
+      uploaded.push({user_id:user.id,document_type:item.type,storage_path:path,mime_type:item.file.type,file_size_bytes:item.file.size});
     }
+    const ins=await supabase.from('identity_verification_documents').insert(uploaded);
+    if(ins.error)throw new Error('Les fichiers sont déposés mais leur enregistrement a échoué : '+ins.error.message);
     q('identity-document-file').value='';q('identity-document-front').value='';q('identity-document-back').value='';
-    setMsg(q('identity-document-msg'),'Justificatifs envoyés en privé. Recto et verso seront examinés par l’administration.','ok');
+    setMsg(q('identity-document-msg'),'Les 3 justificatifs (selfie, RECTO et VERSO) ont été envoyés et enregistrés.','ok');
     await loadIdentityDocuments(user.id);
-  }catch(e){setMsg(q('identity-document-msg'),'Envoi impossible : '+(e.message||String(e)),'err');}
-  finally{button.disabled=false;}
+  }catch(e){setMsg(q('identity-document-msg'),'Envoi incomplet : '+(e.message||String(e))+' Vérifiez les statuts ci-dessous avant de recommencer.','err');}
+  finally{button.disabled=false;button.textContent=oldLabel;}
 }
 function updateVehicleClassVisibility(){
   const isDriver=q('roleReq')?.value==='livreur';
