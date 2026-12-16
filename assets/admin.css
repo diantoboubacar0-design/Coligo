@@ -234,3 +234,32 @@ button,.btn,.btn-xs,.side-link{touch-action:manipulation}
   #space-live-map{height:calc(100svh - 285px);min-height:340px;max-height:620px}
   .space-live-map-panel{padding:12px}
 }
+
+
+/* Android physical-screen fallback: keep workspace layouts compact even when
+   Chrome requests a desktop site and reports a wide CSS viewport. */
+@media only screen and (max-device-width: 900px), only screen and (pointer: coarse) and (max-width: 1100px) {
+  html, body.admin-body { width:100%; max-width:100%; overflow-x:hidden; }
+  .admin-app { display:grid; grid-template-columns:minmax(0,1fr) !important; width:100%; min-width:0; }
+  .sidebar { position:relative !important; inset:auto !important; width:100%; height:auto !important; max-height:none !important; overflow:visible !important; }
+  .side-group { display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important; max-width:100%; overflow-x:auto !important; }
+  .admin-main { width:100%; min-width:0; max-width:100%; padding:12px !important; }
+  .admin-top { display:flex; flex-wrap:wrap; align-items:flex-start; }
+  .admin-top > div, .admin-top-actions { min-width:0; max-width:100%; }
+  .panel-grid { grid-template-columns:minmax(0,1fr) !important; }
+  .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  .panel, .snap-map-panel, .identity-account { min-width:0; max-width:100%; }
+  .table-wrap, .panel table, .admin-page-content { max-width:100%; }
+  .table-wrap, .table { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .admin-mobile-bottom-nav { display:grid !important; }
+}
+@media only screen and (max-device-width: 480px) {
+  .admin-main { padding:9px !important; }
+  .admin-top h1 { font-size:22px !important; }
+  .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px !important; }
+  .kpi-card { min-width:0; padding:10px !important; }
+  .kpi-value { font-size:21px !important; overflow-wrap:anywhere; }
+  .panel { padding:11px !important; }
+  .side-link { font-size:12px !important; padding:9px 11px !important; }
+  #space-live-map, #public-courier-map { min-height:320px; }
+}
