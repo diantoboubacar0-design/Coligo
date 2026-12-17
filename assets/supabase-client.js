@@ -6,7 +6,7 @@ export const supabase = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
 
 // One authenticated Realtime channel for workspace updates. Postgres RLS remains
 // the authority: clients receive only rows they are already allowed to read.
-const COLIGO_REALTIME_TABLES = ["user_roles","establishments","products","product_stock_movements","orders","delivery_requests","delivery_request_offers","delivery_missions","delivery_mission_events","user_notifications","coligo_conversations","coligo_messages","merchant_wallets","merchant_wallet_transactions","withdrawal_requests","driver_wallets","driver_wallet_transactions","driver_withdrawal_requests","coligo_commission_withdrawals","saspay_wallet_snapshots"];
+const COLIGO_REALTIME_TABLES = ["driver_profiles","user_roles","establishments","products","product_stock_movements","orders","delivery_requests","delivery_request_offers","delivery_missions","delivery_mission_events","user_notifications","coligo_conversations","coligo_messages","merchant_wallets","merchant_wallet_transactions","withdrawal_requests","driver_wallets","driver_wallet_transactions","driver_withdrawal_requests","coligo_commission_withdrawals","saspay_wallet_snapshots"];
 let coligoRealtimeChannel = null;
 let coligoRealtimeRetry = null;
 let coligoRealtimeConnected = false;
