@@ -1277,6 +1277,47 @@ if(activeWorkspacePage==='negociation'){
   const firstNego = (lastOrders||[]).find(o=>['pending_payment','payment_failed'].includes(o.status));
   if(firstNego){ q('nego-order-select').value = firstNego.id; await loadNegotiationForOrder(firstNego.id); }
 }
+
+let clientLiveRefreshTimer = null;
+let clientLiveRefreshBusy = false;
+async function refreshClientLive(table = '*') {
+  if (document.hidden || clientLiveRefreshBusy) return;
+  clientLiveRefreshBusy = true;
+  try {
+    if (activeWorkspacePage === 'accueil') {
+      await loadClientWorkspaceStats();
+    } else if (activeWorkspacePage === 'acheter') {
+      if (['*','establishments','products'].includes(table)) {
+        await loadShops();
+        if (currentShop) await loadProducts(currentShop);
+      }
+    } else if (['commandes','panier','negociation'].includes(activeWorkspacePage)) {
+      if (['*','orders','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events'].includes(table)) {
+        await loadOrders();
+        if (activeWorkspacePage === 'negociation' && q('nego-order-select').value) {
+          await loadNegotiationForOrder(q('nego-order-select').value);
+        }
+      }
+      if (activeWorkspacePage === 'panier' && currentShop) await loadCart(currentShop);
+    } else if (activeWorkspacePage === 'suivi') {
+      await loadClientMissions();
+    } else if (activeWorkspacePage === 'notifications') {
+      await loadClientNotifications();
+    } else if (activeWorkspacePage === 'envoi') {
+      await loadPersonalDeliveryRequests();
+    }
+  } catch (error) { console.warn('ColiGo client live refresh:', error); }
+  finally { clientLiveRefreshBusy = false; }
+}
+const CLIENT_LIVE_TABLES = new Set(['establishments','products','orders','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events','user_notifications']);
+window.addEventListener('coligo:db-change', event => {
+  const table = event.detail?.table;
+  if (!CLIENT_LIVE_TABLES.has(table)) return;
+  clearTimeout(clientLiveRefreshTimer);
+  clientLiveRefreshTimer = setTimeout(() => refreshClientLive(table), 220);
+});
+window.addEventListener('coligo:live-fallback', () => refreshClientLive('*'));
+
 </script>
 <script type="module" src="../assets/chat.js?v=client-unread-20261217-1"></script>
 </body></html>
