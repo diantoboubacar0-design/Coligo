@@ -192,6 +192,15 @@ async function refresh(){
     const welcomeName=q('account-welcome-name'); if(welcomeName) welcomeName.textContent='Bonjour '+(profile?.display_name || ' !');
     await loadProfileAvatar(user.id);
     if (!currentAccountIsAdmin) await loadIdentityDocuments(user.id);
+    // Masquer le suivi dès que les trois justificatifs requis ont tous été approuvés.
+    const requiredIdentityTypes = ['selfie', 'identity_document_front', 'identity_document_back'];
+    const latestByType = new Map();
+    for (const doc of currentIdentityDocuments) {
+      if (!latestByType.has(doc.document_type)) latestByType.set(doc.document_type, doc);
+    }
+    const identityDocumentsApproved = requiredIdentityTypes.every(type => latestByType.get(type)?.status === 'approved');
+    const identitySectionAfterReview = q('identity-verification');
+    if (identitySectionAfterReview && identityDocumentsApproved) identitySectionAfterReview.style.display = 'none';
     const emailConfirmed = !!user.email_confirmed_at;
     q('security-status').innerHTML = `
       <span class="pill ${emailConfirmed?'ok':'warn'}" style="margin-right:6px">E-mail: ${emailConfirmed?'confirmé':'non confirmé'}</span>
