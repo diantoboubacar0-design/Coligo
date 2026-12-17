@@ -25,7 +25,7 @@
     var links = Array.prototype.slice.call(side.querySelectorAll('a.side-link[href]'))
       .filter(function (a) { return a.getAttribute('href') && a.getAttribute('href') !== '#'; });
     if (!links.length) return;
-    var isClient = /\\/client(?:\\/|$)/.test(location.pathname);
+    var isClient = location.pathname.indexOf('/client') !== -1;
     var selected = isClient
       ? [
           { href: '#dashboard', textContent: 'Accueil' },
