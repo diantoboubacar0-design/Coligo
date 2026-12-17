@@ -13,7 +13,8 @@
     client: {
       accueil: ['.admin-main > .kpi-grid'],
       gps: ['#available-couriers-map'],
-      acheter: ['#nouvelle', '#panier'],
+      acheter: ['#nouvelle'],
+      panier: ['#panier'],
       envoi: ['#envoi-personnel'],
       commandes: ['#historique'],
       suivi: ['#suivi-livraison'],
@@ -49,7 +50,7 @@
     }
   };
   const labels = {
-    accueil:'Accueil', gps:'GPS et carte', acheter:'Acheter', envoi:'Envoyer un colis',
+    accueil:'Accueil', gps:'GPS et carte', acheter:'Acheter', panier:'Mon panier', envoi:'Envoyer un colis',
     commandes:'Commandes', suivi:'Suivi', negociation:'Négociation', messagerie:'Messagerie',
     notifications:'Notifications', paiement:'Paiement', securite:'Sécurité',
     produits:'Produits / Menu', livraisons:'Livraisons', finance:'Finance', retraits:'Retraits',
@@ -110,6 +111,7 @@
       if (!target) {
         if (/^accueil$|^tableau de bord$/.test(text)) target = 'accueil';
         else if (/carte gps|ma carte gps|gps/.test(text)) target = 'gps';
+        else if (/panier/.test(text)) target = 'panier';
         else if (/acheter|produits|menu/.test(text)) target = isClient ? 'acheter' : 'produits';
         else if (/commandes/.test(text)) target = 'commandes';
         else if (/suivi/.test(text)) target = 'suivi';
