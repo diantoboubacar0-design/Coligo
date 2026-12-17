@@ -21,7 +21,7 @@
 </div>
 <script src="../assets/config.js"></script>
 <script type="module">
-import { supabase, q, setMsg, getProfile, roleHome } from '../assets/supabase-client.js';
+import { supabase, q, setMsg, getProfile, roleHome } from '../assets/supabase-client.js?v=20261217-role-routing-4';
 const form=q('login-form'), msg=q('msg'), btn=q('login-btn'), googleBtn=q('google-login');
 googleBtn.addEventListener('click', async ()=>{
   googleBtn.disabled=true;
