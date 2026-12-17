@@ -9,6 +9,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&
 const money = (n) => new Intl.NumberFormat('fr-FR').format(Number(n||0)) + ' FCFA';
 const fmt = (d) => d ? new Date(d).toLocaleString('fr-FR') : '-';
 function setMsg(t, kind='info'){ const el=q('m-msg'); if(!el) return; el.style.color = kind==='err'?'#b91c1c':(kind==='ok'?'#166534':'#475569'); el.textContent=t||''; }
+function withMerchantTimeout(promise,ms,message){ return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),ms))]); }
 
 let currentEst = null;
 let currentProducts = [];
@@ -557,13 +558,10 @@ function fillStockProductSelect(){
 }
 
 async function main(){
-  try{
+  // Les commandes du formulaire restent actives même si une lecture serveur est lente.
+  try {
     fillProductForm(null);
-    await loadMerchantGreeting();
-    await loadMyEstablishments();
-    await loadStockHistory();
-    fillStockProductSelect();
-    q('product-form').addEventListener('submit', saveProduct);
+    q('product-form')?.addEventListener('submit', saveProduct);
     q('p-photo-file')?.addEventListener('change', ()=>{
       const files=Array.from(q('p-photo-file').files||[]);
       if(files.length>5){ setMsg('Vous pouvez sélectionner 5 photos maximum.','err'); q('p-photo-file').value=''; renderProductPhotoPreview([]); return; }
@@ -581,15 +579,35 @@ async function main(){
     });
     q('product-search')?.addEventListener('input', renderProductList);
     q('product-filter')?.addEventListener('change', renderProductList);
-    q('btn-new-product').addEventListener('click', ()=>fillProductForm(null));
-    q('stock-form').addEventListener('submit', adjustStock);
-    q('availability-form').addEventListener('submit', saveAvailability);
-    q('refresh-all').addEventListener('click', async ()=>{ await refreshAll(); setMsg('Rafraîchi.','ok'); });
-    // re-fill stock select after products load
-    const origLoadProducts = loadProducts;
-  }catch(e){
-    console.error(e);
-    setMsg(e.message || String(e), 'err');
+    q('btn-new-product')?.addEventListener('click', ()=>fillProductForm(null));
+    q('stock-form')?.addEventListener('submit', adjustStock);
+    q('availability-form')?.addEventListener('submit', saveAvailability);
+    q('refresh-all')?.addEventListener('click', async ()=>{
+      setMsg('Actualisation en cours…','info');
+      try { await withMerchantTimeout(refreshAll(),15000,'Actualisation trop longue'); setMsg('Rafraîchi.','ok'); }
+      catch(error){ setMsg(error.message||'Impossible d’actualiser. Réessayez.','err'); }
+    });
+  } catch(error) {
+    console.error('ColiGo merchant form initialization:',error);
+    setMsg('Erreur d’initialisation : '+(error.message||String(error)),'err');
+    return;
+  }
+
+  try {
+    setMsg('Connexion à votre espace Boutique…','info');
+    await withMerchantTimeout(loadMerchantGreeting(),12000,'La lecture du profil prend trop de temps.');
+    await withMerchantTimeout(loadMyEstablishments(),18000,'Le chargement de votre établissement prend trop de temps. Vérifiez Internet puis appuyez sur Rafraîchir.');
+    await withMerchantTimeout(loadStockHistory(),12000,'Le chargement du stock prend trop de temps.');
+    fillStockProductSelect();
+  } catch(error) {
+    console.error('ColiGo merchant startup:',error);
+    const sel=q('est-select');
+    if(sel && (sel.options.length===0 || sel.options[0]?.textContent==='Chargement...')) {
+      sel.innerHTML='<option value="">Chargement interrompu — appuyez sur Rafraîchir</option>';
+    }
+    const products=q('products-box');
+    if(products && products.textContent.trim()==='Chargement...') products.textContent='Le catalogue n’a pas pu être chargé. Vérifiez la connexion puis appuyez sur Rafraîchir.';
+    setMsg(error.message||'Impossible de charger cet espace. Vérifiez Internet puis réessayez.','err');
   }
 }
 
