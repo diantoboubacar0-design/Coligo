@@ -6,8 +6,9 @@ const isWorkspaceRoute = document.body.classList.contains('client-space') || !!d
 if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
   root.innerHTML = `
     <div class="panel-h"><div><h2>Messagerie ColiGo</h2><p>Échange privé lié à une commande ou une livraison.</p></div><button class="btn btn-outline btn-sm" type="button" id="coligo-chat-refresh">Rafraîchir</button></div>
-    <p id="coligo-chat-status" class="muted" role="status">Choisissez « Contacter » depuis une commande ou une mission.</p>
-    <div id="coligo-chat-messages" aria-live="polite" style="max-height:320px;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin:10px 0">Aucune conversation ouverte.</div>
+    <p id="coligo-chat-status" class="muted" role="status">Vos conversations privées et vos messages s’affichent ici.</p>
+    <div id="coligo-chat-conversations" aria-label="Mes conversations" style="display:grid;gap:8px;margin:10px 0">Chargement des conversations…</div>
+    <div id="coligo-chat-messages" aria-live="polite" style="max-height:320px;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin:10px 0">Sélectionnez une conversation.</div>
     <form id="coligo-chat-form" style="display:flex;gap:8px;flex-wrap:wrap">
       <textarea id="coligo-chat-body" rows="2" maxlength="2000" required placeholder="Votre message (2 000 caractères maximum)" style="flex:1;min-width:220px"></textarea>
       <button class="btn btn-primary" id="coligo-chat-send" type="submit" disabled>Envoyer</button>
@@ -15,6 +16,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
   let conversationId = null;
   let currentUserId = null;
   const status = document.getElementById('coligo-chat-status');
+  const conversations = document.getElementById('coligo-chat-conversations');
   const messages = document.getElementById('coligo-chat-messages');
   const send = document.getElementById('coligo-chat-send');
   const body = document.getElementById('coligo-chat-body');
@@ -25,6 +27,84 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
     status.style.color = error ? '#b91c1c' : '#475569';
   };
   const fmt = value => new Date(value).toLocaleString('fr-FR');
+  async function renderConversationList() {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      conversations.textContent = 'Session expirée. Reconnectez-vous pour voir vos conversations.';
+      return;
+    }
+    currentUserId = user.id;
+    const { data: rows, error } = await supabase.from('coligo_conversations')
+      .select('id,kind,order_id,delivery_mission_id,created_at')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error) {
+      conversations.textContent = 'Conversations indisponibles : ' + error.message;
+      return;
+    }
+    if (!rows?.length) {
+      conversations.textContent = 'Aucune conversation pour le moment. Utilisez « Contacter » depuis une commande ou une livraison pour démarrer un échange.';
+      return;
+    }
+    const orderIds = [...new Set(rows.map(row => row.order_id).filter(Boolean))];
+    const missionIds = [...new Set(rows.map(row => row.delivery_mission_id).filter(Boolean))];
+    const [ordersResult, missionsResult, unreadResult] = await Promise.all([
+      orderIds.length
+        ? supabase.from('orders').select('id,reference').in('id', orderIds)
+        : Promise.resolve({ data: [], error: null }),
+      missionIds.length
+        ? supabase.from('delivery_missions').select('id,order_id,created_at').in('id', missionIds)
+        : Promise.resolve({ data: [], error: null }),
+      supabase.from('coligo_messages').select('conversation_id')
+        .in('conversation_id', rows.map(row => row.id))
+        .neq('sender_user_id', user.id).is('read_at', null).limit(1000)
+    ]);
+    if (ordersResult.error || missionsResult.error) {
+      conversations.textContent = 'Détails des conversations indisponibles.';
+      return;
+    }
+    const orderById = new Map((ordersResult.data || []).map(order => [order.id, order]));
+    const missionById = new Map((missionsResult.data || []).map(mission => [mission.id, mission]));
+    const unreadByConversation = new Map();
+    if (!unreadResult.error) {
+      for (const item of unreadResult.data || []) {
+        unreadByConversation.set(item.conversation_id, (unreadByConversation.get(item.conversation_id) || 0) + 1);
+      }
+    }
+    conversations.replaceChildren();
+    for (const row of rows) {
+      const targetId = row.kind === 'shop' ? row.order_id : row.delivery_mission_id;
+      const order = row.kind === 'shop'
+        ? orderById.get(row.order_id)
+        : orderById.get(missionById.get(row.delivery_mission_id)?.order_id);
+      const label = row.kind === 'shop'
+        ? 'Boutique / Restaurant · ' + (order?.reference || 'Commande')
+        : 'Livreur · ' + (order?.reference || 'Livraison personnelle');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn btn-outline btn-sm';
+      button.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left';
+      const title = document.createElement('span');
+      title.textContent = label;
+      button.append(title);
+      const unread = unreadByConversation.get(row.id) || 0;
+      if (unread > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'pill warn';
+        badge.textContent = unread + ' non lu(s)';
+        button.append(badge);
+      }
+      button.addEventListener('click', () => openConversation(row.kind, targetId));
+      conversations.append(button);
+    }
+    if (unreadResult.error) {
+      const note = document.createElement('small');
+      note.className = 'muted';
+      note.textContent = 'Le détail des messages non lus est momentanément indisponible.';
+      conversations.append(note);
+    }
+  }
+
 
   async function loadMessages() {
     if (!conversationId) return;
@@ -79,6 +159,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
       send.disabled = false;
       root.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       await loadMessages();
+      await renderConversationList();
       setStatus(kind === 'shop' ? 'Conversation avec la Boutique / le Restaurant ouverte.' : 'Conversation avec le livreur ouverte.');
     } catch (error) {
       conversationId = null;
@@ -93,7 +174,10 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
     event.preventDefault();
     openConversation(button.dataset.coligoChatKind, button.dataset.coligoChatTarget);
   });
-  refresh.addEventListener('click', loadMessages);
+  refresh.addEventListener('click', async () => {
+    await Promise.all([loadMessages(), renderConversationList()]);
+  });
+  renderConversationList();
   document.getElementById('coligo-chat-form').addEventListener('submit', async event => {
     event.preventDefault();
     const message = body.value.trim();
@@ -108,6 +192,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
       if (error) throw error;
       body.value = '';
       await loadMessages();
+      await renderConversationList();
       setStatus('Message envoyé.');
     } catch (error) {
       setStatus(error.message || 'Envoi impossible.', true);
