@@ -573,9 +573,9 @@ async function loadProducts(shopId){
   box.innerHTML = '<p class="muted" style="margin-bottom:10px"><strong>' + (shopOpen ? 'Ouvert aux commandes' : 'Fermé actuellement — commandes indisponibles') + '</strong></p><table class="table"><thead><tr><th>Produit</th><th>Prix</th><th>Stock</th><th></th></tr></thead><tbody>' + data.map(p=>`
     <tr>
       <td><strong>${esc(p.name)}</strong><div class="muted" style="font-size:12px">${esc(p.description||'')}</div></td>
-      <td>${money(p.price_xof)}</td>
+      <td>${money(p.price_xof)}${p.wholesale_min_qty?`<div class="muted" style="font-size:12px">Gros dès ${Number(p.wholesale_min_qty)} : ${money(p.wholesale_price_xof)}/unité</div>`:''}</td>
       <td>${Number(p.stock_qty||0)}</td>
-      <td><div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" max="${p.track_stock?Math.max(1,Number(p.stock_qty||0)):9999}" value="1" id="qty-${p.id}" style="width:72px" ${p.track_stock && Number(p.stock_qty||0)<=0 || !shopOpen?'disabled':''}><button class="btn btn-outline btn-sm" data-add="${p.id}" ${Number(p.stock_qty||0)<=0 || !shopOpen?'disabled':''}>Ajouter</button></div></td>
+      <td><div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" max="${p.track_stock?Math.max(1,Number(p.stock_qty||0)):9999}" value="1" id="qty-${p.id}" style="width:72px" ${p.track_stock && Number(p.stock_qty||0)<=0 || !shopOpen?'disabled':''}><button class="btn btn-outline btn-sm" data-add="${p.id}" ${p.track_stock && Number(p.stock_qty||0)<=0 || !shopOpen?'disabled':''}>Ajouter</button></div></td>
     </tr>`).join('') + '</tbody></table>';
   box.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=()=>addToCart(shopId, btn.getAttribute('data-add')));
 }
