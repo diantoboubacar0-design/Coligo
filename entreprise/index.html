@@ -171,5 +171,21 @@ $('shipment-form').addEventListener('submit',async(e)=>{
 });
 $('refresh-shipments').onclick=loadShipments;
 await loadShipments();
+let enterpriseLiveRefreshTimer = null;
+let enterpriseLiveRefreshBusy = false;
+async function refreshEnterpriseLive() {
+  if (document.hidden || enterpriseLiveRefreshBusy) return;
+  enterpriseLiveRefreshBusy = true;
+  try { await loadShipments(); }
+  catch (error) { console.warn('ColiGo enterprise live refresh:', error); }
+  finally { enterpriseLiveRefreshBusy = false; }
+}
+const ENTERPRISE_LIVE_TABLES = new Set(['orders','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events','user_notifications']);
+window.addEventListener('coligo:db-change', event => {
+  if (!ENTERPRISE_LIVE_TABLES.has(event.detail?.table)) return;
+  clearTimeout(enterpriseLiveRefreshTimer);
+  enterpriseLiveRefreshTimer = setTimeout(refreshEnterpriseLive, 220);
+});
+window.addEventListener('coligo:live-fallback', refreshEnterpriseLive);
 </script>
 <script type="module" src="../assets/space-live-map.js"></script></body></html>
