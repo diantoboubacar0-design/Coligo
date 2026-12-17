@@ -118,7 +118,7 @@
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') closeMenu();
     });
-    main.insertBefore(toggle, main.firstChild);
+    app.insertBefore(toggle, main);
     app.appendChild(backdrop);
   }
   if (document.readyState === 'loading') {
