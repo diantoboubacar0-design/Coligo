@@ -3,11 +3,13 @@
 <title>Mon compte - ColiGo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="../assets/mobile-layout.js?v=android-workspaces-20261217-1"></script>
+<script src="../assets/mobile-layout.js?v=account-chariow-20261217-1"></script>
 <link rel="stylesheet" href="../assets/styles.css">
-<link rel="stylesheet" href="../assets/admin.css?v=android-workspaces-20261217-1">
-</head><body class="admin-body"><div class="admin-main" style="max-width:980px;margin:40px auto;padding:0 16px">
-  <div class="panel"><div class="panel-h"><div><p class="eyebrow">Compte ColiGo</p><h1>Mon compte</h1><p id="who" class="muted">Chargement...</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline btn-sm" href="../index.html">Accueil</a><button class="btn btn-primary btn-sm" id="logout" type="button">Se déconnecter</button></div></div>
+<link rel="stylesheet" href="../assets/admin.css?v=account-chariow-20261217-1">
+</head><body class="admin-body account-page"><div class="admin-main account-main" style="max-width:900px;margin:24px auto;padding:0 16px">
+  <div class="panel account-shell"><div class="panel-h account-heading"><div><p class="eyebrow">ESPACE CLIENT COLIGO</p><h1>Mon compte</h1><p class="muted">Gérez votre profil, vos informations et la sécurité de votre compte.</p></div><div class="account-heading-actions"><a class="btn btn-outline btn-sm" href="../client/?page=accueil">Retour à mon espace</a></div></div>
+    <section class="account-welcome"><div class="account-welcome-avatar" aria-hidden="true">C</div><div class="account-welcome-copy"><span class="account-kicker">BIENVENUE SUR COLIGO</span><h2 id="account-welcome-name">Bonjour !</h2><p id="who" class="muted">Chargement...</p></div><span class="account-welcome-mark">Mon profil</span></section>
+    <div class="account-section-label"><span>01</span><div><strong>Mon profil</strong><small>Photo, identité et coordonnées</small></div></div>
     <section class="commission-box" style="margin-bottom:16px">
       <h3 style="margin-top:0">Photo de profil</h3>
       <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
@@ -23,7 +25,7 @@
         </div>
       </div>
     </section>
-      <section id="identity-verification" style="margin-top:16px;scroll-margin-top:24px"><div id="documents" style="position:relative;top:-12px"></div><div style="border:0;outline:0;box-shadow:none;background:transparent;margin-bottom:12px"><p class="eyebrow" style="margin:0;color:#ff6b00">SUIVI DES JUSTIFICATIFS</p><h2 style="margin:6px 0">État de mes documents</h2><p class="muted" style="margin:0;font-size:13px">Déposez ici les justificatifs de votre compte professionnel : selfie du responsable/candidat et recto-verso d’une seule pièce d’identité. Le suivi et les décisions de vérification sont affichés dans cette page Mon compte. Les documents restent confidentiels et ne sont visibles que par les personnes autorisées.</p></div>
+      <section id="identity-verification" class="account-card" style="margin-top:16px;scroll-margin-top:24px"><div id="documents" style="position:relative;top:-12px"></div><div style="border:0;outline:0;box-shadow:none;background:transparent;margin-bottom:12px"><p class="eyebrow" style="margin:0;color:#ff6b00">SUIVI DES JUSTIFICATIFS</p><h2 style="margin:6px 0">État de mes documents</h2><p class="muted" style="margin:0;font-size:13px">Déposez ici les justificatifs de votre compte professionnel : selfie du responsable/candidat et recto-verso d’une seule pièce d’identité. Le suivi et les décisions de vérification sont affichés dans cette page Mon compte. Les documents restent confidentiels et ne sont visibles que par les personnes autorisées.</p></div>
         <h3>Documents de vérification — dépôt dans Mon compte</h3><p class="muted" style="font-size:12px">Sélectionnez d’abord le selfie, puis choisissez CNIB/passeport ou permis pour envoyer les deux faces de la même pièce.</p>
         <p class="muted" style="font-size:12px">Les justificatifs sont privés et visibles uniquement par vous et les administrateurs autorisés. Ils ne sont jamais utilisés comme photo de profil publique.</p>
         <p class="muted" style="font-size:12px">IMPORTANT : les trois photos sont obligatoires et seront envoyées ensemble en un seul clic. Choisissez le selfie, puis le RECTO et le VERSO de la même pièce (CNIB, passeport ou permis).</p>
@@ -32,8 +34,9 @@
         <p id="identity-document-msg" class="muted" role="status" style="font-size:12px;margin-top:8px"></p>
         <div id="identity-document-list" class="muted" style="font-size:12px;margin-top:8px">Chargement des justificatifs…</div>
       </section>
-    <div class="commission-box">
-      <h3 style="margin-top:0">Sécurité du compte</h3>
+    <div class="commission-box account-settings">
+      <div class="account-section-label"><span>02</span><div><strong>Paramètres et sécurité</strong><small>Protégez et gérez votre compte</small></div></div>
+      <div class="account-card account-security-card"><h3 style="margin-top:0">Sécurité du compte</h3>
       <div id="security-status" class="muted">Chargement...</div>
       <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
       <h3>Téléphone (contact facultatif)</h3>
@@ -74,7 +77,7 @@
       </section>
 
       <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
-      <h3 style="margin-top:0">Rôles</h3>
+      </div><div class="account-section-label"><span>03</span><div><strong>Mes espaces et vérifications</strong><small>Rôles et demandes professionnelles</small></div></div><div class="account-card"><h3 style="margin-top:0">Rôles</h3>
       <div id="roles" class="muted">-</div>
       <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
       <section id="professional-profile-setup" style="display:none;margin-top:18px">
@@ -118,10 +121,11 @@
       </div>
       <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
 
-      <p id="msg" class="muted" style="margin-top:12px" role="status"></p>
+      <p id="msg" class="muted" style="margin-top:12px" role="status"></p></div>
     </div>
   </div>
 </div>
+<nav class="account-bottom-nav" aria-label="Navigation de l’espace client"><a href="../client/?page=accueil"><span>⌂</span><small>Accueil</small></a><a href="../client/?page=acheter"><span>＋</span><small>Acheter</small></a><a href="../client/?page=commandes"><span>▤</span><small>Commandes</small></a><a href="../client/?page=suivi"><span>⌖</span><small>Suivi</small></a><a class="is-active" href="./"><span>●</span><small>Compte</small></a></nav>
 <script src="../assets/config.js"></script>
 <script type="module">
 import { supabase, getProfile, roleHome } from '../assets/supabase-client.js';
@@ -182,6 +186,7 @@ async function refresh(){
     if (adminMfaSection) adminMfaSection.style.display = hasApprovedAdminRole ? 'block' : 'none';
 
     q('who').textContent = `${profile?.display_name || user.email || 'Utilisateur'} (${user.email||''})`;
+    const welcomeName=q('account-welcome-name'); if(welcomeName) welcomeName.textContent='Bonjour '+(profile?.display_name || ' !');
     await loadProfileAvatar(user.id);
     if (!currentAccountIsAdmin) await loadIdentityDocuments(user.id);
     const emailConfirmed = !!user.email_confirmed_at;
