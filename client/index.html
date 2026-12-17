@@ -959,12 +959,15 @@ async function proposeOrCounterOffer(){
   const ord=(lastOrders||[]).find(o=>o.id===orderId);
   if(!ord){setMsg(q('nego-msg'),'Commande introuvable.','err');return;}
   if(ord.status!=='paid'){setMsg(q('nego-msg'),'Payez d’abord la commande avant de rechercher un livreur.','err');return;}
+  const dropoff=String(q('nego-dropoff-address')?.value||'').trim();
+  if(!currentNegoRequest && !dropoff){setMsg(q('nego-msg'),'Indiquez l’adresse où récupérer la commande.','err');return;}
+  if(dropoff.length>500){setMsg(q('nego-msg'),'Adresse trop longue (500 caractères maximum).','err');return;}
   try{
     setMsg(q('nego-msg'),'Envoi de la demande...','info');
     let requestId=currentNegoRequest?.id||null;
     if(!currentNegoRequest||['cancelled','expired'].includes(currentNegoRequest.status)){
       const {data,error}=await supabase.rpc('delivery_create_request',{
-        p_order_id:orderId,p_proposed_fee_xof:amount,p_pickup_address:null,p_dropoff_address:null,
+        p_order_id:orderId,p_proposed_fee_xof:amount,p_pickup_address:null,p_dropoff_address:dropoff,
         p_assigned_driver_user_id:null,p_photo_requested:!!q('nego-photo-required')?.checked
       });
       if(error) throw error;
