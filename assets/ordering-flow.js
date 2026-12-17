@@ -42,7 +42,7 @@ import { supabase } from './supabase-client.js';
         '<div id="cg-delivery-fields"><label style="display:block;font-size:13px;font-weight:700;margin:10px 0 5px">Adresse de livraison *</label><textarea id="cg-dropoff" rows="2" maxlength="500" placeholder="Quartier, rue, repère précis…" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px"></textarea>'+
         ''+
         '<label style="display:block;font-size:13px;font-weight:700;margin:10px 0 5px">Frais de livraison proposés (FCFA) *</label><input id="cg-delivery-fee" type="number" min="0" step="1" value="0" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px"></div>'+
-        '<button type="button" id="cg-confirm-order" style="width:100%;margin-top:14px;background:#0b1220;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:800">Confirmer et continuer</button><p id="cg-checkout-message" role="status" style="font-size:13px;margin-top:10px"></p></div>';
+        '<button type="button" id="cg-confirm-order" style="width:100%;margin-top:14px;background:#0b1220;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:800">Continuer vers le paiement</button><p id="cg-checkout-message" role="status" style="font-size:13px;margin-top:10px"></p></div>';
       const qty=()=>Math.max(1,Math.floor(Number(box.querySelector('#cg-detail-qty').value||1)));
       box.querySelector('#cg-add-cart').onclick=()=>addToCart(qty(),false);
       box.querySelector('#cg-go-checkout').onclick=async()=>{if(await addToCart(qty(),true)){box.querySelector('#cg-checkout').hidden=false;box.querySelector('#cg-checkout').scrollIntoView({behavior:'smooth',block:'nearest'});}};
@@ -73,14 +73,14 @@ import { supabase } from './supabase-client.js';
       const order=Array.isArray(created)?created[0]:created,orderId=order?.order_id||order?.id;if(!orderId)throw new Error('Référence de commande introuvable.');
       if(mode==='pickup'){
         const {error:pe}=await supabase.rpc('marketplace_set_order_pickup',{p_order_id:orderId});if(pe)throw pe;
-        set('Commande créée en retrait sur place. Préparation du paiement SasPay…',false);await payWithSasPay(orderId);
+        set('Commande créée. Ouverture de la page de paiement SasPay…',false);await payWithSasPay(orderId);
       }else{
         const {error:de}=await supabase.rpc('delivery_create_request',{p_order_id:orderId,p_proposed_fee_xof:fee,p_pickup_address:null,p_dropoff_address:address,p_assigned_driver_user_id:null,p_photo_requested:false});if(de)throw de;
-        set('Commande créée. Votre proposition de livraison est envoyée ; le paiement sera disponible après accord avec le livreur.',false);
+        set('Demande envoyée. Le lien SasPay sera ouvert dès que le livreur aura accepté ou que vous aurez accepté sa contre-proposition.',false);
         document.getElementById('orders-refresh')?.click();document.getElementById('nego-refresh')?.click();
       }
       setTimeout(close,2200);
-    }catch(e){set(e.message||String(e),true);btn.disabled=false;btn.textContent='Confirmer et continuer';}
+    }catch(e){set(e.message||String(e),true);btn.disabled=false;btn.textContent='Continuer vers le paiement';}
     finally{busy=false;}
   }
   async function payWithSasPay(orderId){
