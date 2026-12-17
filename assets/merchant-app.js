@@ -376,7 +376,7 @@ function renderOrders(){
       <div class="merchant-order-amounts">
         <div><span>Produits</span><strong>${money(o.product_total_xof)}</strong></div>
         <div><span>Livraison</span><strong>${money(o.delivery_fee_xof)}</strong></div>
-        <div><span>Total client</span><strong>${money(o.client_total_xof)}</strong></div>
+        <div><span>Total client</span><strong>${money(Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0))}</strong></div>
       </div>
       <div class="merchant-order-meta"><span>Paiement : ${esc(o.payment_reference||'Référence non disponible')}</span>${o.paid_at?`<span>Payée le ${esc(fmt(o.paid_at))}</span>`:''}</div>
       <div class="merchant-order-actions">
@@ -392,7 +392,7 @@ async function loadOrders(){
   if(!currentEst){ box.textContent='Aucun établissement sélectionné.'; return; }
   box.innerHTML='<p class="muted">Actualisation des commandes…</p>';
   const {data,error}=await supabase.from('orders')
-    .select('id,reference,status,product_total_xof,delivery_fee_xof,client_total_xof,payment_reference,created_at,paid_at')
+    .select('id,reference,status,product_total_xof,delivery_fee_xof,payment_reference,created_at,paid_at')
     .eq('establishment_id',currentEst.id).order('created_at',{ascending:false}).limit(100);
   if(error){box.innerHTML='<span class="pill warn">Erreur de chargement</span> '+esc(error.message);return;}
   merchantOrders=data||[];
@@ -422,10 +422,10 @@ async function updateOrderStatus(orderId, status){
 
 async function loadFinanceSummary(){
   if(!currentEst) return;
-  const { data } = await supabase.from('orders').select('product_total_xof,delivery_fee_xof,client_total_xof,status').eq('establishment_id', currentEst.id);
+  const { data } = await supabase.from('orders').select('product_total_xof,delivery_fee_xof,status').eq('establishment_id', currentEst.id);
   const rows=data||[];
   const gross = rows.filter(o=>o.status!=='cancelled' && o.status!=='payment_failed').reduce((s,o)=>s+Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0),0);
-  const paid = rows.filter(o=>['paid','confirmed','preparing','ready','delivering','delivered'].includes(o.status)).reduce((s,o)=>s+Number(o.client_total_xof||0),0);
+  const paid = rows.filter(o=>['paid','confirmed','preparing','ready','delivering','delivered'].includes(o.status)).reduce((s,o)=>s+(Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0)),0);
   q('k-gross').textContent = money(gross);
   q('k-net').textContent = money(paid) + ' (brut payé)';
 }
@@ -433,7 +433,7 @@ async function loadFinanceSummary(){
 async function loadDashboardSummary(){
   if(!currentEst) return;
   const {data:orders,error}=await supabase.from('orders')
-    .select('id,status,product_total_xof,delivery_fee_xof,client_total_xof,created_at')
+    .select('id,status,product_total_xof,delivery_fee_xof,created_at')
     .eq('establishment_id',currentEst.id);
   if(error) throw error;
   const rows=orders||[];
