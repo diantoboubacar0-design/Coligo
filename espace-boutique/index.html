@@ -6,12 +6,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="../assets/admin.css?v=workspace-menu-left-20261217-3">
 <style>
-.merchant-dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 22px}
+.merchant-dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 22px}
 .merchant-dashboard-grid .kpi-card{min-width:0;min-height:142px;padding:20px;border-radius:18px}
+.merchant-dashboard-grid .kpi-card:nth-child(1),.merchant-dashboard-grid .kpi-card:nth-child(4){grid-column:1 / -1}
 .merchant-dashboard-grid .kpi-value{overflow-wrap:anywhere;font-size:clamp(20px,2.4vw,30px)}
 .merchant-dashboard-grid .kpi-sub{line-height:1.5}
-@media(max-width:900px){.merchant-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
-@media(max-width:480px){.merchant-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.merchant-dashboard-grid .kpi-card{padding:14px;min-height:128px}.merchant-dashboard-grid .kpi-label{font-size:12px}.merchant-dashboard-grid .kpi-value{font-size:19px}}
+@media(max-width:480px){.merchant-dashboard-grid{gap:10px}.merchant-dashboard-grid .kpi-card{padding:14px;min-height:128px}.merchant-dashboard-grid .kpi-label{font-size:12px}.merchant-dashboard-grid .kpi-value{font-size:19px}}
 </style></head><body class="admin-body" data-merchant-space="boutique"><div class="admin-app">
 <aside class="sidebar">
   <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
