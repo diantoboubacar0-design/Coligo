@@ -354,6 +354,7 @@ Deno.serve(async (req) => {
     saspay_fee_client_xof: breakdown.saspay_fee_client_xof,
     saspay_fee_merchant_xof: breakdown.saspay_fee_merchant_xof,
     saspay_fee_source: breakdown.saspay_fee_source,
+    saspay_fee_estimated_rate_percent: breakdown.saspay_fee_estimated_rate_percent,
     fee_split_applied: breakdown.fee_split_applied,
     fee_split_client_percent: breakdown.fee_split_client_percent,
     fee_split_merchant_percent: breakdown.fee_split_merchant_percent,
@@ -396,6 +397,7 @@ Deno.serve(async (req) => {
         saspay_fee_client_xof: breakdown.saspay_fee_client_xof,
         saspay_fee_merchant_xof: breakdown.saspay_fee_merchant_xof,
         saspay_fee_source: breakdown.saspay_fee_source,
+        saspay_fee_estimated_rate_percent: breakdown.saspay_fee_estimated_rate_percent,
       },
     }),
   });
