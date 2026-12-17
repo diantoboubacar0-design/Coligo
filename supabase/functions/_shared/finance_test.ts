@@ -32,8 +32,8 @@ const estimatedMarketplace = computeBreakdown({
 assert.equal(estimatedMarketplace.saspay_fee_total_xof, 3450);
 assert.equal(estimatedMarketplace.saspay_fee_client_xof, 1725);
 assert.equal(estimatedMarketplace.saspay_fee_merchant_xof, 1725);
-assert.equal(estimatedMarketplace.client_total_xof, 115000, "ColiGo must not add the customer SasPay fee share");
-assert.equal(estimatedMarketplace.amount_paid_xof, 115000, "SasPay checkout receives the order principal only");
+assert.equal(estimatedMarketplace.client_total_xof, 113275, "checkout principal is reduced by the merchant fee share only");
+assert.equal(estimatedMarketplace.amount_paid_xof, 113275, "SasPay receives 115000 less 1725; SasPay adds its own fees");
 assert.equal(estimatedMarketplace.merchant_net_xof, 113275);
 assert.equal(estimatedMarketplace.saspay_fee_source, "coligo_estimate");
 
