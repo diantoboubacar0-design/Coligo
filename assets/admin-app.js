@@ -490,7 +490,7 @@ async function main(){
 
 let adminRealtimeRefreshTimer = null;
 let adminRealtimeRefreshBusy = false;
-const ADMIN_LIVE_TABLES = new Set(['user_roles','establishments','orders','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events','withdrawal_requests','driver_withdrawal_requests','driver_wallets','driver_wallet_transactions','merchant_wallets','merchant_wallet_transactions','coligo_commission_withdrawals','saspay_wallet_snapshots']);
+const ADMIN_LIVE_TABLES = new Set(['user_roles','establishments','orders','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events','withdrawal_requests','driver_withdrawal_requests','driver_wallets','driver_wallet_transactions','merchant_wallets','merchant_wallet_transactions']);
 async function refreshAdminLive() {
   if (document.hidden || adminRealtimeRefreshBusy) return;
   adminRealtimeRefreshBusy = true;
