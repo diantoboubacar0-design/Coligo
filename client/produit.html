@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B1220">
+  <title>Détail du produit — ColiGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/admin.css">
+  <style>
+    body{font-family:'Plus Jakarta Sans',sans-serif;background:#f5f7fb;color:#0b1220;margin:0}
+    .product-page{max-width:900px;margin:32px auto;padding:0 16px}
+    .product-page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+    .product-page-card{background:#fff;border:1px solid #e5e7eb;border-radius:20px;box-shadow:0 12px 35px rgba(11,18,32,.06);overflow:hidden}
+    #cg-detail-content{padding:22px}
+    #cg-detail-content img{max-height:220px}
+    @media(max-width:600px){.product-page{margin:12px auto;padding:0 10px}.product-page-head{align-items:flex-start;flex-direction:column}#cg-detail-content{padding:14px}}
+  </style>
+</head>
+<body data-product-page="true">
+  <main class="product-page">
+    <header class="product-page-head">
+      <a class="brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
+      <a class="btn btn-outline btn-sm" href="index.html?page=acheter">Retour au catalogue</a>
+    </header>
+    <section class="product-page-card" id="coligo-product-page">
+      <div id="cg-detail-content"><p style="padding:24px">Chargement du produit…</p></div>
+    </section>
+  </main>
+  <script src="../assets/config.js"></script>
+  <script type="module" src="../assets/ordering-flow.js?v=20261217-2"></script>
+</body>
+</html>
