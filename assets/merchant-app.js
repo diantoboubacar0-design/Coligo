@@ -22,7 +22,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&
 const money = (n) => new Intl.NumberFormat('fr-FR').format(Number(n||0)) + ' FCFA';
 const fmt = (d) => d ? new Date(d).toLocaleString('fr-FR') : '-';
 function setMsg(t, kind='info'){ const el=q('m-msg'); if(!el) return; el.style.color = kind==='err'?'#b91c1c':(kind==='ok'?'#166534':'#475569'); el.textContent=t||''; }
-function productErrorMessage(error){ const raw=error?.message||String(error||''); if(/permission denied.*function|establishment_is_owner/i.test(raw)) return 'Accès boutique refusé par la vérification de propriété. Déconnectez-vous puis reconnectez-vous ; si le problème persiste, contactez le support.'; return raw; }
+function productErrorMessage(error){ const parts=[error?.message||String(error||'')]; if(error?.code) parts.push('Code: '+error.code); if(error?.details) parts.push('Détails: '+error.details); if(error?.hint) parts.push('Indication: '+error.hint); return parts.filter(Boolean).join(' — '); }
 function withMerchantTimeout(promise,ms,message){ return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),ms))]); }
 
 let currentEst = null;
