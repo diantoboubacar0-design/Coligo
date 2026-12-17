@@ -18,10 +18,23 @@ const noKnownFee = computeBreakdown({
   product_amount_xof: 10000,
   delivery_fee_xof: 2000,
   reported_fee_xof: null,
-  config: DEFAULT_CONFIG,
+  config: { ...DEFAULT_CONFIG, saspay_fee_mode: "reported_by_saspay" },
 });
 assert.equal(noKnownFee.merchant_net_xof, 10000, "unknown SasPay fees must not be invented or deducted");
 assert.equal(noKnownFee.coligo_commission_amount_xof, 400);
+
+const estimatedMarketplace = computeBreakdown({
+  product_amount_xof: 115000,
+  delivery_fee_xof: 0,
+  reported_fee_xof: null,
+  config: DEFAULT_CONFIG,
+});
+assert.equal(estimatedMarketplace.saspay_fee_total_xof, 3450);
+assert.equal(estimatedMarketplace.saspay_fee_client_xof, 1725);
+assert.equal(estimatedMarketplace.saspay_fee_merchant_xof, 1725);
+assert.equal(estimatedMarketplace.client_total_xof, 116725);
+assert.equal(estimatedMarketplace.merchant_net_xof, 113275);
+assert.equal(estimatedMarketplace.saspay_fee_source, "coligo_estimate");
 
 const merchantBearsAll = computeBreakdown({
   product_amount_xof: 100,

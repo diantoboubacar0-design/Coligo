@@ -320,6 +320,7 @@ function fillFinance(data){
   set('fin-merchant', data.saspay_fee_merchant_percent);
   const mode=q('fin-mode'); if(mode) mode.value = data.saspay_fee_mode || 'reported_by_saspay';
   set('fin-fixed', data.saspay_fee_fixed_xof);
+  set('fin-estimated-rate', data.saspay_fee_estimated_rate_percent ?? 3);
   set('fin-max', data.saspay_fee_max_xof);
 }
 async function saveFinanceConfig(){
@@ -331,12 +332,14 @@ async function saveFinanceConfig(){
     p_saspay_fee_merchant_percent: Number(q('fin-merchant').value),
     p_saspay_fee_mode: q('fin-mode').value,
     p_saspay_fee_fixed_xof: q('fin-fixed').value===''?null:Number(q('fin-fixed').value),
+    p_saspay_fee_estimated_rate_percent: Number(q('fin-estimated-rate').value || 3),
     p_saspay_fee_max_xof: q('fin-max').value===''?null:Number(q('fin-max').value),
     p_saspay_fee_min_xof: null,
     p_reason: reason.trim()
   };
   const total = Math.round((payload.p_saspay_fee_client_percent + payload.p_saspay_fee_merchant_percent)*100)/100;
   if(total !== 100){ setMsg('fin-status','Part client + commerçant doit être égale à 100%.',false); return; }
+  if(!Number.isFinite(payload.p_saspay_fee_estimated_rate_percent) || payload.p_saspay_fee_estimated_rate_percent < 0 || payload.p_saspay_fee_estimated_rate_percent > 100){ setMsg('fin-status','Le taux estimatif doit être compris entre 0 et 100%.',false); return; }
   setMsg('fin-status','Enregistrement...',true);
   const { data, error } = await supabase.rpc('admin_set_finance_config', payload);
   if(error){ setMsg('fin-status','Erreur: '+error.message,false); return; }

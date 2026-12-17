@@ -6,7 +6,8 @@
   saspay_fee_merchant_percent: number;
   saspay_fee_min_xof: number | null;
   saspay_fee_max_xof: number | null;
-  saspay_fee_mode: "reported_by_saspay" | "fixed_amount";
+  saspay_fee_mode: "reported_by_saspay" | "fixed_amount" | "estimated_percentage";
+  saspay_fee_estimated_rate_percent: number;
   saspay_fee_fixed_xof: number | null;
 };
 
@@ -18,8 +19,9 @@ export const DEFAULT_CONFIG: FinanceConfig = {
   saspay_fee_merchant_percent: 50,
   saspay_fee_min_xof: null,
   saspay_fee_max_xof: null,
-  saspay_fee_mode: "reported_by_saspay",
+  saspay_fee_mode: "estimated_percentage",
   saspay_fee_fixed_xof: null,
+  saspay_fee_estimated_rate_percent: 3,
 };
 
 export function asInt(v: unknown, fallback = 0) {
@@ -38,7 +40,9 @@ export function normalizeConfig(row: any): FinanceConfig {
   c.saspay_fee_client_percent = Number(c.saspay_fee_client_percent ?? 50);
   c.saspay_fee_merchant_percent = Number(c.saspay_fee_merchant_percent ?? 50);
   c.saspay_fee_split_enabled = Boolean(c.saspay_fee_split_enabled);
-  c.saspay_fee_mode = c.saspay_fee_mode === "fixed_amount" ? "fixed_amount" : "reported_by_saspay";
+  c.saspay_fee_mode = c.saspay_fee_mode === "fixed_amount" ? "fixed_amount" : c.saspay_fee_mode === "estimated_percentage" ? "estimated_percentage" : "reported_by_saspay";
+  c.saspay_fee_estimated_rate_percent = Number(c.saspay_fee_estimated_rate_percent ?? 3);
+  if (!Number.isFinite(c.saspay_fee_estimated_rate_percent) || c.saspay_fee_estimated_rate_percent < 0 || c.saspay_fee_estimated_rate_percent > 100) c.saspay_fee_estimated_rate_percent = 3;
   c.saspay_fee_fixed_xof = c.saspay_fee_fixed_xof == null ? null : asInt(c.saspay_fee_fixed_xof, 0);
   c.saspay_fee_min_xof = c.saspay_fee_min_xof == null ? null : asInt(c.saspay_fee_min_xof, 0);
   c.saspay_fee_max_xof = c.saspay_fee_max_xof == null ? null : asInt(c.saspay_fee_max_xof, 0);
@@ -60,13 +64,17 @@ export function clampFeeByMinMax(fee: number, cfg: FinanceConfig) {
   return Math.max(0, asInt(f, 0));
 }
 
-export function resolveKnownFeeTotal(cfg: FinanceConfig, reportedFeeXof?: number | null) {
+export function resolveKnownFeeTotal(cfg: FinanceConfig, reportedFeeXof?: number | null, estimateBaseXof = 0) {
   // Priority: actual fee reported by Saspay (source of truth). Fallback: fixed config amount when mode=fixed_amount.
   if (reportedFeeXof != null && Number.isFinite(Number(reportedFeeXof))) {
     return { fee_total_xof: clampFeeByMinMax(Number(reportedFeeXof), cfg), source: "saspay_reported" as const };
   }
   if (cfg.saspay_fee_mode === "fixed_amount" && cfg.saspay_fee_fixed_xof != null) {
     return { fee_total_xof: clampFeeByMinMax(Number(cfg.saspay_fee_fixed_xof), cfg), source: "fixed_config" as const };
+  }
+  if (cfg.saspay_fee_mode === "estimated_percentage" && estimateBaseXof > 0) {
+    const estimated = Math.round((estimateBaseXof * cfg.saspay_fee_estimated_rate_percent) / 100);
+    return { fee_total_xof: clampFeeByMinMax(estimated, cfg), source: "coligo_estimate" as const };
   }
   return { fee_total_xof: 0, source: "unknown_pending_saspay" as const };
 }
@@ -81,7 +89,7 @@ export function computeBreakdown(input: {
   const product_amount_xof = Math.max(0, asInt(input.product_amount_xof, 0));
   const delivery_fee_xof = Math.max(0, asInt(input.delivery_fee_xof, 0));
   const order_gross_xof = product_amount_xof + delivery_fee_xof;
-  const fee = resolveKnownFeeTotal(cfg, input.reported_fee_xof);
+  const fee = resolveKnownFeeTotal(cfg, input.reported_fee_xof, product_amount_xof);
   const saspay_fee_total_xof = Math.max(0, asInt(fee.fee_total_xof, 0));
 
   let saspay_fee_client_xof = 0;
@@ -115,6 +123,7 @@ export function computeBreakdown(input: {
     saspay_fee_client_xof,
     saspay_fee_merchant_xof,
     saspay_fee_source: fee.source,
+    saspay_fee_estimated_rate_percent: cfg.saspay_fee_estimated_rate_percent,
     fee_split_applied: Boolean(cfg.saspay_fee_split_enabled),
     fee_split_client_percent: cfg.saspay_fee_client_percent,
     fee_split_merchant_percent: cfg.saspay_fee_merchant_percent,

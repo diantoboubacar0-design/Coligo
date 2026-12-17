@@ -275,7 +275,7 @@ Deno.serve(async (req) => {
   // Idempotence locale: si la reference existe deja avec une session, renvoyer la session (m�me propri�taire uniquement).
   const { data: existing, error: existingErr } = await supabase
     .from("coligo_payment_orders")
-    .select("reference,status,saspay_checkout_url,saspay_checkout_id,amount_xof,client_total_xof,product_amount_xof,delivery_fee_xof,saspay_fee_total_xof,saspay_fee_client_xof,saspay_fee_merchant_xof,coligo_commission_amount_xof,merchant_net_xof,fee_split_applied,saspay_fee_source,order_id,metadata")
+    .select("reference,status,saspay_checkout_url,saspay_checkout_id,amount_xof,client_total_xof,product_amount_xof,delivery_fee_xof,saspay_fee_total_xof,saspay_fee_client_xof,saspay_fee_merchant_xof,coligo_commission_amount_xof,merchant_net_xof,fee_split_applied,saspay_fee_source,saspay_fee_estimated_rate_percent,order_id,metadata")
     .eq("reference", effectiveReference)
     .maybeSingle();
   if (existingErr) return json({ success: false, error: "Lecture du paiement existant impossible." }, 500);
@@ -331,6 +331,7 @@ Deno.serve(async (req) => {
           amount_paid_xof: existing.amount_xof,
           fee_split_applied: existing.fee_split_applied,
           saspay_fee_source: existing.saspay_fee_source,
+          saspay_fee_estimated_rate_percent: existing.saspay_fee_estimated_rate_percent,
         },
       },
     });
@@ -354,6 +355,7 @@ Deno.serve(async (req) => {
     saspay_fee_client_xof: breakdown.saspay_fee_client_xof,
     saspay_fee_merchant_xof: breakdown.saspay_fee_merchant_xof,
     saspay_fee_source: breakdown.saspay_fee_source,
+    saspay_fee_estimated_rate_percent: breakdown.saspay_fee_estimated_rate_percent,
     fee_split_applied: breakdown.fee_split_applied,
     fee_split_client_percent: breakdown.fee_split_client_percent,
     fee_split_merchant_percent: breakdown.fee_split_merchant_percent,
@@ -396,6 +398,7 @@ Deno.serve(async (req) => {
         saspay_fee_client_xof: breakdown.saspay_fee_client_xof,
         saspay_fee_merchant_xof: breakdown.saspay_fee_merchant_xof,
         saspay_fee_source: breakdown.saspay_fee_source,
+        saspay_fee_estimated_rate_percent: breakdown.saspay_fee_estimated_rate_percent,
       },
     }),
   });
@@ -454,6 +457,7 @@ Deno.serve(async (req) => {
         saspay_fee_client_xof: breakdown.saspay_fee_client_xof,
         saspay_fee_merchant_xof: breakdown.saspay_fee_merchant_xof,
         saspay_fee_source: breakdown.saspay_fee_source,
+        saspay_fee_estimated_rate_percent: breakdown.saspay_fee_estimated_rate_percent,
         fee_split_applied: breakdown.fee_split_applied,
         fee_split_client_percent: breakdown.fee_split_client_percent,
         fee_split_merchant_percent: breakdown.fee_split_merchant_percent,
