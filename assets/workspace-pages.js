@@ -25,7 +25,7 @@
       securite: ['#securite']
     },
     merchant: {
-      accueil: ['.admin-main > .kpi-grid'],
+      accueil: ['.merchant-dashboard-grid'],
       gps: ['.space-live-map-panel'],
       commandes: ['#commandes'],
       produits: ['#produits', '#stock'],
