@@ -237,7 +237,7 @@ async function loadClientWorkspaceStats(){
     supabase.from('delivery_missions').select('id',{count:'exact',head:true})
       .eq('client_user_id',user.id).in('status',['assigned','pickup_started','picked_up','in_transit']),
     supabase.from('delivery_requests').select('id',{count:'exact',head:true})
-      .eq('client_user_id',user.id).in('status',['proposed','countered']),
+      .eq('client_user_id',user.id).not('order_id','is',null).in('status',['proposed','countered']),
     supabase.from('coligo_messages').select('id',{count:'exact',head:true})
       .neq('sender_user_id',user.id).is('read_at',null),
     supabase.from('orders').select('id',{count:'exact',head:true}).eq('user_id',user.id)
