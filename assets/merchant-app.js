@@ -27,6 +27,8 @@ function withMerchantTimeout(promise,ms,message){ return Promise.race([promise,n
 
 let currentEst = null;
 let currentProducts = [];
+// Taux estimatif SasPay affiché à la boutique.
+let merchantSaspayFeeRatePercent = 3;
 let editingProductImages = [];
 let removeExistingProductImages = false;
 const space = document.body?.dataset?.merchantSpace || 'boutique';
@@ -339,7 +341,10 @@ function renderProductList(){
   if(!rows.length){box.innerHTML='<div class="empty-state">Aucun produit ne correspond à ce filtre.</div>';return;}
   box.innerHTML='<div class="merchant-product-list">'+rows.map(p=>{
     const stock=Number(p.stock_qty||0), status=!p.is_active?'Désactivé':p.track_stock!==false&&stock<=0?'Rupture':p.track_stock!==false&&stock<=5?'Stock faible':'Disponible';
-    return '<article class="merchant-product-card">'+(p.image_url?'<img class="merchant-product-image" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="merchant-product-image merchant-product-placeholder">Produit</div>')+'<div class="merchant-product-body"><div class="merchant-product-heading"><strong>'+esc(p.name)+'</strong><span class="pill '+(!p.is_active?'neutral':status==='Disponible'?'ok':'warn')+'">'+status+'</span></div><div class="merchant-product-price">'+money(p.price_xof)+' <small>au détail</small></div>'+(p.wholesale_min_qty?'<div class="merchant-wholesale">Gros dès '+Number(p.wholesale_min_qty)+' unités : <strong>'+money(p.wholesale_price_xof)+'/unité</strong></div>':'<div class="muted">Tarif au détail uniquement</div>')+'<div class="merchant-product-meta">Stock : '+(p.track_stock===false?'Non suivi':stock+' unité(s)')+'</div><div class="muted">'+esc(p.description||'')+'</div><div class="merchant-product-actions"><button class="btn btn-outline btn-sm" data-edit="'+p.id+'">Modifier</button><button class="btn btn-outline btn-sm" data-toggle="'+p.id+'">'+(p.is_active?'Désactiver':'Activer')+'</button></div></div></article>';
+    const price=Number(p.price_xof||0);
+    const estimatedFee=Math.round(price*merchantSaspayFeeRatePercent/100);
+    const netToReceive=Math.max(0,price-estimatedFee);
+    return '<article class="merchant-product-card">'+(p.image_url?'<img class="merchant-product-image" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="merchant-product-image merchant-product-placeholder">Produit</div>')+'<div class="merchant-product-body"><div class="merchant-product-heading"><strong>'+esc(p.name)+'</strong><span class="pill '+(!p.is_active?'neutral':status==='Disponible'?'ok':'warn')+'">'+status+'</span></div><div class="merchant-product-price-row"><div class="merchant-product-price-block"><span>Prix boutique</span><strong>'+money(price)+'</strong></div><div class="merchant-product-price-block merchant-product-net"><span>Prix à recevoir</span><strong>'+money(netToReceive)+'</strong><small>− '+money(estimatedFee)+' ('+merchantSaspayFeeRatePercent+' % SasPay estimés)</small></div></div>'+(p.wholesale_min_qty?'<div class="merchant-wholesale">Gros dès '+Number(p.wholesale_min_qty)+' unités : <strong>'+money(p.wholesale_price_xof)+'/unité</strong></div>':'<div class="muted">Tarif au détail uniquement</div>')+'<div class="merchant-product-meta">Stock : '+(p.track_stock===false?'Non suivi':stock+' unité(s)')+'</div><div class="muted">'+esc(p.description||'')+'</div><div class="merchant-product-actions"><button class="btn btn-outline btn-sm" data-edit="'+p.id+'">Modifier</button><button class="btn btn-outline btn-sm" data-toggle="'+p.id+'">'+(p.is_active?'Désactiver':'Activer')+'</button></div></div></article>';
   }).join('')+'</div>';
   box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const p=currentProducts.find(x=>x.id===b.dataset.edit);fillProductForm(p);window.location.hash='#produits';});
   box.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleProduct(b.dataset.toggle));
