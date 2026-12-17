@@ -206,7 +206,7 @@ async function loadMyEstablishments(){
   await selectEst(list[0]);
 }
 
-function disableAll(dis){ ['p-name','p-price','p-wholesale-min','p-wholesale-price','p-stock','p-image','p-desc','p-active','btn-save-product','btn-new-product'].forEach(id=>{ const el=q(id); if(el) el.disabled=dis; }); }
+function disableAll(dis){ ['p-name','p-price','p-wholesale-min','p-wholesale-price','p-track-stock','p-stock','p-image','p-desc','p-active','btn-save-product','btn-new-product'].forEach(id=>{ const el=q(id); if(el) el.disabled=dis; }); }
 
 async function selectEst(est){
   currentEst = est;
@@ -228,6 +228,7 @@ function readProductForm(){
     price_xof: Math.max(0, parseInt(q('p-price').value||'0',10)||0),
     wholesale_min_qty: q('p-wholesale-min').value.trim() ? Math.max(2, parseInt(q('p-wholesale-min').value,10)||2) : null,
     wholesale_price_xof: q('p-wholesale-price').value.trim() ? Math.max(0, parseInt(q('p-wholesale-price').value,10)||0) : null,
+    track_stock: q('p-track-stock').checked,
     stock_qty: Math.max(0, parseInt(q('p-stock').value||'0',10)||0),
     image_url: q('p-image').value.trim() || null,
     description: q('p-desc').value.trim() || null,
@@ -239,7 +240,8 @@ function fillProductForm(p){
   q('p-name').value = p?.name || '';
   q('p-price').value = p?.price_xof ?? 0;
   q('p-wholesale-min').value = p?.wholesale_min_qty ?? '';
-  q('p-wholesale-price').value = p?.wholesale_price_xof ?? ''; 
+  q('p-wholesale-price').value = p?.wholesale_price_xof ?? '';
+  q('p-track-stock').checked = p?.track_stock !== false; 
   q('p-stock').value = p?.stock_qty ?? 0;
   q('p-stock').disabled = !!p?.id; // stock modifiable via RPC ajustement seulement
   q('p-image').value = p?.image_url || '';
@@ -309,7 +311,7 @@ async function saveProduct(ev){
     ({ error } = await supabase.from('products').update({ ...safe, updated_at: new Date().toISOString() }).eq('id', id).eq('establishment_id', currentEst.id));
   } else {
     const { data: { user } } = await supabase.auth.getUser();
-    ({ error } = await supabase.from('products').insert({ ...payload, establishment_id: currentEst.id, created_by: user.id, track_stock: true, currency:'XOF' }));
+    ({ error } = await supabase.from('products').insert({ ...payload, establishment_id: currentEst.id, created_by: user.id, currency:'XOF' }));
   }
   if(error){ setMsg(error.message, 'err'); return; }
   setMsg(id ? 'Produit modifié (stock inchangé via ce formulaire; utiliser Ajustement stock).' : 'Produit créé.', 'ok');
