@@ -1,10 +1,23 @@
 ﻿import { supabase } from './supabase-client.js';
 import { guardPage, bindLogout } from './guard.js';
 
-const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['commerce','admin'], requireApprovedRole: true });
-if (g) bindLogout('#logout-btn');
-
 const q = (id) => document.getElementById(id);
+function startupTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('La vérification de connexion prend trop de temps. Vérifiez Internet puis reconnectez-vous.')), ms))]);
+}
+try {
+  const g = await startupTimeout(guardPage({ loginPath: '../connexion/', rolesAllowed: ['commerce','admin'], requireApprovedRole: true }), 10000);
+  if (g) bindLogout('#logout-btn');
+} catch (error) {
+  const msg = q('m-msg');
+  if (msg) { msg.textContent = error.message || 'Connexion impossible.'; msg.style.color = '#b91c1c'; }
+  const select = q('est-select');
+  if (select) select.innerHTML = '<option value="">Connexion non vérifiée — rechargez la page</option>';
+  const products = q('products-box');
+  if (products) products.textContent = 'Catalogue indisponible : vérification de connexion interrompue.';
+  ['p-name','p-price','p-wholesale-min','p-wholesale-price','p-track-stock','p-stock','p-image','p-desc','p-active','btn-save-product','btn-new-product'].forEach(id => { const el=q(id); if(el) el.disabled=true; });
+  throw error;
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const money = (n) => new Intl.NumberFormat('fr-FR').format(Number(n||0)) + ' FCFA';
 const fmt = (d) => d ? new Date(d).toLocaleString('fr-FR') : '-';
