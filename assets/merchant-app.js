@@ -172,6 +172,11 @@ async function loadMyEstablishments(){
   sel.innerHTML = '';
   const box = q('est-status');
   if(!list.length){
+    // Ne jamais laisser le catalogue afficher « Chargement... » quand le compte
+    // n'a pas encore d'établissement : cette situation est normale avant sa création.
+    const productsBox = q('products-box');
+    if(productsBox) productsBox.innerHTML = '<div class="empty-state" style="text-align:left"><strong>Votre boutique n’est pas encore créée.</strong><p>Créez d’abord votre établissement ci-dessus. Après sa validation par l’administration, vous pourrez ajouter vos produits.</p></div>';
+    currentProducts = [];
     const pendingOther = own.find(e => e.status === 'pending');
     sel.innerHTML = '<option value="">Aucun établissement (ce type)</option>';
     if(pendingOther){
