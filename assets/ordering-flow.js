@@ -2,7 +2,7 @@ import { supabase } from './supabase-client.js';
 (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = n => new Intl.NumberFormat('fr-FR').format(Number(n || 0)) + ' FCFA';
-  let product = null, shop = null, busy = false;
+  let product = null, shop = null, busy = false, activeCartId = null;
   function modal() {
     let el=document.getElementById('coligo-product-page')||document.getElementById('coligo-product-detail');
     if(el)return el;
@@ -53,7 +53,7 @@ import { supabase } from './supabase-client.js';
   async function addToCart(qty,quiet){
     try{
       const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Connectez-vous pour commander.');
-      const {error}=await supabase.rpc('cart_add_item',{p_establishment_id:product.establishment_id,p_product_id:product.id,p_qty:qty});if(error)throw error;
+      const {data:cartResult,error}=await supabase.rpc('cart_add_item',{p_establishment_id:product.establishment_id,p_product_id:product.id,p_qty:qty});if(error)throw error;activeCartId=cartResult?.cart_id||activeCartId;if(!activeCartId)throw new Error('Identifiant du panier introuvable.');
       message(quiet?'Produit ajouté. Choisissez votre mode de réception.':'Produit ajouté à votre panier.',false);
       const sel=document.getElementById('cart-shop-select');if(sel){sel.value=product.establishment_id;sel.dispatchEvent(new Event('change',{bubbles:true}));}
       document.getElementById('cart-refresh')?.click();return true;
@@ -68,8 +68,8 @@ import { supabase } from './supabase-client.js';
     busy=true;btn.disabled=true;btn.textContent='Création de la commande…';
     try{
       const {data:{user},error:ue}=await supabase.auth.getUser();if(ue)throw ue;if(!user)throw new Error('Session expirée. Reconnectez-vous.');
-      const {data:cart,error:ce}=await supabase.from('carts').select('id').eq('user_id',user.id).eq('establishment_id',product.establishment_id).eq('status','open').maybeSingle();if(ce)throw ce;if(!cart)throw new Error('Panier vide. Ajoutez un produit.');
-      const {data:created,error}=await supabase.rpc('marketplace_create_order_from_cart',{p_cart_id:cart.id,p_note:null});if(error)throw error;
+      const cartId=activeCartId;if(!cartId)throw new Error('Panier non identifié. Ajoutez le produit à nouveau.');
+      const {data:created,error}=await supabase.rpc('marketplace_create_order_from_cart',{p_cart_id:cartId,p_note:null});if(error)throw error;
       const order=Array.isArray(created)?created[0]:created,orderId=order?.order_id||order?.id;if(!orderId)throw new Error('Référence de commande introuvable.');
       if(mode==='pickup'){
         const {error:pe}=await supabase.rpc('marketplace_set_order_pickup',{p_order_id:orderId});if(pe)throw pe;
