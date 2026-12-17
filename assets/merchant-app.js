@@ -438,7 +438,7 @@ async function loadDashboardSummary(){
   if(error) throw error;
   const rows=orders||[];
   const paidRows=rows.filter(o=>['paid','confirmed','preparing','ready','delivering','delivered'].includes(o.status));
-  const grossPaid=paidRows.reduce((sum,o)=>sum+Number(o.client_total_xof||0),0);
+  const grossPaid=paidRows.reduce((sum,o)=>sum+(Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0)),0);
   const revenueTotal=paidRows.reduce((sum,o)=>sum+Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0),0);
   const now=new Date();
   const monday=new Date(now);
