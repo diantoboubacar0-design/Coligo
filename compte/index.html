@@ -163,7 +163,8 @@ try {
   }
 } catch(e) { /* non bloquant */ }
 
-q('logout').onclick=async()=>{ try{ await withTimeout(supabase.auth.signOut(), 8000); }catch(_){} location.href='../connexion/'; };
+const logoutButton = q('logout');
+if (logoutButton) logoutButton.onclick=async()=>{ try{ await withTimeout(supabase.auth.signOut(), 8000); }catch(_){} location.href='../connexion/'; };
 
 async function refresh(){
   const askBtn = q('askRole');
