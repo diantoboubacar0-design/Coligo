@@ -88,11 +88,15 @@
 </section>
 <section class="panel" id="merchant-profile" style="margin-top:22px"><div class="panel-h"><div><h2>Profil responsable et validation</h2><p>La publication des articles est autorisée uniquement après validation des documents les plus récents.</p></div></div><div id="merchant-profile-check" style="padding:0 16px 16px" aria-live="polite"><p class="muted">Vérification du profil…</p></div></section>
 <section class="panel-grid" style="margin-top:22px">
-  <div class="panel" id="produits"><div class="panel-h"><div><h2>Produits / Menu</h2><p>Créer, modifier, activer/désactiver. Stock réel.</p></div><button class="btn btn-outline btn-sm" id="btn-new-product" type="button">Nouveau</button></div>
+  <div class="panel" id="produits"><div class="panel-h"><div><h2>Produits / Menu</h2><p>Catalogue, prix au détail et prix de gros, disponibilité et stock.</p></div><button class="btn btn-outline btn-sm" id="btn-new-product" type="button">Nouveau produit</button></div>
+    <div id="product-kpis" class="merchant-product-kpis" aria-live="polite"></div>
+    <div class="merchant-product-tools"><input id="product-search" type="search" placeholder="Rechercher un produit..." aria-label="Rechercher un produit"><select id="product-filter" aria-label="Filtrer les produits"><option value="all">Tous les produits</option><option value="active">Disponibles</option><option value="inactive">Désactivés</option><option value="low">Stock faible</option><option value="out">Rupture de stock</option><option value="wholesale">Avec prix de gros</option></select></div>
     <form id="product-form" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
       <input type="hidden" id="p-id">
       <label class="field"><span>Nom</span><input id="p-name" required></label>
-      <label class="field"><span>Prix (XOF)</span><input id="p-price" type="number" min="0" step="1" value="0"></label>
+      <label class="field"><span>Prix au détail (FCFA)</span><input id="p-price" type="number" min="1" step="1" value="0" required></label>
+      <label class="field"><span>Quantité minimale pour le gros</span><input id="p-wholesale-min" type="number" min="2" step="1" placeholder="Ex. 10"></label>
+      <label class="field"><span>Prix unitaire en gros (FCFA)</span><input id="p-wholesale-price" type="number" min="0" step="1" placeholder="Ex. 800"></label>
       <label class="field"><span>Stock</span><input id="p-stock" type="number" min="0" step="1" value="0"></label>
       <label class="field"><span>Actif</span><select id="p-active"><option value="true">Oui</option><option value="false">Non</option></select></label>
       <label class="field" style="grid-column:1/-1"><span>Image URL (optionnel)</span><input id="p-image" placeholder="https://..."></label>
