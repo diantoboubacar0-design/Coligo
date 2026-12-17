@@ -1,0 +1,140 @@
+/* ColiGo — dedicated pages inside each workspace. */
+(function () {
+  'use strict';
+  const params = new URLSearchParams(location.search);
+  const path = location.pathname;
+  const isClient = document.body.classList.contains('client-space');
+  const merchant = document.body.dataset.merchantSpace || '';
+  const isDriver = /\/livreur\//.test(path);
+  const kind = isClient ? 'client' : merchant ? 'merchant' : isDriver ? 'driver' : '';
+  if (!kind) return;
+
+  const maps = {
+    client: {
+      accueil: ['.kpi-grid'],
+      gps: ['#available-couriers-map'],
+      acheter: ['#nouvelle', '#panier'],
+      envoi: ['#envoi-personnel'],
+      commandes: ['#historique'],
+      suivi: ['#suivi-livraison'],
+      negociation: ['#negociation-livraison'],
+      messagerie: ['#coligo-chat'],
+      notifications: ['#notifications-client'],
+      paiement: ['#paiement-client'],
+      securite: ['#securite']
+    },
+    merchant: {
+      accueil: ['.kpi-grid'],
+      gps: ['.space-live-map-panel'],
+      commandes: ['#commandes'],
+      produits: ['#produits', '#stock'],
+      livraisons: ['#livraisons'],
+      finance: ['#finance', '#withdrawals', '#earnings-history'],
+      vitrine: ['#vitrine'],
+      disponibilite: ['#availability'],
+      profil: ['#etablissement', '#merchant-profile'],
+      messagerie: ['#coligo-chat']
+    },
+    driver: {
+      accueil: ['.kpi-grid'],
+      profil: ['#driver-profile-completion'],
+      gps: ['#driver-public-gps', '.space-live-map-panel'],
+      missions: ['#missions'],
+      suivi: ['#mission-progress-panel'],
+      messagerie: ['#coligo-chat'],
+      retraits: ['#retraits'],
+      notifications: ['#notifications-driver'],
+      negociation: ['#mission-detail']
+    }
+  };
+  const labels = {
+    accueil:'Accueil', gps:'GPS et carte', acheter:'Acheter', envoi:'Envoyer un colis',
+    commandes:'Commandes', suivi:'Suivi', negociation:'Négociation', messagerie:'Messagerie',
+    notifications:'Notifications', paiement:'Paiement', securite:'Sécurité',
+    produits:'Produits / Menu', livraisons:'Livraisons', finance:'Finance et retraits',
+    vitrine:'Vitrine', disponibilite:'Disponibilité et horaires', profil:'Mon profil',
+    missions:'Missions', retraits:'Mes gains et retraits'
+  };
+  const routes = maps[kind];
+  const valid = Object.keys(routes);
+  let page = params.get('page') || 'accueil';
+  if (!valid.includes(page)) page = 'accueil';
+  document.documentElement.dataset.workspacePage = page;
+
+  const main = document.querySelector('.admin-main');
+  if (!main) return;
+  const blocks = new Set();
+  Object.values(routes).flat().forEach(selector => {
+    main.querySelectorAll(selector).forEach(el => blocks.add(el));
+  });
+  main.querySelectorAll('.admin-top').forEach(el => blocks.add(el));
+  main.querySelectorAll('footer.admin-footer').forEach(el => blocks.add(el));
+  main.querySelectorAll('.client-shortcuts').forEach(el => blocks.add(el));
+  blocks.forEach(el => {
+    const selectorPage = Object.keys(routes).find(key =>
+      routes[key].some(selector => el.matches(selector) || el.matches(selector + ' *'))
+    );
+    const keep = el.classList.contains('admin-top') || el.matches('footer.admin-footer')
+      ? true
+      : el.classList.contains('client-shortcuts') ? false
+      : selectorPage === page;
+    el.dataset.workspaceHidden = keep ? 'false' : 'true';
+  });
+  // Hide empty grid wrappers left behind when their panels belong to other pages.
+  main.querySelectorAll('.panel-grid').forEach(grid => {
+    const visible = [...grid.querySelectorAll('.panel, .snap-map-panel')]
+      .some(el => el.dataset.workspaceHidden !== 'true');
+    grid.dataset.workspaceHidden = visible ? 'false' : 'true';
+  });
+  main.querySelectorAll('.admin-top-actions').forEach(el => {
+    if (page === 'accueil') el.dataset.workspaceHidden = 'true';
+  });
+  const heading = main.querySelector('.admin-top h1');
+  if (heading) {
+    if (isClient) heading.textContent = page === 'accueil' ? 'Bonjour [Prénom]' : labels[page];
+    else heading.textContent = labels[page] || heading.textContent;
+  }
+  document.title = (labels[page] || 'Mon espace') + ' - ColiGo';
+
+  const nav = document.querySelector('.sidebar nav, .sidebar .side-group');
+  if (nav) {
+    nav.querySelectorAll('a.side-link').forEach(link => {
+      const href = link.getAttribute('href') || '';
+      const anchor = href.startsWith('#') ? href.slice(1) : '';
+      let target = null;
+      for (const [key, selectors] of Object.entries(routes)) {
+        if (selectors.some(selector => selector === '#' + anchor)) target = key;
+      }
+      const text = (link.textContent || '').trim().toLowerCase();
+      if (!target) {
+        if (/^accueil$|^tableau de bord$/.test(text)) target = 'accueil';
+        else if (/carte gps|ma carte gps|gps/.test(text)) target = 'gps';
+        else if (/acheter|produits|menu/.test(text)) target = isClient ? 'acheter' : 'produits';
+        else if (/commandes/.test(text)) target = 'commandes';
+        else if (/suivi/.test(text)) target = 'suivi';
+        else if (/missions/.test(text)) target = 'missions';
+        else if (/retraits|gains/.test(text)) target = isDriver ? 'retraits' : 'finance';
+        else if (/livraisons/.test(text)) target = 'livraisons';
+        else if (/finance/.test(text)) target = 'finance';
+        else if (/vitrine/.test(text)) target = 'vitrine';
+        else if (/disponibilité|horaires/.test(text)) target = 'disponibilite';
+        else if (/profil|établissement/.test(text)) target = 'profil';
+        else if (/notifications/.test(text)) target = 'notifications';
+        else if (/messagerie|messages/.test(text)) target = 'messagerie';
+        else if (/négociation/.test(text)) target = 'negociation';
+        else if (/paiement/.test(text)) target = 'paiement';
+        else if (/sécurité/.test(text)) target = 'securite';
+        else if (/envoyer/.test(text)) target = 'envoi';
+      }
+      if (target && routes[target]) {
+        link.href = '?page=' + target;
+        link.classList.toggle('active', target === page);
+        if (target === page) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+    });
+  }
+  const style = document.createElement('style');
+  style.textContent = '[data-workspace-hidden="true"]{display:none!important} .admin-main>.panel-grid[data-workspace-hidden="true"]{display:none!important}';
+  document.head.append(style);
+})();
