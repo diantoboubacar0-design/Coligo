@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/styles.css">
-<link rel="stylesheet" href="../assets/admin.css?v=client-kpi-vertical-20261217-5">
+<link rel="stylesheet" href="../assets/admin.css?v=client-kpi-functional-20261217-6">
 
 </head>
 <body class="admin-body client-space">
@@ -43,10 +43,26 @@
     <header class="admin-top" id="dashboard"><div><p class="eyebrow">Espace client</p><h1>Bonjour [Pr?nom]</h1></div><div class="admin-top-actions"><a class="btn btn-primary btn-sm" href="../paiement/index.html">Payer une commande</a><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
 
 <section class="kpi-grid" aria-label="Résumé de votre activité">
-  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Livraisons en cours</span></div><div class="kpi-value">-</div><div class="kpi-sub">Donn?es r?elles</div></div>
-  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Accords en attente</span></div><div class="kpi-value">-</div><div class="kpi-sub">Double validation requise</div></div>
-  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Messages</span></div><div class="kpi-value">-</div><div class="kpi-sub">Non lus</div></div>
-  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Historique</span></div><div class="kpi-value">-</div><div class="kpi-sub">Commandes/livraisons</div></div>
+  <a class="kpi-card client-kpi-link" href="?page=suivi" aria-label="Voir les livraisons en cours">
+    <div class="kpi-head"><span class="kpi-label">Livraisons en cours</span></div>
+    <div class="kpi-value" id="client-kpi-deliveries">—</div>
+    <div class="kpi-sub" id="client-kpi-deliveries-sub">Chargement des données réelles…</div>
+  </a>
+  <a class="kpi-card client-kpi-link" href="?page=negociation" aria-label="Voir les accords en attente">
+    <div class="kpi-head"><span class="kpi-label">Accords en attente</span></div>
+    <div class="kpi-value" id="client-kpi-agreements">—</div>
+    <div class="kpi-sub" id="client-kpi-agreements-sub">Chargement des données réelles…</div>
+  </a>
+  <a class="kpi-card client-kpi-link" href="?page=messagerie" aria-label="Ouvrir les messages non lus">
+    <div class="kpi-head"><span class="kpi-label">Messages non lus</span></div>
+    <div class="kpi-value" id="client-kpi-messages">—</div>
+    <div class="kpi-sub" id="client-kpi-messages-sub">Chargement des données réelles…</div>
+  </a>
+  <a class="kpi-card client-kpi-link" href="?page=commandes" aria-label="Voir l’historique des commandes">
+    <div class="kpi-head"><span class="kpi-label">Historique</span></div>
+    <div class="kpi-value" id="client-kpi-history">—</div>
+    <div class="kpi-sub" id="client-kpi-history-sub">Chargement des données réelles…</div>
+  </a>
 </section>
 <nav class="client-shortcuts" aria-label="Actions rapides" style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 22px">
   <a class="btn btn-primary btn-sm" href="?page=acheter">Acheter en boutique / restaurant</a>
@@ -201,6 +217,37 @@ const q=(id)=>document.getElementById(id);
 function setMsg(el,t,type='info'){ if(!el) return; el.style.color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); el.textContent=t; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function fmtDate(s){ if(!s) return '-'; try{return new Date(s).toLocaleString('fr-FR');}catch{return String(s);} }
+function setClientKpi(valueId, subId, result, label){
+  const value=q(valueId), sub=q(subId);
+  if(!value||!sub) return;
+  if(result?.error){
+    console.warn('ColiGo client KPI unavailable:', valueId, result.error);
+    value.textContent='—';
+    sub.textContent='Données momentanément indisponibles';
+    return;
+  }
+  const count=Number(result?.count ?? 0);
+  value.textContent=String(count);
+  sub.textContent=label(count);
+}
+async function loadClientWorkspaceStats(){
+  const user=g?.user;
+  if(!user) return;
+  const [missions,agreements,messages,history]=await Promise.all([
+    supabase.from('delivery_missions').select('id',{count:'exact',head:true})
+      .eq('client_user_id',user.id).in('status',['assigned','pickup_started','picked_up','in_transit']),
+    supabase.from('delivery_requests').select('id',{count:'exact',head:true})
+      .eq('client_user_id',user.id).in('status',['proposed','countered']),
+    supabase.from('coligo_messages').select('id',{count:'exact',head:true})
+      .neq('sender_user_id',user.id).is('read_at',null),
+    supabase.from('orders').select('id',{count:'exact',head:true}).eq('user_id',user.id)
+  ]);
+  setClientKpi('client-kpi-deliveries','client-kpi-deliveries-sub',missions,n=>n+' livraison(s) active(s)');
+  setClientKpi('client-kpi-agreements','client-kpi-agreements-sub',agreements,n=>n+' demande(s) en négociation');
+  setClientKpi('client-kpi-messages','client-kpi-messages-sub',messages,n=>n+' message(s) reçu(s) non lu(s)');
+  setClientKpi('client-kpi-history','client-kpi-history-sub',history,n=>n+' commande(s) enregistrée(s)');
+}
+
 const clientLiveMaps=new Map();
 let clientLivePollTimer=null;
 let publicCourierMap=null;
@@ -1210,6 +1257,13 @@ q('nego-cancel').onclick = ()=> refuseNegotiation();
 
 if(new URLSearchParams(window.location.search).get('page')==='gps') startPublicCourierMapPolling();
 const activeWorkspacePage = new URLSearchParams(window.location.search).get('page') || 'accueil';
+if(activeWorkspacePage==='accueil' && g?.user){
+  await loadClientWorkspaceStats();
+  window.addEventListener('coligo:stats-refresh',loadClientWorkspaceStats);
+  window.addEventListener('focus',loadClientWorkspaceStats);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden) loadClientWorkspaceStats();});
+  setInterval(()=>{if(!document.hidden) loadClientWorkspaceStats();},45000);
+}
 if(['acheter','panier'].includes(activeWorkspacePage)){
   await loadShops();
   const initialSearch = new URLSearchParams(window.location.search).get('search') || '';
@@ -1224,5 +1278,5 @@ if(activeWorkspacePage==='negociation'){
   if(firstNego){ q('nego-order-select').value = firstNego.id; await loadNegotiationForOrder(firstNego.id); }
 }
 </script>
-<script type="module" src="../assets/chat.js"></script>
+<script type="module" src="../assets/chat.js?v=client-unread-20261217-1"></script>
 </body></html>
