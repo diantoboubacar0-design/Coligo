@@ -22,6 +22,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&
 const money = (n) => new Intl.NumberFormat('fr-FR').format(Number(n||0)) + ' FCFA';
 const fmt = (d) => d ? new Date(d).toLocaleString('fr-FR') : '-';
 function setMsg(t, kind='info'){ const el=q('m-msg'); if(!el) return; el.style.color = kind==='err'?'#b91c1c':(kind==='ok'?'#166534':'#475569'); el.textContent=t||''; }
+function productErrorMessage(error){ const raw=error?.message||String(error||''); if(/permission denied.*function|establishment_is_owner/i.test(raw)) return 'Accès boutique refusé par la vérification de propriété. Déconnectez-vous puis reconnectez-vous ; si le problème persiste, contactez le support.'; return raw; }
 function withMerchantTimeout(promise,ms,message){ return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),ms))]); }
 
 let currentEst = null;
@@ -370,15 +371,28 @@ async function saveProduct(ev){
     payload.image_urls=finalImages.slice(0,5);
     payload.image_url=payload.image_urls[0]||null;
   } catch(error) { setMsg(error.message || String(error), 'err'); return; }
-  let error;
-  if(id){
-    const { stock_qty, ...safe } = payload; // stock changes only via RPC merchant_adjust_stock
-    ({ error } = await supabase.from('products').update({ ...safe, updated_at: new Date().toISOString() }).eq('id', id).eq('establishment_id', currentEst.id));
-  } else {
-    const { data: { user } } = await supabase.auth.getUser();
-    ({ error } = await supabase.from('products').insert({ ...payload, establishment_id: currentEst.id, created_by: user.id, currency:'XOF' }));
+  const saveButton=q('btn-save-product');
+  const originalLabel=saveButton?.textContent||'Créer le produit';
+  if(saveButton){ saveButton.disabled=true; saveButton.textContent='Enregistrement…'; }
+  try {
+    let error;
+    if(id){
+      const { stock_qty, ...safe } = payload; // stock changes only via RPC merchant_adjust_stock
+      ({ error } = await withMerchantTimeout(supabase.from('products').update({ ...safe, updated_at: new Date().toISOString() }).eq('id', id).eq('establishment_id', currentEst.id),20000,'Enregistrement trop long. Vérifiez Internet puis réessayez.'));
+    } else {
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if(userError) throw userError;
+      if(!user) throw new Error('Votre session a expiré. Reconnectez-vous.');
+      ({ error } = await withMerchantTimeout(supabase.from('products').insert({ ...payload, establishment_id: currentEst.id, created_by: user.id, currency:'XOF' }),20000,'Enregistrement trop long. Vérifiez Internet puis réessayez.'));
+    }
+    if(error) throw error;
+  } catch(error) {
+    console.error('ColiGo product save failed:',error);
+    setMsg(productErrorMessage(error)||'Création du produit impossible. Réessayez.','err');
+    if(saveButton){ saveButton.disabled=false; saveButton.textContent=originalLabel; }
+    return;
   }
-  if(error){ setMsg(error.message, 'err'); return; }
+  if(saveButton){ saveButton.disabled=false; saveButton.textContent=originalLabel; }
   setMsg(id ? 'Produit modifié (stock inchangé via ce formulaire; utiliser Ajustement stock).' : 'Produit créé.', 'ok');
   fillProductForm(null);
   await loadProducts();
@@ -401,7 +415,7 @@ async function loadStockHistory(){
   const box=q('stock-history');
   if(!currentEst){ box.textContent='-'; return; }
   const { data, error } = await supabase.from('product_stock_movements').select('created_at,delta,stock_before,stock_after,reason,note,products(name)').eq('establishment_id', currentEst.id).order('created_at',{ascending:false}).limit(20);
-  if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(productErrorMessage(error)); return; }
   if(!data?.length){ box.textContent='Aucun mouvement de stock.'; return; }
   box.innerHTML = '<table class="table"><thead><tr><th>Date</th><th>Produit</th><th>Delta</th><th>Avant</th><th>Après</th><th>Motif</th></tr></thead><tbody>' + data.map(m=>`
     <tr><td style="font-size:12px">${esc(fmt(m.created_at))}</td><td>${esc(m.products?.name||'-')}</td><td>${m.delta>0?'+':''}${Number(m.delta)}</td><td>${m.stock_before}</td><td>${m.stock_after}</td><td>${esc(m.reason||'')}${m.note?`<div class="muted" style="font-size:11px">${esc(m.note)}</div>`:''}</td></tr>`).join('') + '</tbody></table>';
