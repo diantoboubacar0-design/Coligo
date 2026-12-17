@@ -211,3 +211,24 @@ $function$;
 
 revoke all on function public.admin_set_finance_config(numeric,numeric,numeric,text,integer,integer,integer,numeric,text) from public, anon;
 grant execute on function public.admin_set_finance_config(numeric,numeric,numeric,text,integer,integer,integer,numeric,text) to authenticated;
+
+create or replace function public.admin_get_finance_config()
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $function$
+declare v_row public.coligo_finance_config%rowtype;
+begin
+  if not private.is_admin() then raise exception 'not_authorized'; end if;
+  select * into v_row from public.coligo_finance_config where id='default';
+  if not found then
+    return jsonb_build_object(
+      'id','default','coligo_commission_percent',20,'commission_base','delivery_fee_only',
+      'saspay_fee_split_enabled',true,'saspay_fee_client_percent',50,'saspay_fee_merchant_percent',50,
+      'saspay_fee_min_xof',null,'saspay_fee_max_xof',null,'currency','XOF',
+      'saspay_fee_mode','estimated_percentage','saspay_fee_fixed_xof',null,
+      'saspay_fee_estimated_rate_percent',3
+    );
+  end if;
+  return to_jsonb(v_row);
+end;
+$function$;
