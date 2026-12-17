@@ -77,7 +77,7 @@ export async function getProfile(){
   if(!user) return { user:null, profile:null, roles:[] };
   const [{ data: profile }, { data: roles }] = await Promise.all([
     supabase.from('profiles').select('id,display_name,suspended_at,suspended_reason').eq('id', user.id).maybeSingle(),
-    supabase.from('user_roles').select('role,status').eq('user_id', user.id)
+    supabase.from('user_roles').select('role,status,requested_establishment_kind').eq('user_id', user.id)
   ]);
   return { user, profile: profile||null, roles: roles||[] };
 }
