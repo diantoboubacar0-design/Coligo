@@ -111,14 +111,14 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
     const { data, error } = await supabase.from('coligo_messages')
       .select('id,sender_user_id,body,created_at')
       .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
       .limit(100);
     if (error) { setStatus('Messages indisponibles : ' + error.message, true); return; }
     messages.replaceChildren();
     if (!data?.length) {
       messages.textContent = 'Aucun message. Vous pouvez commencer la conversation.';
     } else {
-      for (const item of data) {
+      for (const item of [...data].reverse()) {
         const card = document.createElement('div');
         card.style.cssText = 'padding:8px 10px;margin:6px 0;border-radius:10px;background:' + (item.sender_user_id === currentUserId ? '#eef2ff' : '#f1f5f9');
         const who = document.createElement('strong');
@@ -133,15 +133,19 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
       }
     }
     messages.scrollTop = messages.scrollHeight;
-    const { error: readError } = await supabase.from('coligo_messages')
-      .update({ read_at: new Date().toISOString() })
-      .eq('conversation_id', conversationId)
-      .neq('sender_user_id', currentUserId)
-      .is('read_at', null);
-    if (readError) {
-      console.warn('ColiGo: impossible de marquer les messages comme lus.', readError);
-    } else {
-      window.dispatchEvent(new Event('coligo:stats-refresh'));
+    const visibleUnreadIds = (data || [])
+      .filter(item => item.sender_user_id !== currentUserId)
+      .map(item => item.id);
+    if (visibleUnreadIds.length) {
+      const { error: readError } = await supabase.from('coligo_messages')
+        .update({ read_at: new Date().toISOString() })
+        .in('id', visibleUnreadIds)
+        .is('read_at', null);
+      if (readError) {
+        console.warn('ColiGo: impossible de marquer les messages affichés comme lus.', readError);
+      } else {
+        window.dispatchEvent(new Event('coligo:stats-refresh'));
+      }
     }
   }
 
