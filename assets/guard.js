@@ -14,19 +14,22 @@ function showRetry(message) {
 }
 
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+const withTimeout = (promise, ms, label) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label + '_timeout')), ms))]);
 
 export async function guardPage({ rolesAllowed = null, requireApprovedRole = false, requireAAL2 = false, loginPath = '../connexion/' } = {}) {
   // Sur Android, le navigateur peut restaurer la session locale un peu après
   // le chargement de la page. Lire d'abord la session persistée évite un faux
   // renvoi à la connexion pendant cette restauration.
-  let sessionResult = await supabase.auth.getSession();
+  let sessionResult;
+  try { sessionResult = await withTimeout(supabase.auth.getSession(), 8000, 'session_check'); }
+  catch (error) { console.error('ColiGo session check timed out', error); showRetry('La vérification de connexion prend trop de temps. Votre session est conservée. Vérifiez Internet puis réessayez.'); return null; }
   let session = sessionResult.data?.session || null;
 
   if (!session) {
     // Une seconde lecture couvre les démarrages mobiles où le stockage n'est
     // pas immédiatement disponible au premier cycle.
     await wait(350);
-    sessionResult = await supabase.auth.getSession();
+    sessionResult = await withTimeout(supabase.auth.getSession(), 8000, 'session_check');
     session = sessionResult.data?.session || null;
   }
   if (!session) {
@@ -36,10 +39,13 @@ export async function guardPage({ rolesAllowed = null, requireApprovedRole = fal
 
   // Vérification serveur de l'utilisateur. Une panne réseau momentanée ne
   // doit pas effacer la session ni renvoyer l'utilisateur vers la connexion.
-  let userResult = await supabase.auth.getUser();
+  let userResult;
+  try { userResult = await withTimeout(supabase.auth.getUser(), 10000, 'user_check'); }
+  catch (error) { console.error('ColiGo user check timed out', error); showRetry('La vérification du compte prend trop de temps. Votre session est conservée. Vérifiez Internet puis réessayez.'); return null; }
   if (userResult.error) {
     await wait(700);
-    userResult = await supabase.auth.getUser();
+    try { userResult = await withTimeout(supabase.auth.getUser(), 10000, 'user_check'); }
+    catch (error) { console.error('ColiGo user retry timed out', error); showRetry('Le serveur met trop de temps à répondre. Votre session est conservée. Réessayez avec une connexion stable.'); return null; }
   }
   if (userResult.error) {
     console.error('ColiGo authentication temporarily unavailable', userResult.error);
@@ -59,11 +65,18 @@ export async function guardPage({ rolesAllowed = null, requireApprovedRole = fal
     return null;
   }
 
-  const [profileRes, rolesRes, aalRes] = await Promise.all([
-    supabase.from('profiles').select('id,display_name,suspended_at,suspended_reason').eq('id', user.id).maybeSingle(),
-    supabase.from('user_roles').select('role,status').eq('user_id', user.id),
-    supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-  ]);
+  let profileRes, rolesRes, aalRes;
+  try {
+    [profileRes, rolesRes, aalRes] = await withTimeout(Promise.all([
+      supabase.from('profiles').select('id,display_name,suspended_at,suspended_reason').eq('id', user.id).maybeSingle(),
+      supabase.from('user_roles').select('role,status').eq('user_id', user.id),
+      supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    ]), 12000, 'access_check');
+  } catch (error) {
+    console.error('ColiGo access checks timed out', error);
+    showRetry('La vérification du profil et des autorisations prend trop de temps. Votre session est conservée. Vérifiez Internet puis réessayez.');
+    return null;
+  }
 
   // Ne jamais déconnecter un utilisateur à cause d'une erreur réseau ou SQL
   // temporaire pendant la lecture de son profil ou de ses rôles.
