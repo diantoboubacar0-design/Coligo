@@ -32,7 +32,25 @@
 .merchant-order-meta{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:12px;color:#64748b}
 .merchant-order-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.merchant-order-actions button{min-height:36px}
 @media(max-width:560px){.merchant-orders-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.merchant-orders-summary article{padding:12px}.merchant-order-amounts{grid-template-columns:1fr 1fr}.merchant-order-amounts div:last-child{grid-column:1/-1}.merchant-order-card{padding:13px}}
-</style></head><body class="admin-body" data-merchant-space="boutique"><div class="admin-app">
+</style><style>
+.merchant-product-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.merchant-product-kpi{background:var(--surface-2,#f4f6f8);border:1px solid var(--border,#ddd);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.merchant-product-kpi strong{font-size:22px}.merchant-product-kpi span{font-size:12px;color:var(--muted,#667085)}
+.merchant-product-tools{display:grid;grid-template-columns:1fr minmax(160px,220px);gap:8px;margin:10px 0}
+.merchant-product-tools input,.merchant-product-tools select{min-width:0;width:100%;padding:10px;border:1px solid var(--border,#ddd);border-radius:10px}
+.merchant-product-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.merchant-product-card{display:flex;gap:12px;min-width:0;border:1px solid var(--border,#ddd);border-radius:14px;padding:12px;background:var(--card,#fff)}
+.merchant-product-image{width:88px;height:88px;object-fit:cover;border-radius:10px;flex:none}
+.merchant-product-placeholder{display:grid;place-items:center;background:var(--surface-2,#f4f6f8);font-size:12px;color:var(--muted,#667085)}
+.merchant-product-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:6px}
+.merchant-product-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}.merchant-product-heading strong{overflow-wrap:anywhere}
+.merchant-product-price{font-size:18px;font-weight:750}.merchant-product-price small{font-size:11px;font-weight:400;color:var(--muted,#667085)}
+.merchant-wholesale{font-size:12px;padding:6px 8px;border-radius:8px;background:var(--surface-2,#f4f6f8)}
+.merchant-product-meta{font-size:12px;color:var(--muted,#667085)}
+.merchant-product-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+@media(max-width:700px){.merchant-product-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.merchant-product-list{grid-template-columns:1fr}.merchant-product-tools{grid-template-columns:1fr}.merchant-product-card{padding:10px}.merchant-product-image{width:76px;height:76px}}
+</style>
+</head><body class="admin-body" data-merchant-space="boutique"><div class="admin-app">
 <aside class="sidebar">
   <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
   <div class="side-group"><p class="side-label">Espace boutique</p>
