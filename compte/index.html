@@ -111,14 +111,16 @@
         </div>
         <p id="professional-profile-note" class="muted" style="font-size:12px"></p>
       </section>
-      <h3>Demander un rôle professionnel</h3>
-      <p id="role-reapply-note" class="muted" style="font-size:12px;display:none" role="status"></p>
-      <p class="muted" style="font-size:12px">Requiert un e-mail confirmé (règle serveur). L'approbation est faite par un administrateur habilité. Les administrateurs doivent en plus activer la MFA (TOTP/AAL2).</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
-        <label class="field" style="min-width:260px"><span>Rôle</span><div class="input-affix"><select id="roleReq"><option value="">Choisir un rôle professionnel</option><option value="livreur">Livreur</option><option value="commerce:boutique">Boutique</option><option value="commerce:restaurant">Restaurant</option><option value="entreprise">Entreprise</option></select></div></label>
-        <label class="field" id="driver-vehicle-class-wrap" style="min-width:260px"><span>Votre moyen de déplacement</span><div class="input-affix"><select id="driver-vehicle-class"><option value="">Choisir</option><option value="true">Véhicule motorisé (moto, voiture…)</option><option value="false">Non motorisé (vélo, marche…)</option></select></div></label>
-        <button class="btn btn-outline btn-sm" id="askRole" type="button">Envoyer la demande</button>
-      </div>
+      <section id="role-request-section">
+        <h3>Demander un rôle professionnel</h3>
+        <p id="role-reapply-note" class="muted" style="font-size:12px;display:none" role="status"></p>
+        <p class="muted" style="font-size:12px">Requiert un e-mail confirmé (règle serveur). L'approbation est faite par un administrateur habilité. Les administrateurs doivent en plus activer la MFA (TOTP/AAL2).</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+          <label class="field" style="min-width:260px"><span>Rôle</span><div class="input-affix"><select id="roleReq"><option value="">Choisir un rôle professionnel</option><option value="livreur">Livreur</option><option value="commerce:boutique">Boutique</option><option value="commerce:restaurant">Restaurant</option><option value="entreprise">Entreprise</option></select></div></label>
+          <label class="field" id="driver-vehicle-class-wrap" style="min-width:260px"><span>Votre moyen de déplacement</span><div class="input-affix"><select id="driver-vehicle-class"><option value="">Choisir</option><option value="true">Véhicule motorisé (moto, voiture…)</option><option value="false">Non motorisé (vélo, marche…)</option></select></div></label>
+          <button class="btn btn-outline btn-sm" id="askRole" type="button">Envoyer la demande</button>
+        </div>
+      </section>
       <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
 
       <p id="msg" class="muted" style="margin-top:12px" role="status"></p></div>
@@ -203,6 +205,11 @@ async function refresh(){
     const metaKind = user.user_metadata && user.user_metadata.requested_establishment_kind;
     const metaRole = user.user_metadata && user.user_metadata.requested_role;
     const roleSel = q('roleReq');
+    const approvedProfessionalRole=(roles||[]).some(r=>['livreur','commerce','entreprise'].includes(r.role)&&r.status==='approved');
+    const identitySection=q('identity-verification');
+    if(identitySection) identitySection.style.display=approvedProfessionalRole?'none':'';
+    const roleRequestSection=q('role-request-section');
+    if(roleRequestSection) roleRequestSection.style.display=approvedProfessionalRole?'none':'';
     const savedProfessionalRole=(roles||[]).find(r=>['livreur','commerce','entreprise'].includes(r.role)&&['pending','approved'].includes(r.status));
     const rejectedProfessionalRole=(roles||[]).find(r=>['livreur','commerce','entreprise'].includes(r.role)&&r.status==='rejected');
     const reapplyNote=q('role-reapply-note');
