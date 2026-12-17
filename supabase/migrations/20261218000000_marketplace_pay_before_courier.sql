@@ -1,3 +1,25 @@
+-- ColiGo estimates SasPay fees at checkout and applies the approved 50/50 split.
+alter table public.coligo_finance_config
+  add column if not exists saspay_fee_estimated_rate_percent numeric not null default 3
+  check (saspay_fee_estimated_rate_percent >= 0 and saspay_fee_estimated_rate_percent <= 100);
+
+alter table public.coligo_payment_orders
+  add column if not exists saspay_fee_estimated_rate_percent numeric not null default 3;
+
+alter table public.coligo_finance_config
+  drop constraint if exists coligo_finance_config_saspay_fee_mode_check;
+alter table public.coligo_finance_config
+  add constraint coligo_finance_config_saspay_fee_mode_check
+  check (saspay_fee_mode in ('reported_by_saspay','fixed_amount','estimated_percentage'));
+
+update public.coligo_finance_config
+set saspay_fee_mode='estimated_percentage',
+    saspay_fee_estimated_rate_percent=coalesce(saspay_fee_estimated_rate_percent,3),
+    saspay_fee_split_enabled=true,
+    saspay_fee_client_percent=50,
+    saspay_fee_merchant_percent=50
+where id='default';
+
 -- Pay marketplace products first; courier arrangements happen after payment.
 create or replace function public.marketplace_prepare_payment(p_order_id uuid, p_delivery_fee_xof integer default 0)
 returns jsonb
@@ -29,7 +51,7 @@ begin
   if v_order.payment_reference is not null then
     select * into v_pay from public.coligo_payment_orders where reference=v_order.payment_reference;
     if found and v_pay.status in ('pending','initiated')
-      and v_pay.amount_xof=v_order.product_total_xof
+      and v_pay.product_amount_xof=v_order.product_total_xof
       and coalesce(v_pay.delivery_fee_xof,0)=0 then
       return jsonb_build_object('ok',true,'order_id',v_order.id,'reference',v_pay.reference,
         'status',v_pay.status,'product_amount_xof',v_order.product_total_xof,
