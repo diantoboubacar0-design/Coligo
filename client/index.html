@@ -102,6 +102,7 @@
   </div>
   <div class="panel" id="panier">
     <div class="panel-h"><div><h2>Mon panier</h2><p>Panier indépendant. Totaux calculés côté serveur à la création commande.</p></div><button class="btn btn-outline btn-sm" id="cart-refresh" type="button">Rafraîchir</button></div>
+    <label class="field" style="margin:0 16px 12px"><span>Choisir la boutique ou le restaurant du panier</span><select id="cart-shop-select"><option value="">Choisir un établissement...</option></select></label>
     <div id="cart-box" class="muted">Aucun panier chargé.</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
       <button class="btn btn-primary btn-sm" id="btn-create-order" type="button" disabled>Créer la commande (serveur)</button>
@@ -501,12 +502,15 @@ function shopAvailabilityLabel(shop){return shopAcceptsOrders(shop)?'Ouvert':'Fe
 
 async function loadShops(){
   const sel = q('shop-select');
+  const cartSel = q('cart-shop-select');
   const { data, error } = await supabase.from('establishments').select('id,name,kind,is_available,hours_enabled,opening_hours').eq('status','approved').order('name');
-  if(error){ sel.innerHTML = '<option value="">Erreur chargement</option>'; q('catalog-products').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
-  if(!data || !data.length){ shopsById = new Map(); sel.innerHTML = '<option value="">Aucune Boutique ou aucun Restaurant approuvé</option>'; q('catalog-products').textContent = 'Aucun établissement actif pour le moment.'; return; }
+  if(error){ sel.innerHTML = '<option value="">Erreur chargement</option>'; if(cartSel) cartSel.innerHTML = '<option value="">Erreur chargement</option>'; q('catalog-products').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  if(!data || !data.length){ shopsById = new Map(); sel.innerHTML = '<option value="">Aucune Boutique ou aucun Restaurant approuvé</option>'; if(cartSel) cartSel.innerHTML = '<option value="">Aucun établissement disponible</option>'; q('catalog-products').textContent = 'Aucun établissement actif pour le moment.'; return; }
   shopsById = new Map(data.map(s=>[s.id,s]));
   const kindLabel = (k)=> k==='restaurant' ? 'Restaurant' : (k==='boutique' ? 'Boutique' : 'Établissement');
-  sel.innerHTML = '<option value="">-- Choisir --</option>' + data.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(kindLabel(s.kind))}) · ${shopAvailabilityLabel(s)}</option>`).join('');
+  const options = '<option value="">-- Choisir --</option>' + data.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(kindLabel(s.kind))}) · ${shopAvailabilityLabel(s)}</option>`).join('');
+  sel.innerHTML = options;
+  if(cartSel) cartSel.innerHTML = options;
 }
 
 async function loadProducts(shopId){
@@ -1193,6 +1197,7 @@ q('btn-pay-order').addEventListener('click',()=>{
 });
 q('market-search-form').addEventListener('submit', async (e)=>{ e.preventDefault(); await searchMarketplace(q('market-search').value); });
 q('shop-select').addEventListener('change', async (e)=>{ await loadProducts(e.target.value); await loadCart(e.target.value); });
+q('cart-shop-select')?.addEventListener('change', async (e)=>{ await loadCart(e.target.value); });
 q('cart-refresh').onclick = ()=> currentShop && loadCart(currentShop);
 q('orders-refresh').onclick = ()=> loadOrders();
 q('delivery-refresh').onclick = ()=> loadClientMissions();
@@ -1205,12 +1210,12 @@ q('nego-cancel').onclick = ()=> refuseNegotiation();
 
 if(new URLSearchParams(window.location.search).get('page')==='gps') startPublicCourierMapPolling();
 const activeWorkspacePage = new URLSearchParams(window.location.search).get('page') || 'accueil';
-if(activeWorkspacePage==='acheter'){
+if(['acheter','panier'].includes(activeWorkspacePage)){
   await loadShops();
   const initialSearch = new URLSearchParams(window.location.search).get('search') || '';
   if (initialSearch) { q('market-search').value = initialSearch; await searchMarketplace(initialSearch); }
 }
-if(['commandes','negociation'].includes(activeWorkspacePage)) await loadOrders();
+if(['commandes','negociation','panier'].includes(activeWorkspacePage)) await loadOrders();
 if(activeWorkspacePage==='envoi') await loadPersonalDeliveryRequests();
 if(activeWorkspacePage==='suivi') await loadClientMissions();
 if(activeWorkspacePage==='notifications') await loadClientNotifications();
