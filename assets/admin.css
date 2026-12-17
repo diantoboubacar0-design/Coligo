@@ -516,3 +516,72 @@ html.coligo-mobile-device body.admin-body .admin-app>.sidebar .side-label{displa
 html.coligo-mobile-device body.admin-body .admin-app>.sidebar .side-link{display:flex!important;flex:0 0 auto!important;width:100%!important;white-space:normal!important;min-height:44px!important;border-radius:10px!important;padding:11px 12px!important}
 html.coligo-mobile-device body.admin-body .admin-app>.sidebar .side-foot{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;margin-top:auto!important;padding-top:16px!important}
 .admin-mobile-bottom-nav{display:none!important}
+
+
+/* Client Accueil KPI cards: consistent sizing and readable two-column layout. */
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch;
+  gap:12px;
+  width:100%;
+  min-width:0;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid>.kpi-card{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:132px;
+  padding:14px;
+  border-radius:16px;
+  overflow:hidden;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-head{
+  align-items:flex-start;
+  gap:8px;
+  margin-bottom:12px;
+  min-width:0;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-label{
+  min-width:0;
+  max-width:calc(100% - 42px);
+  font-size:clamp(11px,2.8vw,13px);
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-ic{
+  flex:0 0 36px;
+  width:36px;
+  height:36px;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-value{
+  font-size:clamp(20px,5.5vw,27px);
+  line-height:1.15;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  font-variant-numeric:tabular-nums;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-value.small{
+  font-size:clamp(17px,4.6vw,22px);
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-sub{
+  font-size:11px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+@media(max-width:380px){
+  html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px;
+  }
+  html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid>.kpi-card{
+    min-height:124px;
+    padding:10px;
+  }
+  html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-ic{
+    flex-basis:32px;width:32px;height:32px;
+  }
+}
