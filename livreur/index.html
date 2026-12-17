@@ -11,8 +11,7 @@
 <div class="admin-app">
   <aside class="sidebar">
     <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
-    <div class="side-group"><p class="side-label">Espace</p><a class="side-link active" href="#">Missions</a><a class="side-link" href="#retraits">Retraits</a>
-<a class="side-link" href="../compte/">Mon compte</a></div>
+    <div class="side-group"><p class="side-label">Espace livreur</p><a class="side-link active" href="?page=accueil">Accueil</a><a class="side-link" href="?page=missions">Missions</a><a class="side-link" href="?page=gps">GPS et carte</a><a class="side-link" href="?page=suivi">Suivi des livraisons</a><a class="side-link" href="?page=negociation">Négociation</a><a class="side-link" href="?page=messagerie">Messagerie</a><a class="side-link" href="?page=retraits">Mes gains et retraits</a><a class="side-link" href="?page=notifications">Notifications</a><a class="side-link" href="?page=profil">Mon profil</a><a class="side-link" href="../compte/">Mon compte</a></div>
     <div class="side-foot">
       <div class="admin-id"><span class="admin-avatar">C</span><div><strong>ColiGo</strong><span>Compte livreur</span></div></div>
       <a class="side-back" href="../compte/">Mon compte</a><a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">D?connexion</a>
@@ -51,7 +50,7 @@
   <div class="kpi-card"><div class="kpi-label">Statut</div><div class="kpi-value" style="font-size:16px">R?el</div><div class="kpi-sub">Donn?es Supabase</div></div>
 </section>
 
-<section class="panel" style="margin-top:0">
+<section class="panel" id="missions" style="margin-top:0">
   <div class="panel-h"><div><h2>Missions disponibles / assign?es</h2><p>Accepter l'offre client, ou envoyer une contre-proposition. Aucun tarif fixe.</p></div><button class="btn btn-outline btn-sm" id="btn-refresh" type="button">Rafra?chir</button></div>
   <p id="driver-msg" class="muted" role="status"></p>
   <div id="missions-box" class="muted">Chargement...</div>
@@ -71,7 +70,7 @@
   <div id="driver-notifications-box" class="muted">Chargement...</div>
 </section>
 
-<section class="panel" style="margin-top:22px">
+<section class="panel" id="mission-detail" style="margin-top:22px">
   <div class="panel-h"><div><h2>D?tail n?gociation</h2><p>Historique des offres pour la mission s?lectionn?e.</p></div><span class="pill warn" id="detail-pill">Aucune s?lection</span></div>
   <div id="mission-detail" class="muted">S?lectionnez une mission.</div>
 </section>
@@ -80,6 +79,7 @@
   </div>
 </div>
 
+<script src="../assets/workspace-pages.js?v=workspace-pages-20261217-1"></script>
 <script src="../assets/config.js"></script>
 <script type="module">
 import { supabase } from '../assets/supabase-client.js';
