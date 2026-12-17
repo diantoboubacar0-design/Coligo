@@ -28,7 +28,7 @@
 
 <section class="panel" id="driver-public-gps" style="margin:0 0 18px">
   <div class="panel-h"><div><h2>Disponibilité sur la carte ColiGo</h2><p>Votre position est visible aux clients connectés uniquement lorsque votre profil public est validé et que vous n’avez aucune mission active.</p></div><span class="pill warn" id="driver-public-gps-status">GPS en attente</span></div>
-  <p id="driver-public-gps-message" class="muted" role="status">Ouvrez cet espace et autorisez la localisation pour apparaître comme livreur disponible.</p>
+  <p id="driver-public-gps-message" class="muted" role="status">Ouvrez cette page GPS et activez le partage si vous souhaitez apparaître comme livreur disponible.</p><button type="button" class="btn btn-primary btn-sm" id="driver-bottom-gps" style="margin-top:10px">Activer ma position publique</button>
 </section>
 
 <section class="snap-map-panel space-live-map-panel" data-space="driver" style="margin:0 0 22px">
@@ -541,7 +541,7 @@ async function loadDriverNotifications(){
   }).join('');
 }
 
-q('driver-bottom-gps').addEventListener('click',()=>{
+q('driver-bottom-gps')?.addEventListener('click',()=>{
   publicGpsRequested=true;
   q('driver-public-gps')?.scrollIntoView({behavior:'smooth',block:'center'});
   if(driverType!=='public'){
@@ -563,7 +563,7 @@ q('driver-withdrawal-submit').onclick = ()=>requestDriverWithdrawal();
 await loadDriverProfileCompletion();
 await loadMissions();
 await loadMissionProgress();
-await loadDriverNotifications();
+if(new URLSearchParams(location.search).get('page')==='notifications') await loadDriverNotifications();
 </script>
 <script type="module" src="../assets/chat.js"></script>
 <nav class="admin-mobile-bottom-nav" aria-label="Navigation livreur mobile">
