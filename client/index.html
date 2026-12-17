@@ -1203,15 +1203,20 @@ q('nego-accept').onclick = ()=> acceptCurrentOffer();
 q('nego-cancel').onclick = ()=> refuseNegotiation();
 
 if(new URLSearchParams(window.location.search).get('page')==='gps') startPublicCourierMapPolling();
-await loadShops();
-const initialSearch = new URLSearchParams(window.location.search).get('search') || '';
-if (initialSearch) { q('market-search').value = initialSearch; await searchMarketplace(initialSearch); }
-await loadOrders();
-await loadPersonalDeliveryRequests();
-await loadClientMissions();
-if(new URLSearchParams(window.location.search).get('page')==='notifications') await loadClientNotifications();
-const firstNego = (lastOrders||[]).find(o=>['pending_payment','payment_failed'].includes(o.status));
-if(firstNego){ q('nego-order-select').value = firstNego.id; await loadNegotiationForOrder(firstNego.id); }
+const activeWorkspacePage = new URLSearchParams(window.location.search).get('page') || 'accueil';
+if(activeWorkspacePage==='acheter'){
+  await loadShops();
+  const initialSearch = new URLSearchParams(window.location.search).get('search') || '';
+  if (initialSearch) { q('market-search').value = initialSearch; await searchMarketplace(initialSearch); }
+}
+if(['commandes','negociation'].includes(activeWorkspacePage)) await loadOrders();
+if(activeWorkspacePage==='envoi') await loadPersonalDeliveryRequests();
+if(activeWorkspacePage==='suivi') await loadClientMissions();
+if(activeWorkspacePage==='notifications') await loadClientNotifications();
+if(activeWorkspacePage==='negociation'){
+  const firstNego = (lastOrders||[]).find(o=>['pending_payment','payment_failed'].includes(o.status));
+  if(firstNego){ q('nego-order-select').value = firstNego.id; await loadNegotiationForOrder(firstNego.id); }
+}
 </script>
 <script type="module" src="../assets/chat.js"></script>
 </body></html>
