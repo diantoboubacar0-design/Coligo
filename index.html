@@ -9,6 +9,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css?v=mobile-20261214-2">
+  <style>
+    .home-products-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+    .home-product-card{border:1px solid var(--line,#e5eaf0);border-radius:16px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:8px;min-width:0}
+    .home-product-card h3{font-size:16px;margin:0;color:var(--ink,#0B1220);overflow-wrap:anywhere}
+    .home-product-card .home-product-shop{font-size:12px;color:var(--muted,#64748b)}
+    .home-product-card .home-product-price{font-size:19px;font-weight:800;color:var(--ink,#0B1220)}
+    .home-product-card .home-product-desc{font-size:13px;color:var(--muted,#64748b);line-height:1.5;flex:1}
+    @media(max-width:480px){.home-products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.home-product-card{padding:12px}.home-product-card h3{font-size:14px}.home-product-card .home-product-price{font-size:16px}}
+  </style>
 </head>
 <body>
   <div class="topbar">
@@ -76,6 +85,16 @@
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="produits-recents">
+      <div class="container">
+        <div class="section-head">
+          <div><p class="eyebrow">Marketplace ColiGo</p><h2>Produits récemment ajoutés</h2><p class="sub">Découvrez les produits réellement publiés par les boutiques et restaurants approuvés.</p></div>
+          <a class="btn btn-outline" href="client/?page=acheter">Voir le catalogue</a>
+        </div>
+        <div id="home-products-list" class="home-products-grid" aria-live="polite"><p class="muted">Chargement des produits…</p></div>
       </div>
     </section>
 
@@ -274,7 +293,33 @@
     <div class="container footer-bottom"><span>© 2026 ColiGo. Démonstration.</span><span>Tous les contenus marqués « — » ou entre crochets sont des emplacements à connecter aux données réelles.</span></div>
   </footer>
 
-  <nav class="mobile-bottom-nav" aria-label="Navigation mobile">
+  <script src="assets/config.js"></script>
+  <script type="module">
+    import { supabase } from './assets/supabase-client.js';
+    const host = document.getElementById('home-products-list');
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const money = value => new Intl.NumberFormat('fr-FR').format(Number(value)||0) + ' FCFA';
+    async function loadHomeProducts(){
+      if(!host) return;
+      const {data: products,error} = await supabase.from('products')
+        .select('id,name,description,price_xof,establishment_id,created_at')
+        .eq('is_active',true).order('created_at',{ascending:false}).limit(8);
+      if(error){host.textContent='Le catalogue est momentanément indisponible.';return;}
+      if(!products?.length){host.innerHTML='<p class="muted">Aucun produit publié pour le moment.</p>';return;}
+      const ids=[...new Set(products.map(p=>p.establishment_id).filter(Boolean))];
+      const {data: shops, error: shopError}=await supabase.from('establishments').select('id,name,kind').in('id',ids).eq('status','approved');
+      if(shopError){host.textContent='Les produits sont momentanément indisponibles.';return;}
+      const shopMap=new Map((shops||[]).map(s=>[s.id,s]));
+      const visible=products.filter(p=>shopMap.has(p.establishment_id));
+      if(!visible.length){host.innerHTML='<p class="muted">Aucun produit publié pour le moment.</p>';return;}
+      host.innerHTML=visible.map(p=>{
+        const shop=shopMap.get(p.establishment_id);
+        return '<article class="home-product-card"><span class="home-product-shop">'+esc(shop.name)+' · '+(shop.kind==='restaurant'?'Restaurant':'Boutique')+'</span><h3>'+esc(p.name)+'</h3><p class="home-product-desc">'+esc(p.description||'')+'</p><div class="home-product-price">'+money(p.price_xof)+'</div><a class="btn btn-primary btn-sm" href="client/?page=acheter">Voir dans le catalogue</a></article>';
+      }).join('');
+    }
+    loadHomeProducts();
+  </script>
+\n  <nav class="mobile-bottom-nav" aria-label="Navigation mobile">
     <a class="mobile-tab is-active" href="index.html" aria-current="page">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Accueil</span>
     </a>
