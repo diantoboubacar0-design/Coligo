@@ -9,13 +9,13 @@
 <aside class="sidebar">
   <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
   <div class="side-group"><p class="side-label">Espace boutique</p>
-    <a class="side-link active" href="#">Tableau de bord</a>
-    <a class="side-link" href="#commandes">Commandes</a>
-    <a class="side-link" href="#produits">Produits / Menu</a>
-    <a class="side-link" href="#livraisons">Livraisons</a>
-    <a class="side-link" href="#finance">Finance & net commer?ant</a>
-    <a class="side-link" href="#vitrine">Vitrine</a>
-    <a class="side-link" href="../compte/#security-status">S?curit?</a>
+    <a class="side-link active" href="?page=accueil">Accueil</a>
+    <a class="side-link" href="?page=commandes">Commandes</a>
+    <a class="side-link" href="?page=produits">Produits / Menu</a>
+    <a class="side-link" href="?page=livraisons">Livraisons</a>
+    <a class="side-link" href="?page=finance">Finance & net commer?ant</a>
+    <a class="side-link" href="?page=vitrine">Vitrine</a>
+    <a class="side-link" href="?page=gps">Carte GPS</a><a class="side-link" href="?page=disponibilite">Disponibilité et horaires</a><a class="side-link" href="?page=profil">Mon établissement et profil</a><a class="side-link" href="?page=messagerie">Messagerie</a><a class="side-link" href="../compte/#security-status">S?curit?</a>
   </div>
   <div class="side-foot"><div class="admin-id"><span class="admin-avatar">B</span><div><strong id="merchant-who-name">[Nom boutique]</strong><span>Statut r?el selon compte</span></div></div><a class="side-back" href="../compte/">Mon compte</a><a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a></div>
 </aside>
@@ -124,13 +124,14 @@
     </section>
 
 
-<section class="panel" style="margin-top:22px">
+<section class="panel" id="earnings-history" style="margin-top:22px">
   <div class="panel-h"><div><h2>Historique des crédits</h2><p>Ventes créditées après confirmation de livraison.</p></div></div>
   <table class="table"><thead><tr><th>Commande</th><th>Produits</th><th>Frais SasPay</th><th>Net crédité</th><th>Date</th></tr></thead>
     <tbody id="wd-earnings-body"><tr class="empty-row"><td colspan="5">Chargement...</td></tr></tbody></table>
 </section>
     <footer class="admin-footer"><span>ColiGo ? espace boutique (d?mo). Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement</span></footer>
-</div></div><script src="../assets/config.js"></script>
+</div></div><script src="../assets/workspace-pages.js?v=workspace-pages-20261217-1"></script>
+<script src="../assets/config.js"></script>
 <script type="module">
 import { guardPage, bindLogout } from '../assets/guard.js';
 const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['commerce','admin'], requireApprovedRole: true });
