@@ -732,8 +732,7 @@ async function payOrder(orderId){
     const { data: ord0, error: oErr } = await supabase.from('orders').select('id,status,delivery_fee_locked,delivery_fee_xof').eq('id', orderId).maybeSingle();
     if(oErr) throw oErr;
     if(!ord0) throw new Error('Commande introuvable.');
-    if(!ord0.delivery_fee_locked) throw new Error('Les frais doivent être convenus avec le livreur avant le paiement.');
-    const { data, error } = await supabase.rpc('marketplace_prepare_payment', { p_order_id: orderId, p_delivery_fee_xof: Number(ord0.delivery_fee_xof||0) });
+    const { data, error } = await supabase.rpc('marketplace_prepare_payment', { p_order_id: orderId, p_delivery_fee_xof: 0 });
     if(error) throw error;
     const row = Array.isArray(data)?data[0]:data;
     lastPaymentRef = row.reference;
@@ -741,12 +740,12 @@ async function payOrder(orderId){
     const { data: order, error: orderError } = await supabase.from('orders').select('reference,product_total_xof,delivery_fee_xof,establishments(name)').eq('id', orderId).maybeSingle();
     if(orderError) throw orderError;
     if(!order) throw new Error('Détails de la commande introuvables.');
-    const amount = Number(order.product_total_xof||0) + Number(order.delivery_fee_xof||0);
+    const amount = Number(order.product_total_xof||0);
     if(!Number.isSafeInteger(amount) || amount<=0) throw new Error('Montant de paiement invalide.');
     const resp = await fetch((window.COLIGO_CONFIG?.SUPABASE_URL||'') + '/functions/v1/saspay-init', {
       method:'POST',
       headers:{ 'Content-Type':'application/json', 'Authorization': 'Bearer ' + (session?.access_token || window.COLIGO_CONFIG?.SUPABASE_ANON_KEY || '') },
-      body: JSON.stringify({ reference: row.reference, amount, description: `Commande ColiGo ${order?.reference||''}`, order_type:'marketplace', merchant_space: (order?.establishments?.name||''), order_id: orderId, product_amount_xof: Number(order?.product_total_xof||0), delivery_fee_xof: Number(order?.delivery_fee_xof||0) })
+      body: JSON.stringify({ reference: row.reference, amount, description: `Commande ColiGo ${order?.reference||''}`, order_type:'marketplace', merchant_space: (order?.establishments?.name||''), order_id: orderId, product_amount_xof: Number(order?.product_total_xof||0), delivery_fee_xof: 0 })
     });
     const j = await resp.json().catch(()=>({}));
     if(!resp.ok || !j?.success) throw new Error(j?.error || 'Init paiement impossible');
@@ -760,12 +759,14 @@ async function payOrder(orderId){
 function fillNegoOrderSelect(orders){
   const sel=q('nego-order-select'); if(!sel) return;
   const keep = sel.value;
-  const eligible = (orders||[]).filter(o=>['pending_payment','payment_failed'].includes(o.status) && o.fulfillment_method!=='pickup');
+  const eligible = (orders||[]).filter(o=>o.status==='paid' && o.fulfillment_method!=='pickup');
   sel.innerHTML = '<option value="">Choisir une commande...</option>' + eligible.map(o=>{
-    const label = `${o.reference||o.id.slice(0,8)} ? ${o.establishments?.name||'Commande'} ? ${o.delivery_fee_locked?'verrouill?':'? n?gocier'}`;
+    const label = `${o.reference||o.id.slice(0,8)} · ${o.establishments?.name||'Commande'} · payée`;
     return `<option value="${o.id}">${esc(label)}</option>`;
   }).join('');
-  if(keep && eligible.some(o=>o.id===keep)) sel.value = keep;
+  const requested = new URLSearchParams(location.search).get('order');
+  if(requested && eligible.some(o=>o.id===requested)) sel.value=requested; else if(keep && eligible.some(o=>o.id===keep)) sel.value = keep;
+  if(sel.value) loadNegotiationForOrder(sel.value);
 }
 
 async function loadNegotiationForOrder(orderId){
@@ -956,7 +957,7 @@ async function proposeOrCounterOffer(){
   if(!orderId){setMsg(q('nego-msg'),'Choisissez une commande.','err');return;}
   const ord=(lastOrders||[]).find(o=>o.id===orderId);
   if(!ord){setMsg(q('nego-msg'),'Commande introuvable.','err');return;}
-  if(ord.delivery_fee_locked){setMsg(q('nego-msg'),'Frais déjà verrouillés pour cette commande.','err');return;}
+  if(ord.status!=='paid'){setMsg(q('nego-msg'),'Payez d’abord la commande avant de rechercher un livreur.','err');return;}
   try{
     setMsg(q('nego-msg'),'Envoi de la demande...','info');
     let requestId=currentNegoRequest?.id||null;
@@ -1014,23 +1015,24 @@ async function loadOrders(){
   if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   lastOrders = data || [];
   fillNegoOrderSelect(lastOrders);
-  const payableOrder=lastOrders.find(o=>['pending_payment','payment_failed'].includes(o.status)&&!!o.delivery_fee_locked);
+  const payableOrder=lastOrders.find(o=>['pending_payment','payment_failed'].includes(o.status));
   q('btn-pay-order').disabled=!payableOrder;
-  q('btn-pay-order').textContent=payableOrder?'Payer via SasPay':'Paiement après accord livraison';
+  q('btn-pay-order').textContent=payableOrder?'Payer via SasPay':'Aucun paiement en attente';
   if(!data || !data.length){ box.textContent='Aucune commande.'; return; }
   box.innerHTML = '<table class="table"><thead><tr><th>Date</th><th>?tablissement</th><th>Statut</th><th>Livraison</th><th>Total client</th><th>Ref paiement</th><th></th></tr></thead><tbody>' + data.map(o=>{
-    const totalClient = Number(o.product_total_xof||0) + Number(o.delivery_fee_xof||0);
-    const canPay = (o.status==='pending_payment' || o.status==='payment_failed') && !!o.delivery_fee_locked;
-    const payHint = (o.status==='pending_payment' || o.status==='payment_failed') && !o.delivery_fee_locked ? '<span class="muted" style="font-size:12px">Frais non verrouill?s</span>' : '';
+    const totalClient = Number(o.product_total_xof||0);
+    const canPay = (o.status==='pending_payment' || o.status==='payment_failed');
+    const canFindCourier = o.status==='paid' && o.fulfillment_method!=='pickup';
+    const payHint = '';
     return `
     <tr>
       <td>${fmtDate(o.created_at)}</td>
       <td>${esc(o.establishments?.name||'')}</td>
       <td><span class="pill ${o.status==='paid'?'ok':(o.status==='pending_payment'?'warn':'neutral')}">${esc(o.status)}</span></td>
-      <td>${o.fulfillment_method==='pickup' ? '<span class="pill neutral">Retrait sur place</span>' : (o.delivery_fee_locked ? `<span class="pill ok">Verrouill?</span> ${money(o.delivery_fee_xof||0)}` : `<span class="pill warn">? n?gocier</span> ${money(o.delivery_fee_xof||0)}`)}</td>
+      <td>${o.fulfillment_method==='pickup' ? '<span class="pill neutral">Retrait sur place</span>' : (o.fulfillment_method==='pickup' ? '<span class="pill neutral">Retrait sur place</span>' : '<span class="pill warn">Livreur à choisir après paiement</span>')}</td>
       <td>${money(totalClient)}</td>
       <td style="font-size:12px">${esc(o.payment_reference||'-')}</td>
-      <td><button class="btn btn-outline btn-sm" data-coligo-chat-kind="shop" data-coligo-chat-target="${o.id}">Contacter</button> ${canPay ? `<button class="btn btn-outline btn-sm" data-pay="${o.id}">Payer</button>` : payHint}</td>
+      <td><button class="btn btn-outline btn-sm" data-coligo-chat-kind="shop" data-coligo-chat-target="${o.id}">Contacter</button> ${canPay ? `<button class="btn btn-outline btn-sm" data-pay="${o.id}">Payer</button>` : (canFindCourier ? `<a class="btn btn-primary btn-sm" href="?page=negociation&order=${o.id}">Trouver un livreur</a>` : payHint)}</td>
     </tr>`;
   }).join('') + '</tbody></table>';
   box.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>payOrder(b.getAttribute('data-pay')));
