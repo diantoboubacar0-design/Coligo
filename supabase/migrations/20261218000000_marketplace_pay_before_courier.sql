@@ -28,7 +28,9 @@ begin
 
   if v_order.payment_reference is not null then
     select * into v_pay from public.coligo_payment_orders where reference=v_order.payment_reference;
-    if found and v_pay.status in ('pending','initiated') then
+    if found and v_pay.status in ('pending','initiated')
+      and v_pay.amount_xof=v_order.product_total_xof
+      and coalesce(v_pay.delivery_fee_xof,0)=0 then
       return jsonb_build_object('ok',true,'order_id',v_order.id,'reference',v_pay.reference,
         'status',v_pay.status,'product_amount_xof',v_order.product_total_xof,
         'delivery_fee_xof',0,'reused',true);
