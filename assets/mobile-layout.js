@@ -53,7 +53,7 @@
       item.appendChild(caption);
       var current = location.pathname.replace(/\/$/, '');
       var target = new URL(source.href, location.href);
-      if ((target.pathname.replace(/\/$/, '') === current) ||
+      if ((index === 0 && !location.hash) || (target.hash && target.hash === location.hash) || (target.pathname.replace(/\/$/, '') === current) ||
           (target.hash && target.hash === location.hash && target.pathname === location.pathname)) {
         item.classList.add('is-active');
       }
