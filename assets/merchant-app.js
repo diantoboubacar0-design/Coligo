@@ -410,9 +410,9 @@ async function refreshMerchantLive() {
   merchantRealtimeRefreshBusy = true;
   try {
     await loadMyEstablishments();
-    if (currentEst) {
-      await Promise.all([loadProducts(), loadOrders(), loadFinanceSummary(), loadStockHistory()]);
-    }
+    // loadMyEstablishments -> selectEst already reloads products, orders and finance.
+    // Only the stock movement history needs an additional refresh here.
+    if (currentEst) await loadStockHistory();
   } catch (error) { console.warn('ColiGo merchant live refresh:', error); }
   finally { merchantRealtimeRefreshBusy = false; }
 }
