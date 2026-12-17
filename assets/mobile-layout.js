@@ -25,7 +25,15 @@
     var links = Array.prototype.slice.call(side.querySelectorAll('a.side-link[href]'))
       .filter(function (a) { return a.getAttribute('href') && a.getAttribute('href') !== '#'; });
     if (!links.length) return;
-    var selected = links.slice(0, 4);
+    var isClient = /\\/client(?:\\/|$)/.test(location.pathname);
+    var selected = isClient
+      ? [
+          { href: '#dashboard', textContent: 'Accueil' },
+          { href: '#nouvelle', textContent: 'Acheter' },
+          { href: '#historique', textContent: 'Commandes' },
+          { href: '#suivi-livraison', textContent: 'Suivi' }
+        ]
+      : links.slice(0, 4);
     var nav = document.createElement('nav');
     nav.className = 'admin-mobile-bottom-nav';
     nav.setAttribute('aria-label', 'Navigation mobile');
@@ -35,7 +43,7 @@
       item.href = source.href;
       var label = (source.textContent || '').replace(/\s+/g, ' ').trim();
       if (label.length > 15) label = label.slice(0, 14) + '…';
-      var icons = ['⌂', '▤', '◈', '⋯'];
+      var icons = isClient ? ['⌂', '＋', '▤', '⌖'] : ['⌂', '▤', '◈', '⋯'];
       var icon = document.createElement('span');
       icon.setAttribute('aria-hidden', 'true');
       icon.textContent = icons[index] || '•';
