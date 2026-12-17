@@ -4,7 +4,7 @@ import { supabase } from './supabase-client.js';
   const money = n => new Intl.NumberFormat('fr-FR').format(Number(n || 0)) + ' FCFA';
   let product = null, shop = null, busy = false;
   function modal() {
-    let el=document.getElementById('coligo-product-detail');
+    let el=document.getElementById('coligo-product-page')||document.getElementById('coligo-product-detail');
     if(el)return el;
     el=document.createElement('div');el.id='coligo-product-detail';el.hidden=true;
     el.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(8,15,30,.72);padding:14px;overflow:auto;align-items:center;justify-content:center';
@@ -14,11 +14,11 @@ import { supabase } from './supabase-client.js';
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.hidden)close();});
     return el;
   }
-  function close(){const el=document.getElementById('coligo-product-detail');if(el)el.hidden=true;document.body.style.overflow='';}
+  function close(){if(document.getElementById('coligo-product-page'))return;const el=document.getElementById('coligo-product-detail');if(el)el.hidden=true;document.body.style.overflow='';}
   function message(text,bad){const el=document.getElementById('cg-order-message');if(el){el.textContent=text;el.style.color=bad?'#b91c1c':'#166534';}}
   async function openProduct(id){
-    const root=modal(),box=root.querySelector('#cg-detail-content');
-    root.hidden=false;root.style.display='flex';document.body.style.overflow='hidden';box.innerHTML='<p style="padding:28px;text-align:center">Chargement du produit…</p>';
+    const pageMode=!!document.getElementById('coligo-product-page');const root=modal(),box=root.querySelector('#cg-detail-content');
+    root.hidden=false;if(!pageMode){root.style.display='flex';document.body.style.overflow='hidden';}box.innerHTML='<p style="padding:28px;text-align:center">Chargement du produit…</p>';
     try{
       const a=await supabase.from('products').select('id,establishment_id,name,description,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,track_stock,is_active,image_url,image_urls').eq('id',id).eq('is_active',true).maybeSingle();
       if(a.error)throw a.error;if(!a.data)throw new Error('Ce produit n’est plus disponible.');product=a.data;
@@ -95,5 +95,5 @@ import { supabase } from './supabase-client.js';
   }
   document.addEventListener('click',e=>{const b=e.target.closest('[data-add],[data-search-add]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();openProduct(b.getAttribute('data-add')||b.getAttribute('data-search-add'));},true);
   const id=new URLSearchParams(location.search).get('product');
-  if(id&&document.documentElement.getAttribute('data-client-page')==='acheter')window.addEventListener('DOMContentLoaded',()=>openProduct(id));
+  if(id&&(document.documentElement.getAttribute('data-client-page')==='acheter'||document.body.dataset.productPage==='true'))window.addEventListener('DOMContentLoaded',()=>openProduct(id));
 })();
