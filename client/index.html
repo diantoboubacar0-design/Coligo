@@ -778,14 +778,16 @@ async function loadNegotiationForOrder(orderId){
   currentNegoRequest = req || null;
   const ord = (lastOrders||[]).find(o=>o.id===orderId);
   if(!req){
+    if(q('nego-dropoff-address'))q('nego-dropoff-address').value='';
     if(q('nego-photo-required')){q('nego-photo-required').checked=false;q('nego-photo-required').disabled=false;}
     if(q('package-type')){q('package-type').value='';q('package-type').disabled=false;}
     if(q('package-details')){q('package-details').value='';q('package-details').disabled=false;}
     if(q('package-photo')){q('package-photo').value='';q('package-photo').disabled=false;}
     if(pill){ pill.className = ord?.delivery_fee_locked ? 'pill ok' : 'pill warn'; pill.textContent = ord?.delivery_fee_locked ? 'Verrouill?' : 'Aucune demande'; }
-    box.innerHTML = `<p class="muted">Aucune demande de n?gociation pour cette commande.</p><p class="muted" style="font-size:12px">Proposez un montant pour cr?er la demande. Le paiement sera possible seulement apr?s accord mutuel verrouill?.</p>`;
+    box.innerHTML = `<p class="muted">Aucune demande de n?gociation pour cette commande.</p><p class="muted" style="font-size:12px">Votre commande est déjà payée. Indiquez l’adresse de récupération et proposez les frais au livreur ; le paiement de la livraison se fait directement avec lui.</p>`;
     return;
   }
+  if(q('nego-dropoff-address'))q('nego-dropoff-address').value=req.dropoff_address||'';
   if(q('nego-photo-required')){
     q('nego-photo-required').checked=!!req.photo_requested;
     q('nego-photo-required').disabled=!['cancelled','expired'].includes(req.status);
