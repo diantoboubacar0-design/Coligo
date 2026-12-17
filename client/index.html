@@ -567,7 +567,7 @@ async function loadProducts(shopId){
   box.textContent = 'Chargement...';
   const shopInfo = shopsById.get(shopId);
   const shopOpen = shopAcceptsOrders(shopInfo);
-  const { data, error } = await supabase.from('products').select('id,name,description,price_xof,stock_qty,is_active').eq('establishment_id', shopId).eq('is_active', true).order('name');
+  const { data, error } = await supabase.from('products').select('id,name,description,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,track_stock,is_active').eq('establishment_id', shopId).eq('is_active', true).order('name');
   if(error){ box.innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   if(!data || !data.length){ box.textContent = 'Aucun produit actif.'; return; }
   box.innerHTML = '<p class="muted" style="margin-bottom:10px"><strong>' + (shopOpen ? 'Ouvert aux commandes' : 'Fermé actuellement — commandes indisponibles') + '</strong></p><table class="table"><thead><tr><th>Produit</th><th>Prix</th><th>Stock</th><th></th></tr></thead><tbody>' + data.map(p=>`
@@ -596,7 +596,7 @@ async function searchMarketplace(term){
   let products = [];
   if(allShops?.length){
     const { data, error } = await supabase.from('products')
-      .select('id,establishment_id,name,description,price_xof,stock_qty,track_stock,is_active')
+      .select('id,establishment_id,name,description,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,track_stock,is_active')
       .in('establishment_id', allShops.map(s=>s.id))
       .eq('is_active', true).ilike('name', '%'+needle+'%').order('name').limit(30);
     if(error){ box.textContent = 'Recherche produits indisponible : '+error.message; return; }
@@ -667,7 +667,7 @@ async function loadCart(shopId){
   const { data: cart, error: cartErr } = await supabase.from('carts').select('id').eq('user_id', user.id).eq('establishment_id', shopId).eq('status','open').maybeSingle();
   if(cartErr){ box.textContent='Impossible de charger le panier : '+cartErr.message; q('btn-create-order').disabled=true; return; }
   if(!cart){ box.textContent='Votre panier est vide. Ajoutez un produit pour commencer.'; q('btn-create-order').disabled=true; return; }
-  const { data: items, error } = await supabase.from('cart_items').select('id,qty,product_id,products(name,price_xof,stock_qty,is_active)').eq('cart_id', cart.id).order('created_at',{ascending:true});
+  const { data: items, error } = await supabase.from('cart_items').select('id,qty,unit_price_xof,product_id,products(name,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,is_active)').eq('cart_id', cart.id).order('created_at',{ascending:true});
   if(error){ box.innerHTML='<span class="pill warn">Erreur panier</span> '+esc(error.message); q('btn-create-order').disabled=true; return; }
   if(!items || !items.length){ box.textContent='Votre panier est vide. Ajoutez un produit pour commencer.'; q('btn-create-order').disabled=true; return; }
   let total=0;
