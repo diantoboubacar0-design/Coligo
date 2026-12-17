@@ -28,7 +28,7 @@
       <section id="identity-verification" class="account-card" style="margin-top:16px;scroll-margin-top:24px"><div id="documents" style="position:relative;top:-12px"></div><div style="border:0;outline:0;box-shadow:none;background:transparent;margin-bottom:12px"><p class="eyebrow" style="margin:0;color:#ff6b00">SUIVI DES JUSTIFICATIFS</p><h2 style="margin:6px 0">État de mes documents</h2><p class="muted" style="margin:0;font-size:13px">Déposez ici les justificatifs de votre compte professionnel : selfie du responsable/candidat et recto-verso d’une seule pièce d’identité. Le suivi et les décisions de vérification sont affichés dans cette page Mon compte. Les documents restent confidentiels et ne sont visibles que par les personnes autorisées.</p></div>
         <h3>Documents de vérification — dépôt dans Mon compte</h3><p class="muted" style="font-size:12px">Sélectionnez d’abord le selfie, puis choisissez CNIB/passeport ou permis pour envoyer les deux faces de la même pièce.</p>
         <p class="muted" style="font-size:12px">Les justificatifs sont privés et visibles uniquement par vous et les administrateurs autorisés. Ils ne sont jamais utilisés comme photo de profil publique.</p>
-        <p class="muted" style="font-size:12px">IMPORTANT : les trois photos sont obligatoires et seront envoyées ensemble en un seul clic. Choisissez le selfie, puis le RECTO et le VERSO de la même pièce (CNIB, passeport ou permis).</p>
+        <p class="muted" style="font-size:12px">IMPORTANT : les trois photos sont obligatoires et seront envoyées ensemble en un seul clic. Choisissez le selfie, puis le RECTO et le VERSO de la même pièce (CNIB ou passeport pour une Boutique ; CNIB, passeport ou permis pour les autres rôles professionnels).</p>
         <div id="identity-selfie-upload"><label class="field" style="margin-top:10px"><span>1 — SELFIE du responsable/candidat *</span><div class="input-affix"><input id="identity-document-file" type="file" accept="image/jpeg,image/png,image/webp" required></div></label></div><div id="identity-sides-upload" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px"><label class="field"><span>2 — RECTO de la pièce *</span><div class="input-affix"><input id="identity-document-front" type="file" accept="image/jpeg,image/png,image/webp" required></div></label><label class="field"><span>3 — VERSO de la même pièce *</span><div class="input-affix"><input id="identity-document-back" type="file" accept="image/jpeg,image/png,image/webp" required></div></label></div>
         <button class="btn btn-primary btn-sm" id="identity-document-upload" type="button" style="margin-top:10px">Envoyer les 3 photos ensemble</button>
         <p id="identity-document-msg" class="muted" role="status" style="font-size:12px;margin-top:8px"></p>
@@ -695,7 +695,7 @@ function updateIdentityOptions(){
   q('identity-selfie-upload').style.display='block';
   q('identity-sides-upload').style.display='grid';
   const note=kind==='boutique'
-    ? 'Boutique : selfie du responsable + recto et verso d’une seule pièce (CNIB, passeport ou permis). Aucun RCCM n’est obligatoire.'
+    ? 'Boutique : selfie du responsable + recto et verso d’une CNIB ou d’un passeport. Aucun RCCM n’est obligatoire.'
     : 'Déposez le selfie puis le recto et le verso de la même pièce (CNIB, passeport ou permis).';
   q('identity-document-msg').textContent=note;
 }
