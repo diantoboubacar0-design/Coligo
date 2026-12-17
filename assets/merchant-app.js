@@ -12,6 +12,8 @@ function setMsg(t, kind='info'){ const el=q('m-msg'); if(!el) return; el.style.c
 
 let currentEst = null;
 let currentProducts = [];
+let editingProductImages = [];
+let removeExistingProductImages = false;
 const space = document.body?.dataset?.merchantSpace || 'boutique';
 const wantedKind = space === 'restaurant' ? 'restaurant' : 'boutique';
 const openingDays = [
@@ -222,25 +224,38 @@ async function selectEst(est){
   await Promise.all([loadProducts(), loadOrders(), loadFinanceSummary(), loadDashboardSummary()]);
 }
 
-function clearProductPhotoSelection(){
-  const input=q('p-photo-file'), preview=q('p-photo-preview'), img=q('p-photo-preview-img');
-  if(input) input.value='';
-  if(preview) preview.hidden=true;
-  if(img) img.removeAttribute('src');
+function renderProductPhotoPreview(files=[]){
+  const preview=q('p-photo-preview'), remove=q('p-photo-remove');
+  if(!preview) return;
+  const selected=Array.from(files||[]);
+  const urls=selected.length?selected.map(file=>URL.createObjectURL(file)):editingProductImages;
+  preview.innerHTML=urls.map((url,index)=>'<img src="'+esc(url)+'" alt="Photo du produit '+(index+1)+'">').join('');
+  preview.hidden=!urls.length;
+  if(remove) remove.hidden=!urls.length;
 }
-async function uploadProductPhoto(){
-  const input=q('p-photo-file'), file=input?.files?.[0];
-  if(!file) return q('p-image').value.trim() || null;
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Format photo non accepté. Utilisez JPG, PNG ou WebP.');
-  if(file.size>5*1024*1024) throw new Error('La photo dépasse 5 Mo. Choisissez une image plus légère.');
+function clearProductPhotoSelection(){
+  const input=q('p-photo-file');
+  if(input) input.value='';
+  renderProductPhotoPreview([]);
+}
+async function uploadProductPhotos(){
+  const input=q('p-photo-file'), files=Array.from(input?.files||[]);
+  if(!files.length) return [];
+  if(files.length>5) throw new Error('Vous pouvez ajouter 5 photos maximum par produit.');
   const {data:{user}}=await supabase.auth.getUser();
   if(!user) throw new Error('Votre session a expiré. Reconnectez-vous.');
   if(!currentEst?.id) throw new Error('Établissement introuvable.');
-  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
-  const path=user.id+'/'+currentEst.id+'/'+crypto.randomUUID()+'.'+ext;
-  const {error}=await supabase.storage.from('product-images').upload(path,file,{cacheControl:'31536000',contentType:file.type,upsert:false});
-  if(error) throw new Error('Envoi de la photo impossible : '+error.message);
-  return supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+  const urls=[];
+  for(const file of files){
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Format photo non accepté. Utilisez JPG, PNG ou WebP.');
+    if(file.size>5*1024*1024) throw new Error('Une photo dépasse 5 Mo. Choisissez des images plus légères.');
+    const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+    const path=user.id+'/'+currentEst.id+'/'+crypto.randomUUID()+'.'+ext;
+    const {error}=await supabase.storage.from('product-images').upload(path,file,{cacheControl:'31536000',contentType:file.type,upsert:false});
+    if(error) throw new Error('Envoi d’une photo impossible : '+error.message);
+    urls.push(supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl);
+  }
+  return urls;
 }
 function readProductForm(){
   return {
@@ -261,9 +276,11 @@ function fillProductForm(p){
   q('p-price').value = p?.price_xof ?? 0;
   q('p-wholesale-min').value = p?.wholesale_min_qty ?? '';
   q('p-wholesale-price').value = p?.wholesale_price_xof ?? '';
-  q('p-track-stock').checked = p?.track_stock !== false; 
+  q('p-track-stock').checked = p?.track_stock !== false;
   q('p-stock').value = p?.stock_qty ?? 0;
-  q('p-stock').disabled = !!p?.id; // stock modifiable via RPC ajustement seulement
+  q('p-stock').disabled = !!p?.id;
+  editingProductImages = Array.isArray(p?.image_urls) && p.image_urls.length ? p.image_urls.slice(0,5) : (p?.image_url ? [p.image_url] : []);
+  removeExistingProductImages = false;
   q('p-image').value = p?.image_url || '';
   clearProductPhotoSelection();
   q('p-desc').value = p?.description || '';
@@ -274,7 +291,7 @@ function fillProductForm(p){
 async function loadProducts(){
   const box=q('products-box');
   if(!currentEst){ box.textContent='Aucun établissement.'; return; }
-  const { data, error } = await supabase.from('products').select('id,name,description,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,track_stock,is_active,image_url,updated_at,created_at').eq('establishment_id', currentEst.id).order('created_at',{ascending:false});
+  const { data, error } = await supabase.from('products').select('id,name,description,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,track_stock,is_active,image_url,image_urls,updated_at,created_at').eq('establishment_id', currentEst.id).order('created_at',{ascending:false});
   if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   currentProducts = data||[];
   renderProductKpis();
@@ -325,9 +342,15 @@ async function saveProduct(ev){
   if(payload.price_xof <= 0){ setMsg('Le prix au détail doit être supérieur à zéro.', 'err'); return; }
   const hasWholesale=payload.wholesale_min_qty!==null || payload.wholesale_price_xof!==null;
   if(hasWholesale && (payload.wholesale_min_qty===null || payload.wholesale_price_xof===null || payload.wholesale_min_qty<2 || payload.wholesale_price_xof<0 || payload.wholesale_price_xof>=payload.price_xof)){ setMsg('Pour le gros, indiquez un minimum (2+) et un prix unitaire inférieur au prix au détail.', 'err'); return; }
-  setMsg(q('p-photo-file')?.files?.length ? 'Envoi de la photo et enregistrement...' : 'Enregistrement...', 'info');
-  try { payload.image_url = await uploadProductPhoto(); }
-  catch(error) { setMsg(error.message || String(error), 'err'); return; }
+  const selectedPhotoCount=q('p-photo-file')?.files?.length||0;
+  if(selectedPhotoCount>5){ setMsg('Vous pouvez ajouter 5 photos maximum par produit.','err'); return; }
+  setMsg(selectedPhotoCount ? 'Envoi des photos et enregistrement...' : 'Enregistrement...', 'info');
+  try {
+    const uploadedUrls=await uploadProductPhotos();
+    const finalImages=uploadedUrls.length?uploadedUrls:(removeExistingProductImages?[]:editingProductImages);
+    payload.image_urls=finalImages.slice(0,5);
+    payload.image_url=payload.image_urls[0]||null;
+  } catch(error) { setMsg(error.message || String(error), 'err'); return; }
   let error;
   if(id){
     const { stock_qty, ...safe } = payload; // stock changes only via RPC merchant_adjust_stock
@@ -542,13 +565,20 @@ async function main(){
     fillStockProductSelect();
     q('product-form').addEventListener('submit', saveProduct);
     q('p-photo-file')?.addEventListener('change', ()=>{
-      const file=q('p-photo-file').files?.[0], preview=q('p-photo-preview'), img=q('p-photo-preview-img');
-      if(!file){ clearProductPhotoSelection(); return; }
-      if(!['image/jpeg','image/png','image/webp'].includes(file.type)){ setMsg('Format photo non accepté. Utilisez JPG, PNG ou WebP.','err'); clearProductPhotoSelection(); return; }
-      if(file.size>5*1024*1024){ setMsg('La photo dépasse 5 Mo. Choisissez une image plus légère.','err'); clearProductPhotoSelection(); return; }
-      img.src=URL.createObjectURL(file); preview.hidden=false; setMsg('Photo prête à être envoyée avec le produit.','info');
+      const files=Array.from(q('p-photo-file').files||[]);
+      if(files.length>5){ setMsg('Vous pouvez sélectionner 5 photos maximum.','err'); q('p-photo-file').value=''; renderProductPhotoPreview([]); return; }
+      const invalid=files.find(file=>!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024);
+      if(invalid){ setMsg('Chaque photo doit être en JPG, PNG ou WebP et ne pas dépasser 5 Mo.','err'); q('p-photo-file').value=''; renderProductPhotoPreview([]); return; }
+      renderProductPhotoPreview(files);
+      setMsg(files.length+' photo(s) prête(s) à être envoyée(s).','info');
     });
-    q('p-photo-remove')?.addEventListener('click', clearProductPhotoSelection);
+    q('p-photo-remove')?.addEventListener('click', ()=>{
+      q('p-photo-file').value='';
+      editingProductImages=[];
+      removeExistingProductImages=true;
+      renderProductPhotoPreview([]);
+      setMsg('Les photos seront retirées lors de l’enregistrement.','info');
+    });
     q('product-search')?.addEventListener('input', renderProductList);
     q('product-filter')?.addEventListener('change', renderProductList);
     q('btn-new-product').addEventListener('click', ()=>fillProductForm(null));
