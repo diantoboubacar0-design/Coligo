@@ -2,7 +2,8 @@ import { supabase } from './supabase-client.js';
 import L from 'https://esm.sh/leaflet@1.9.4';
 
 const panel = document.querySelector('.space-live-map-panel');
-if (panel) {
+const workspacePage = new URLSearchParams(location.search).get('page') || 'accueil';
+if (panel && workspacePage === 'gps') {
   if (!document.querySelector('link[data-coligo-leaflet-css]')) {
     const leafletCss = document.createElement('link');
     leafletCss.rel = 'stylesheet';

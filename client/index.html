@@ -5,7 +5,7 @@
 <script>
 (function(){
   var page = new URLSearchParams(location.search).get('page') || 'accueil';
-  if (['acheter','commandes','suivi'].indexOf(page) === -1) page = 'accueil';
+  if (['gps','acheter','panier','envoi','commandes','suivi','negociation','messagerie','notifications','paiement','securite'].indexOf(page) === -1) page = 'accueil';
   document.documentElement.setAttribute('data-client-page', page);
 })();
 </script>
@@ -22,16 +22,17 @@
     <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
     <nav class="side-group" aria-label="Navigation client"><p class="side-label">Mon espace</p>
 <a class="side-link active" href="?page=accueil">Accueil</a>
-<a class="side-link" href="#available-couriers-map"><span aria-hidden="true">⌖</span> Carte GPS des livreurs</a>
-<a class="side-link" href="#nouvelle">Acheter en boutique / restaurant</a>
-<a class="side-link" href="#envoi-personnel">Envoyer mon propre colis</a>
+<a class="side-link" href="?page=gps"><span aria-hidden="true">⌖</span> Carte GPS des livreurs</a>
+<a class="side-link" href="?page=acheter">Acheter en boutique / restaurant</a>
+<a class="side-link" href="?page=panier">Mon panier</a>
+<a class="side-link" href="?page=envoi">Envoyer mon propre colis</a>
 <a class="side-link" href="?page=commandes">Mes commandes</a>
 <a class="side-link" href="?page=suivi">Suivi des livraisons</a>
-<a class="side-link" href="#negociation-livraison">Négociation</a>
-<a class="side-link" href="#coligo-chat">Messagerie</a>
-<a class="side-link" href="#notifications-client">Notifications</a>
-<a class="side-link" href="#paiement-client">Paiement <span class="side-tag">SasPay</span></a>
-<a class="side-link" href="#securite">Sécurité</a>
+<a class="side-link" href="?page=negociation">Négociation</a>
+<a class="side-link" href="?page=messagerie">Messagerie</a>
+<a class="side-link" href="?page=notifications">Notifications</a>
+<a class="side-link" href="?page=paiement">Paiement <span class="side-tag">SasPay</span></a>
+<a class="side-link" href="?page=securite">Sécurité</a>
 </nav>
     <div class="side-foot">
       <div class="admin-id"><span class="admin-avatar">C</span><div><strong>ColiGo</strong><span>Statut r?el selon compte</span></div></div>
@@ -48,12 +49,12 @@
   <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Historique</span></div><div class="kpi-value">-</div><div class="kpi-sub">Commandes/livraisons</div></div>
 </section>
 <nav class="client-shortcuts" aria-label="Actions rapides" style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 22px">
-  <a class="btn btn-primary btn-sm" href="#nouvelle">Acheter en boutique / restaurant</a>
-  <a class="btn btn-outline btn-sm" href="#available-couriers-map">⌖ Voir la carte GPS</a>
-  <a class="btn btn-outline btn-sm" href="#envoi-personnel">Envoyer mon propre colis</a>
+  <a class="btn btn-primary btn-sm" href="?page=acheter">Acheter en boutique / restaurant</a>
+  <a class="btn btn-outline btn-sm" href="?page=gps">⌖ Voir la carte GPS</a>
+  <a class="btn btn-outline btn-sm" href="?page=envoi">Envoyer mon propre colis</a>
   <a class="btn btn-outline btn-sm" href="#historique">Voir mes commandes</a>
   <a class="btn btn-outline btn-sm" href="#suivi-livraison">Suivre une livraison</a>
-  <a class="btn btn-outline btn-sm" href="#coligo-chat">Ouvrir la messagerie</a>
+  <a class="btn btn-outline btn-sm" href="?page=messagerie">Ouvrir la messagerie</a>
 </nav>
 <section class="snap-map-panel" id="available-couriers-map" aria-label="Carte des livreurs disponibles">
   <div class="snap-map-heading">
@@ -101,6 +102,7 @@
   </div>
   <div class="panel" id="panier">
     <div class="panel-h"><div><h2>Mon panier</h2><p>Panier indépendant. Totaux calculés côté serveur à la création commande.</p></div><button class="btn btn-outline btn-sm" id="cart-refresh" type="button">Rafraîchir</button></div>
+    <label class="field" style="margin:0 16px 12px"><span>Choisir la boutique ou le restaurant du panier</span><select id="cart-shop-select"><option value="">Choisir un établissement...</option></select></label>
     <div id="cart-box" class="muted">Aucun panier chargé.</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
       <button class="btn btn-primary btn-sm" id="btn-create-order" type="button" disabled>Créer la commande (serveur)</button>
@@ -186,6 +188,7 @@
   </div>
 </div>
 
+<script src="../assets/workspace-pages.js?v=workspace-pages-20261217-1"></script>
 <script src="../assets/config.js"></script>
 <script type="module">
 import { supabase } from '../assets/supabase-client.js';
@@ -499,12 +502,15 @@ function shopAvailabilityLabel(shop){return shopAcceptsOrders(shop)?'Ouvert':'Fe
 
 async function loadShops(){
   const sel = q('shop-select');
+  const cartSel = q('cart-shop-select');
   const { data, error } = await supabase.from('establishments').select('id,name,kind,is_available,hours_enabled,opening_hours').eq('status','approved').order('name');
-  if(error){ sel.innerHTML = '<option value="">Erreur chargement</option>'; q('catalog-products').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
-  if(!data || !data.length){ shopsById = new Map(); sel.innerHTML = '<option value="">Aucune Boutique ou aucun Restaurant approuvé</option>'; q('catalog-products').textContent = 'Aucun établissement actif pour le moment.'; return; }
+  if(error){ sel.innerHTML = '<option value="">Erreur chargement</option>'; if(cartSel) cartSel.innerHTML = '<option value="">Erreur chargement</option>'; q('catalog-products').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  if(!data || !data.length){ shopsById = new Map(); sel.innerHTML = '<option value="">Aucune Boutique ou aucun Restaurant approuvé</option>'; if(cartSel) cartSel.innerHTML = '<option value="">Aucun établissement disponible</option>'; q('catalog-products').textContent = 'Aucun établissement actif pour le moment.'; return; }
   shopsById = new Map(data.map(s=>[s.id,s]));
   const kindLabel = (k)=> k==='restaurant' ? 'Restaurant' : (k==='boutique' ? 'Boutique' : 'Établissement');
-  sel.innerHTML = '<option value="">-- Choisir --</option>' + data.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(kindLabel(s.kind))}) · ${shopAvailabilityLabel(s)}</option>`).join('');
+  const options = '<option value="">-- Choisir --</option>' + data.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(kindLabel(s.kind))}) · ${shopAvailabilityLabel(s)}</option>`).join('');
+  sel.innerHTML = options;
+  if(cartSel) cartSel.innerHTML = options;
 }
 
 async function loadProducts(shopId){
@@ -1191,9 +1197,10 @@ q('btn-pay-order').addEventListener('click',()=>{
 });
 q('market-search-form').addEventListener('submit', async (e)=>{ e.preventDefault(); await searchMarketplace(q('market-search').value); });
 q('shop-select').addEventListener('change', async (e)=>{ await loadProducts(e.target.value); await loadCart(e.target.value); });
+q('cart-shop-select')?.addEventListener('change', async (e)=>{ await loadCart(e.target.value); });
 q('cart-refresh').onclick = ()=> currentShop && loadCart(currentShop);
 q('orders-refresh').onclick = ()=> loadOrders();
-q('delivery-refresh').onclick = ()=> { loadClientMissions(); loadClientNotifications(); };
+q('delivery-refresh').onclick = ()=> loadClientMissions();
 q('notifications-refresh').onclick = ()=> loadClientNotifications();
 q('nego-order-select').addEventListener('change', (e)=> loadNegotiationForOrder(e.target.value));
 q('nego-refresh').onclick = ()=> { const id=q('nego-order-select').value; if(id) loadNegotiationForOrder(id); };
@@ -1201,16 +1208,21 @@ q('nego-propose').onclick = ()=> proposeOrCounterOffer();
 q('nego-accept').onclick = ()=> acceptCurrentOffer();
 q('nego-cancel').onclick = ()=> refuseNegotiation();
 
-startPublicCourierMapPolling();
-await loadShops();
-const initialSearch = new URLSearchParams(window.location.search).get('search') || '';
-if (initialSearch) { q('market-search').value = initialSearch; await searchMarketplace(initialSearch); }
-await loadOrders();
-await loadPersonalDeliveryRequests();
-await loadClientMissions();
-await loadClientNotifications();
-const firstNego = (lastOrders||[]).find(o=>['pending_payment','payment_failed'].includes(o.status));
-if(firstNego){ q('nego-order-select').value = firstNego.id; await loadNegotiationForOrder(firstNego.id); }
+if(new URLSearchParams(window.location.search).get('page')==='gps') startPublicCourierMapPolling();
+const activeWorkspacePage = new URLSearchParams(window.location.search).get('page') || 'accueil';
+if(['acheter','panier'].includes(activeWorkspacePage)){
+  await loadShops();
+  const initialSearch = new URLSearchParams(window.location.search).get('search') || '';
+  if (initialSearch) { q('market-search').value = initialSearch; await searchMarketplace(initialSearch); }
+}
+if(['commandes','negociation','panier'].includes(activeWorkspacePage)) await loadOrders();
+if(activeWorkspacePage==='envoi') await loadPersonalDeliveryRequests();
+if(activeWorkspacePage==='suivi') await loadClientMissions();
+if(activeWorkspacePage==='notifications') await loadClientNotifications();
+if(activeWorkspacePage==='negociation'){
+  const firstNego = (lastOrders||[]).find(o=>['pending_payment','payment_failed'].includes(o.status));
+  if(firstNego){ q('nego-order-select').value = firstNego.id; await loadNegotiationForOrder(firstNego.id); }
+}
 </script>
 <script type="module" src="../assets/chat.js"></script>
 </body></html>
