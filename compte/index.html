@@ -285,8 +285,16 @@ let mfaEnrollState = null;
 
 async function refreshMfa(){
   const status = q('mfa-status');
-  const { data, error } = await supabase.auth.mfa.listFactors();
-  const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const [factorResult, aalResult] = await withTimeout(Promise.all([
+    supabase.auth.mfa.listFactors(),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  ]), 12000);
+  const { data, error } = factorResult;
+  const { data: aalData, error: aalError } = aalResult;
+  if (aalError) {
+    status.innerHTML = `<span class="pill warn">MFA: vérification indisponible</span> <span class="muted" style="font-size:12px">${esc(aalError.message||'Réessayez.')}</span>`;
+    return;
+  }
   const currentAal = aalData?.currentLevel || 'inconnu';
   const nextAal = aalData?.nextLevel || 'inconnu';
   if(error){ status.innerHTML = `<span class="pill warn">MFA: indisponible</span> <span class="muted" style="font-size:12px">${esc(error.message||'')}</span>`; return; }
@@ -336,10 +344,10 @@ q('profile-avatar-upload').onclick=async()=>{
     const {error:uploadError}=await withTimeout(supabase.storage.from('profile-photos').upload(path,file,{contentType:file.type,upsert:false}),20000);
     if(uploadError)throw uploadError;
     const {error:updateError}=await withTimeout(supabase.from('profiles').update({avatar_path:path}).eq('id',user.id),15000);
-    if(updateError){await supabase.storage.from('profile-photos').remove([path]);throw updateError;}
+    if(updateError){await withTimeout(supabase.storage.from('profile-photos').remove([path]),10000);throw updateError;}
     const oldPath=currentAvatarPath;
     await loadProfileAvatar(user.id);
-    if(oldPath&&oldPath!==path) await supabase.storage.from('profile-photos').remove([oldPath]);
+    if(oldPath&&oldPath!==path) await withTimeout(supabase.storage.from('profile-photos').remove([oldPath]),10000);
     q('profile-avatar-file').value='';
     setMsg(q('profile-avatar-msg'),'Photo de profil enregistrée.','ok');
   }catch(e){setMsg(q('profile-avatar-msg'),e.message||"Impossible d'enregistrer la photo.",'err');}
@@ -355,7 +363,7 @@ q('profile-avatar-remove').onclick=async()=>{
     const oldPath=currentAvatarPath;
     const {error}=await withTimeout(supabase.from('profiles').update({avatar_path:null}).eq('id',user.id),15000);
     if(error)throw error;
-    await supabase.storage.from('profile-photos').remove([oldPath]);
+    await withTimeout(supabase.storage.from('profile-photos').remove([oldPath]),10000);
     await loadProfileAvatar(user.id);
     setMsg(q('profile-avatar-msg'),'Photo de profil supprimée.','ok');
   }catch(e){setMsg(q('profile-avatar-msg'),e.message||'Suppression impossible.','err');}
@@ -753,17 +761,17 @@ async function uploadIdentityDocument(){
   button.disabled=true;
   const oldLabel=button.textContent;button.textContent='Envoi des 3 photos...';
   try{
-    const {data:{user},error:userError}=await supabase.auth.getUser();
+    const {data:{user},error:userError}=await withTimeout(supabase.auth.getUser(),10000);
     if(userError||!user)throw userError||new Error('Session expirée.');
     const uploaded=[];
     for(const item of files){
       const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[item.file.type];
       const path=user.id+'/'+item.type+'/'+crypto.randomUUID()+'.'+ext;
-      const up=await supabase.storage.from('identity-verification').upload(path,item.file,{contentType:item.file.type,upsert:false});
+      const up=await withTimeout(supabase.storage.from('identity-verification').upload(path,item.file,{contentType:item.file.type,upsert:false}),20000);
       if(up.error)throw new Error('Échec du dépôt '+item.type+' : '+up.error.message);
       uploaded.push({user_id:user.id,document_type:item.type,storage_path:path,mime_type:item.file.type,file_size_bytes:item.file.size});
     }
-    const ins=await supabase.from('identity_verification_documents').insert(uploaded);
+    const ins=await withTimeout(supabase.from('identity_verification_documents').insert(uploaded),15000);
     if(ins.error)throw new Error('Les fichiers sont déposés mais leur enregistrement a échoué : '+ins.error.message);
     q('identity-document-file').value='';q('identity-document-front').value='';q('identity-document-back').value='';
     setMsg(q('identity-document-msg'),'Les 3 justificatifs (selfie, RECTO et VERSO) ont été envoyés et enregistrés.','ok');
