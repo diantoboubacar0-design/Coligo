@@ -29,7 +29,8 @@
       commandes: ['#commandes'],
       produits: ['#produits', '#stock'],
       livraisons: ['#livraisons'],
-      finance: ['#finance', '#withdrawals', '#earnings-history'],
+      finance: ['#finance'],
+      retraits: ['#withdrawals', '#earnings-history'],
       vitrine: ['#vitrine'],
       disponibilite: ['#availability'],
       profil: ['#etablissement', '#merchant-profile'],
@@ -51,7 +52,7 @@
     accueil:'Accueil', gps:'GPS et carte', acheter:'Acheter', envoi:'Envoyer un colis',
     commandes:'Commandes', suivi:'Suivi', negociation:'Négociation', messagerie:'Messagerie',
     notifications:'Notifications', paiement:'Paiement', securite:'Sécurité',
-    produits:'Produits / Menu', livraisons:'Livraisons', finance:'Finance et retraits',
+    produits:'Produits / Menu', livraisons:'Livraisons', finance:'Finance', retraits:'Retraits',
     vitrine:'Vitrine', disponibilite:'Disponibilité et horaires', profil:'Mon profil',
     missions:'Missions', retraits:'Mes gains et retraits'
   };
@@ -113,7 +114,7 @@
         else if (/commandes/.test(text)) target = 'commandes';
         else if (/suivi/.test(text)) target = 'suivi';
         else if (/missions/.test(text)) target = 'missions';
-        else if (/retraits|gains/.test(text)) target = isDriver ? 'retraits' : 'finance';
+        else if (/retraits|gains/.test(text)) target = 'retraits';
         else if (/livraisons/.test(text)) target = 'livraisons';
         else if (/finance/.test(text)) target = 'finance';
         else if (/vitrine/.test(text)) target = 'vitrine';
