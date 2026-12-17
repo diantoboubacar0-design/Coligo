@@ -1,7 +1,9 @@
 import { supabase } from './supabase-client.js';
 
 const root = document.getElementById('coligo-chat');
-if (root) {
+const workspacePage = new URLSearchParams(location.search).get('page') || 'accueil';
+const isWorkspaceRoute = document.body.classList.contains('client-space') || !!document.body.dataset.merchantSpace || /\\/livreur\\//.test(location.pathname);
+if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
   root.innerHTML = `
     <div class="panel-h"><div><h2>Messagerie ColiGo</h2><p>Échange privé lié à une commande ou une livraison.</p></div><button class="btn btn-outline btn-sm" type="button" id="coligo-chat-refresh">Rafraîchir</button></div>
     <p id="coligo-chat-status" class="muted" role="status">Choisissez « Contacter » depuis une commande ou une mission.</p>
