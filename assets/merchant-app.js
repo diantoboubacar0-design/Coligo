@@ -219,7 +219,7 @@ async function selectEst(est){
   disableAll(!allowed);
   if(!allowed) setMsg("Établissement non approuvé: gestion catalogue/commandes bloquée (statut réel).", 'err');
   else setMsg('Établissement chargé.', 'ok');
-  await Promise.all([loadProducts(), loadOrders(), loadFinanceSummary()]);
+  await Promise.all([loadProducts(), loadOrders(), loadFinanceSummary(), loadDashboardSummary()]);
 }
 
 function readProductForm(){
@@ -369,6 +369,54 @@ async function loadFinanceSummary(){
   q('k-net').textContent = money(paid) + ' (brut payé)';
 }
 
+async function loadDashboardSummary(){
+  if(!currentEst) return;
+  const {data:orders,error}=await supabase.from('orders')
+    .select('id,status,product_total_xof,delivery_fee_xof,client_total_xof,created_at')
+    .eq('establishment_id',currentEst.id);
+  if(error) throw error;
+  const rows=orders||[];
+  const paidRows=rows.filter(o=>['paid','confirmed','preparing','ready','delivering','delivered'].includes(o.status));
+  const grossPaid=paidRows.reduce((sum,o)=>sum+Number(o.client_total_xof||0),0);
+  const revenueTotal=paidRows.reduce((sum,o)=>sum+Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0),0);
+  const now=new Date();
+  const monday=new Date(now);
+  monday.setHours(0,0,0,0);
+  const day=(monday.getDay()+6)%7;
+  monday.setDate(monday.getDate()-day);
+  const weekRows=paidRows.filter(o=>o.created_at&&new Date(o.created_at)>=monday);
+  const revenueWeek=weekRows.reduce((sum,o)=>sum+Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0),0);
+  const delivered=rows.filter(o=>o.status==='delivered').length;
+  q('dash-revenue-total').textContent=money(revenueTotal);
+  q('dash-revenue-week').textContent=money(revenueWeek);
+  q('dash-orders').textContent=String(rows.length);
+  q('dash-delivered').textContent=String(delivered);
+  q('dash-gross-paid').textContent=money(grossPaid);
+  // Net réel disponible dans le portefeuille : crédit marchand après livraison confirmée.
+  const {data:credits,error:creditsError}=await supabase.from('merchant_wallet_transactions')
+    .select('amount_xof').eq('establishment_id',currentEst.id).eq('merchant_space','boutique');
+  if(creditsError){
+    q('dash-net').textContent='—';
+    q('dash-net').title='Net indisponible : '+(creditsError.message||'lecture impossible');
+  }else{
+    const net= (credits||[]).reduce((sum,row)=>sum+Number(row.amount_xof||0),0);
+    q('dash-net').textContent=money(net);
+    q('dash-net').title='Total net réellement crédité au portefeuille après livraison.';
+  }
+}
+
+async function loadMerchantGreeting(){
+  const heading=q('merchant-greeting');
+  if(!heading) return;
+  try{
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user){heading.textContent='Bonjour';return;}
+    const {data:profile}=await supabase.from('profiles').select('display_name').eq('id',user.id).maybeSingle();
+    const name=(profile?.display_name||user.user_metadata?.first_name||user.user_metadata?.full_name||user.user_metadata?.name||'').trim();
+    heading.textContent=name?'Bonjour '+name:'Bonjour';
+  }catch(error){ heading.textContent='Bonjour'; }
+}
+
 async function refreshAll(){
   await loadMyEstablishments();
   if(currentEst){ await loadStockHistory(); await fillStockProductSelect(); }
@@ -382,6 +430,7 @@ function fillStockProductSelect(){
 async function main(){
   try{
     fillProductForm(null);
+    await loadMerchantGreeting();
     await loadMyEstablishments();
     await loadStockHistory();
     fillStockProductSelect();
