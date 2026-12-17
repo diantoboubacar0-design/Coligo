@@ -311,7 +311,7 @@ async function loadProducts(){
   const box=q('products-box');
   if(!currentEst){ box.textContent='Aucun établissement.'; return; }
   const { data, error } = await supabase.from('products').select('id,name,description,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,track_stock,is_active,image_url,image_urls,updated_at,created_at').eq('establishment_id', currentEst.id).order('created_at',{ascending:false});
-  if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(productErrorMessage(error)); return; }
   currentProducts = data||[];
   renderProductKpis();
   renderProductList();
