@@ -176,7 +176,8 @@
     <label class="field" style="margin-top:8px"><span>Type de colis</span><select id="package-type"><option value="">Choisir le type de colis...</option><option value="Documents">Documents</option><option value="Vêtements / chaussures">Vêtements / chaussures</option><option value="Aliments">Aliments</option><option value="Électronique">Électronique</option><option value="Colis fragile">Colis fragile</option><option value="Colis volumineux">Colis volumineux</option><option value="Autre">Autre</option></select></label>
     <label class="field" style="margin-top:8px"><span>Précisions sur le colis (facultatif)</span><textarea id="package-details" rows="2" maxlength="400" placeholder="Ex. carton moyen, emballage fragile..."></textarea></label>
     <label class="field" style="margin-top:8px"><span>Photo du colis (facultatif, JPG/PNG/WebP, 5 Mo max.)</span><input id="package-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
-    <label class="field" style="margin-top:8px"><span>Montant livraison proposé (FCFA)</span><input id="nego-amount" type="number" min="0" step="1" placeholder="Ex: 1000"></label>
+    <label class="field" style="margin-top:8px"><span>Adresse où récupérer la commande *</span><textarea id="nego-dropoff-address" rows="2" maxlength="500" placeholder="Quartier, rue, repère précis..." required></textarea></label>
+    <label class="field" style="margin-top:8px"><span>Montant de livraison proposé au livreur (FCFA)</span><input id="nego-amount" type="number" min="0" step="1" placeholder="Ex: 1000"></label>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input id="nego-photo-required" type="checkbox"> Demander une photo de remise (livreur privé uniquement)</label>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
       <button class="btn btn-primary btn-sm" id="nego-propose" type="button">Proposer / Contre-proposer</button>
@@ -191,10 +192,10 @@
     <div class="panel-h"><div><h2>Paiement transparent</h2><p>Avant paiement, le détail est affiché clairement.</p></div><a class="btn btn-outline btn-sm" href="../paiement/index.html">Ouvrir le paiement</a></div>
     <table class="table"><thead><tr><th>Élément</th><th>Règle</th></tr></thead><tbody>
       <tr><td>Prix produits</td><td>Prix commerçant (affiché tel quel)</td></tr>
-      <tr><td>Frais de livraison</td><td>Proposition négociable, séparés du prix produit. <strong>Verrouillés uniquement après accord mutuel</strong>.</td></tr>
+      <tr><td>Frais de livraison</td><td>Réglés directement au livreur choisi, après paiement des produits sur ColiGo.</td></tr>
       <tr><td>Participation client aux frais Saspay</td><td>Part configurable admin (50/50 par défaut), affichée avant validation; appliquée uniquement quand le frais réel SasPay est connu/configuré. Aucun frais caché.</td></tr>
       <tr><td>Commission ColiGo</td><td>20% initial (configurable) sur les <strong>frais de livraison uniquement</strong>, jamais sur les produits.</td></tr>
-      <tr><td>Confirmation</td><td>Paiement possible uniquement après verrouillage des frais. Marqué payé uniquement après vérification serveur SasPay <code>SUCCESS</code> / webhook signé.</td></tr>
+      <tr><td>Confirmation</td><td>Le client paie uniquement les produits. Il recherche ensuite un livreur. Marqué payé uniquement après vérification serveur SasPay <code>SUCCESS</code> / webhook signé.</td></tr>
     </tbody></table>
   </div>
 </section>
