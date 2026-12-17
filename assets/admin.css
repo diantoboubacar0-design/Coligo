@@ -431,3 +431,58 @@ html.coligo-mobile-device body.client-space .admin-main>:nth-child(11){order:14}
  html[data-client-page] body.client-space .admin-main>#envoi-personnel{order:1}
  html[data-client-page] body.client-space .admin-mobile-bottom-nav{z-index:1000}
 }
+
+
+/* ColiGo client account — Chariow-inspired Android account organization */
+.account-page{background:#f5f7fb}
+.account-main{max-width:900px!important;margin:24px auto!important;padding:0 16px 110px!important}
+.account-shell{border:1px solid #e5eaf2;border-radius:24px;padding:clamp(16px,3vw,28px);box-shadow:0 12px 36px rgba(11,18,32,.07)}
+.account-heading{align-items:center;margin-bottom:18px}
+.account-heading h1{font-size:clamp(26px,4vw,34px)}
+.account-heading-actions{display:flex;gap:8px;flex-wrap:wrap}
+.account-welcome{display:flex;align-items:center;gap:16px;padding:20px;border:1px solid #e3e9f3;border-radius:20px;background:linear-gradient(110deg,#fff 0%,#f8fbff 72%,#fff4e8 100%);margin:8px 0 24px;min-width:0}
+.account-welcome-avatar{width:72px;height:72px;flex:0 0 72px;border-radius:50%;display:grid;place-items:center;background:#0b1b34;color:#ff8a18;font-size:30px;font-weight:800;border:4px solid #fff;box-shadow:0 3px 14px #0b12201a}
+.account-welcome-copy{min-width:0;flex:1}
+.account-kicker{font-size:10px;letter-spacing:.14em;font-weight:800;color:#f07813}
+.account-welcome-copy h2{margin:4px 0;color:#0b1220;font-size:22px}
+.account-welcome-copy p{margin:3px 0 0;font-size:12px;overflow-wrap:anywhere}
+.account-welcome-mark{padding:8px 12px;border-radius:999px;background:#e9f8ef;color:#16804b;font-size:11px;font-weight:800;white-space:nowrap}
+.account-section-label{display:flex;align-items:center;gap:12px;margin:24px 0 12px}
+.account-section-label>span{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:#fff0df;color:#ed790c;font-size:12px;font-weight:800}
+.account-section-label strong,.account-section-label small{display:block}
+.account-section-label strong{font-size:16px;color:#0b1220}
+.account-section-label small{font-size:11px;color:#718096;margin-top:2px}
+.account-card{padding:18px;margin:12px 0;border:1px solid #e5eaf2;border-radius:17px;background:#fff;box-shadow:0 3px 12px rgba(11,18,32,.035)}
+.account-card h2,.account-card h3{color:#0b1b34}
+.account-card h3{font-size:16px;margin:0 0 12px!important}
+.account-settings{gap:10px}
+.account-security-card{width:100%}
+.account-page .commission-box hr{border-color:#edf0f5!important;margin:14px 0!important}
+.account-page .field span{font-weight:700;color:#334155}
+.account-page input,.account-page select{border-radius:11px}
+.account-page #identity-verification{padding:18px;border:1px solid #e5eaf2;border-radius:17px;background:#fff}
+.account-page #identity-verification h2{font-size:19px;color:#0b1b34}
+.account-page #identity-verification>h3{font-size:15px;color:#0b1b34}
+.account-bottom-nav{display:none}
+@media(max-width:1024px){
+ .account-page{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ .account-main{margin:12px auto!important;padding:0 10px 24px!important}
+ .account-shell{padding:14px;border-radius:20px}
+ .account-heading{align-items:flex-start;gap:10px}
+ .account-heading h1{font-size:25px}
+ .account-heading-actions .btn{min-height:40px}
+ .account-welcome{padding:15px;gap:12px;border-radius:17px}
+ .account-welcome-avatar{width:58px;height:58px;flex-basis:58px;font-size:24px}
+ .account-welcome-copy h2{font-size:19px}
+ .account-welcome-mark{font-size:10px;padding:7px 9px}
+ .account-section-label{margin:20px 0 10px}
+ .account-card{padding:14px;border-radius:15px}
+ .account-settings{gap:8px}
+ .account-bottom-nav{position:fixed;z-index:700;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:8px 5px calc(8px + env(safe-area-inset-bottom));background:#0b1b34;border-top:1px solid #26364e;box-shadow:0 -5px 20px #0b122026}
+ .account-bottom-nav a{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;text-decoration:none;font-weight:700;padding:3px 0}
+ .account-bottom-nav a span{font-size:21px;line-height:1.1}
+ .account-bottom-nav a small{font-size:9px;white-space:nowrap}
+ .account-bottom-nav a.is-active{color:#ff8a18;position:relative}
+ .account-bottom-nav a.is-active:after{content:"";position:absolute;bottom:-8px;left:15%;right:15%;height:3px;border-radius:4px;background:#ff8a18}
+}
+@media(max-width:380px){.account-welcome-mark{display:none}.account-heading-actions .btn{font-size:11px;padding:8px}.account-bottom-nav a small{font-size:8px}}
