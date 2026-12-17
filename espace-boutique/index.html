@@ -12,6 +12,26 @@
 .merchant-dashboard-grid .kpi-value{overflow-wrap:anywhere;font-size:clamp(20px,2.4vw,30px)}
 .merchant-dashboard-grid .kpi-sub{line-height:1.5}
 @media(max-width:480px){.merchant-dashboard-grid{gap:10px}.merchant-dashboard-grid .kpi-card{padding:14px;min-height:128px}.merchant-dashboard-grid .kpi-label{font-size:12px}.merchant-dashboard-grid .kpi-value{font-size:19px}}
+
+.merchant-orders-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 16px 16px}
+.merchant-orders-summary article{background:#f4f6f9;border:1px solid #e5eaf0;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.merchant-orders-summary strong{font-size:24px;color:#0B1220}.merchant-orders-summary span{font-size:12px;color:#64748b}
+.merchant-orders-tools{padding:0 16px 16px;display:grid;gap:12px}.merchant-orders-tools input{width:100%;min-height:44px;border:1px solid #dbe2ea;border-radius:12px;padding:10px 13px;font:inherit}
+.merchant-orders-filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}
+.merchant-orders-filters button{white-space:nowrap;border:1px solid #dbe2ea;border-radius:999px;background:#fff;padding:8px 13px;font:600 12px inherit;color:#334155;cursor:pointer}
+.merchant-orders-filters button.active{background:#0B1220;color:#fff;border-color:#0B1220}
+.merchant-orders-list{padding:0 16px 16px;display:grid;gap:12px}
+.merchant-order-card{border:1px solid #e2e8f0;border-radius:16px;padding:15px;background:#fff;min-width:0}
+.merchant-order-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.merchant-order-ref{font-weight:800;color:#0B1220;overflow-wrap:anywhere}.merchant-order-date{font-size:12px;color:#64748b;margin-top:4px}
+.merchant-order-status{display:inline-flex;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:700;background:#eef2f7;color:#334155}
+.merchant-order-status.ok{background:#dcfce7;color:#166534}.merchant-order-status.warn{background:#fef3c7;color:#92400e}.merchant-order-status.info{background:#dbeafe;color:#1d4ed8}.merchant-order-status.bad{background:#fee2e2;color:#991b1b}
+.merchant-order-amounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.merchant-order-amounts div{background:#f8fafc;border-radius:10px;padding:10px;min-width:0}
+.merchant-order-amounts span{display:block;font-size:11px;color:#64748b;margin-bottom:4px}.merchant-order-amounts strong{font-size:13px;overflow-wrap:anywhere;color:#0f172a}
+.merchant-order-meta{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:12px;color:#64748b}
+.merchant-order-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.merchant-order-actions button{min-height:36px}
+@media(max-width:560px){.merchant-orders-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.merchant-orders-summary article{padding:12px}.merchant-order-amounts{grid-template-columns:1fr 1fr}.merchant-order-amounts div:last-child{grid-column:1/-1}.merchant-order-card{padding:13px}}
 </style></head><body class="admin-body" data-merchant-space="boutique"><div class="admin-app">
 <aside class="sidebar">
   <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
@@ -93,8 +113,28 @@
   </div>
 </section>
 <section class="panel" id="coligo-chat" style="margin-top:22px"></section>\n<section class="panel" id="commandes" style="margin-top:22px">
-  <div class="panel-h"><div><h2>Commandes reçues</h2><p>Statuts réels. Paiement confirmé uniquement côté serveur SasPay.</p></div></div>
-  <div id="orders-box" class="muted">Chargement...</div>
+  <div class="panel-h"><div><h2>Commandes reçues</h2><p>Suivez chaque commande et mettez à jour son avancement. Seuls les paiements confirmés côté serveur sont traités comme payés.</p></div><button class="btn btn-outline btn-sm" id="orders-refresh" type="button">Actualiser</button></div>
+  <div class="merchant-orders-summary" aria-label="Résumé des commandes">
+    <article><strong id="orders-count-total">—</strong><span>Commandes récentes</span></article>
+    <article><strong id="orders-count-confirm">—</strong><span>À confirmer</span></article>
+    <article><strong id="orders-count-preparing">—</strong><span>En préparation</span></article>
+    <article><strong id="orders-count-delivered">—</strong><span>Livrées</span></article>
+  </div>
+  <div class="merchant-orders-tools">
+    <input id="orders-search" type="search" placeholder="Rechercher une référence ou un paiement…" aria-label="Rechercher une commande">
+    <div id="orders-filters" class="merchant-orders-filters" aria-label="Filtrer les commandes">
+      <button type="button" class="active" data-order-filter="all">Toutes</button>
+      <button type="button" data-order-filter="paid">À confirmer</button>
+      <button type="button" data-order-filter="confirmed">Confirmées</button>
+      <button type="button" data-order-filter="preparing">En préparation</button>
+      <button type="button" data-order-filter="ready">Prêtes</button>
+      <button type="button" data-order-filter="delivering">En livraison</button>
+      <button type="button" data-order-filter="delivered">Livrées</button>
+      <button type="button" data-order-filter="cancelled">Annulées</button>
+      <button type="button" data-order-filter="pending_payment">Paiement en attente</button>
+    </div>
+  </div>
+  <div id="orders-box" class="merchant-orders-list" aria-live="polite"><p class="muted">Chargement des commandes…</p></div>
 </section>
 <section class="panel-grid" style="margin-top:22px">
   <div class="panel" id="livraisons"><div class="panel-h"><div><h2>Livraisons</h2><p>Suivi opérationnel (phase suivante). Pas de statut fictif.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucune donnée de livraison connectée en Phase 2.</p></div></div>
