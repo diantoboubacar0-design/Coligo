@@ -488,4 +488,20 @@ async function main(){
   const ordersRefresh=q('orders-refresh'); if(ordersRefresh) ordersRefresh.addEventListener('click', ()=>loadOrders().catch(console.error));
 }
 
+let adminRealtimeRefreshTimer = null;
+let adminRealtimeRefreshBusy = false;
+const ADMIN_LIVE_TABLES = new Set(['user_roles','establishments','orders','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events','withdrawal_requests','driver_withdrawal_requests','driver_wallets','driver_wallet_transactions','merchant_wallets','merchant_wallet_transactions','coligo_commission_withdrawals','saspay_wallet_snapshots']);
+async function refreshAdminLive() {
+  if (document.hidden || adminRealtimeRefreshBusy) return;
+  adminRealtimeRefreshBusy = true;
+  try { await refreshCurrentPage(); } catch (error) { console.warn('ColiGo admin live refresh:', error); }
+  finally { adminRealtimeRefreshBusy = false; }
+}
+window.addEventListener('coligo:db-change', event => {
+  if (!ADMIN_LIVE_TABLES.has(event.detail?.table)) return;
+  clearTimeout(adminRealtimeRefreshTimer);
+  adminRealtimeRefreshTimer = setTimeout(refreshAdminLive, 250);
+});
+window.addEventListener('coligo:live-fallback', refreshAdminLive);
+
 main().catch(err=>{ console.error(err); setMsg('admin-msg', err.message || String(err), false); });
