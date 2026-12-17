@@ -29,7 +29,8 @@ export async function guardPage({ rolesAllowed = null, requireApprovedRole = fal
     // Une seconde lecture couvre les démarrages mobiles où le stockage n'est
     // pas immédiatement disponible au premier cycle.
     await wait(350);
-    sessionResult = await withTimeout(supabase.auth.getSession(), 8000, 'session_check');
+    try { sessionResult = await withTimeout(supabase.auth.getSession(), 8000, 'session_check'); }
+    catch (error) { console.error('ColiGo session retry timed out', error); showRetry('La restauration de votre session prend trop de temps. Votre session est conservée. Réessayez.'); return null; }
     session = sessionResult.data?.session || null;
   }
   if (!session) {
