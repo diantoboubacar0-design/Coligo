@@ -564,6 +564,29 @@ await loadDriverProfileCompletion();
 await loadMissions();
 await loadMissionProgress();
 if(new URLSearchParams(location.search).get('page')==='notifications') await loadDriverNotifications();
+let driverLiveRefreshTimer = null;
+let driverLiveRefreshBusy = false;
+async function refreshDriverLive(table = '*') {
+  if (document.hidden || driverLiveRefreshBusy) return;
+  driverLiveRefreshBusy = true;
+  try {
+    if (['*','driver_profiles','user_roles'].includes(table)) await loadDriverProfileCompletion();
+    if (['*','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events'].includes(table)) {
+      await Promise.all([loadMissions(), loadMissionProgress()]);
+    }
+    if (['*','user_notifications'].includes(table) && new URLSearchParams(location.search).get('page')==='notifications') await loadDriverNotifications();
+    if (['*','driver_wallets','driver_wallet_transactions','driver_withdrawal_requests'].includes(table)) await loadDriverWallet();
+  } catch (error) { console.warn('ColiGo driver live refresh:', error); }
+  finally { driverLiveRefreshBusy = false; }
+}
+const DRIVER_LIVE_TABLES = new Set(['driver_profiles','user_roles','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events','user_notifications','driver_wallets','driver_wallet_transactions','driver_withdrawal_requests']);
+window.addEventListener('coligo:db-change', event => {
+  const table = event.detail?.table;
+  if (!DRIVER_LIVE_TABLES.has(table)) return;
+  clearTimeout(driverLiveRefreshTimer);
+  driverLiveRefreshTimer = setTimeout(() => refreshDriverLive(table), 220);
+});
+window.addEventListener('coligo:live-fallback', () => refreshDriverLive('*'));
 </script>
 <script type="module" src="../assets/chat.js"></script>
 

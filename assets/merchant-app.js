@@ -402,4 +402,25 @@ async function main(){
 const _loadProducts = loadProducts;
 loadProducts = async function(){ await _loadProducts(); fillStockProductSelect(); };
 
+let merchantRealtimeRefreshTimer = null;
+let merchantRealtimeRefreshBusy = false;
+const MERCHANT_LIVE_TABLES = new Set(['establishments','products','product_stock_movements','orders','merchant_wallets','merchant_wallet_transactions','withdrawal_requests']);
+async function refreshMerchantLive() {
+  if (document.hidden || merchantRealtimeRefreshBusy) return;
+  merchantRealtimeRefreshBusy = true;
+  try {
+    await loadMyEstablishments();
+    // loadMyEstablishments -> selectEst already reloads products, orders and finance.
+    // Only the stock movement history needs an additional refresh here.
+    if (currentEst) await loadStockHistory();
+  } catch (error) { console.warn('ColiGo merchant live refresh:', error); }
+  finally { merchantRealtimeRefreshBusy = false; }
+}
+window.addEventListener('coligo:db-change', event => {
+  if (!MERCHANT_LIVE_TABLES.has(event.detail?.table)) return;
+  clearTimeout(merchantRealtimeRefreshTimer);
+  merchantRealtimeRefreshTimer = setTimeout(refreshMerchantLive, 300);
+});
+window.addEventListener('coligo:live-fallback', refreshMerchantLive);
+
 await main();

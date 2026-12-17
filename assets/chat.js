@@ -183,6 +183,24 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
   refresh.addEventListener('click', async () => {
     await Promise.all([loadMessages(), renderConversationList()]);
   });
+  let liveChatRefreshTimer = null;
+  let liveChatRefreshBusy = false;
+  async function refreshChatFromRealtime() {
+    if (document.hidden || liveChatRefreshBusy) return;
+    liveChatRefreshBusy = true;
+    try {
+      if (conversationId) await loadMessages();
+      await renderConversationList();
+    } finally {
+      liveChatRefreshBusy = false;
+    }
+  }
+  window.addEventListener('coligo:db-change', event => {
+    if (!['coligo_messages', 'coligo_conversations'].includes(event.detail?.table)) return;
+    clearTimeout(liveChatRefreshTimer);
+    liveChatRefreshTimer = setTimeout(refreshChatFromRealtime, 180);
+  });
+  window.addEventListener('coligo:live-fallback', refreshChatFromRealtime);
   renderConversationList();
   document.getElementById('coligo-chat-form').addEventListener('submit', async event => {
     event.preventDefault();

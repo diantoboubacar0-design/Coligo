@@ -781,5 +781,12 @@ q('identity-document-upload')?.addEventListener('click',uploadIdentityDocument);
 updateIdentityOptions();
 updateVehicleClassVisibility();
 
+let accountLiveRefreshTimer = null;
+window.addEventListener('coligo:db-change', event => {
+  if (event.detail?.table !== 'user_roles' || document.hidden) return;
+  if (document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  clearTimeout(accountLiveRefreshTimer);
+  accountLiveRefreshTimer = setTimeout(() => refresh().catch(error => console.warn('ColiGo account live refresh:', error)), 350);
+});
 refresh();
 </script></body></html>
