@@ -33,7 +33,7 @@
       var item = document.createElement('a');
       item.className = 'admin-mobile-tab';
       item.href = source.href;
-      var label = (source.textContent || '').replace(/\\s+/g, ' ').trim();
+      var label = (source.textContent || '').replace(/\s+/g, ' ').trim();
       if (label.length > 15) label = label.slice(0, 14) + '…';
       var icons = ['⌂', '▤', '◈', '⋯'];
       var icon = document.createElement('span');
@@ -43,9 +43,9 @@
       caption.textContent = label || 'Espace';
       item.appendChild(icon);
       item.appendChild(caption);
-      var current = location.pathname.replace(/\\/$/, '');
+      var current = location.pathname.replace(/\/$/, '');
       var target = new URL(source.href, location.href);
-      if ((target.pathname.replace(/\\/$/, '') === current) ||
+      if ((target.pathname.replace(/\/$/, '') === current) ||
           (target.hash && target.hash === location.hash && target.pathname === location.pathname)) {
         item.classList.add('is-active');
       }
