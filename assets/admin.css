@@ -620,3 +620,22 @@ html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-va
 html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-sub{
   font-size:13px!important;line-height:1.5!important;
 }
+
+
+/* Force the four client Accueil statistics into one full-width vertical column. */
+@media(max-width:1100px){
+  html[data-client-page="accueil"] body.client-space .admin-main > section.kpi-grid{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-flow:row!important;
+    gap:16px!important;
+    width:100%!important;
+  }
+  html[data-client-page="accueil"] body.client-space .admin-main > section.kpi-grid > .kpi-card{
+    grid-column:1 / -1!important;
+    width:100%!important;
+    min-height:190px!important;
+    box-sizing:border-box!important;
+    padding:22px!important;
+  }
+}
