@@ -174,12 +174,22 @@ Deno.serve(async (req) => {
     financeConfig.saspay_fee_split_enabled = Boolean(order.fee_split_applied ?? financeConfig.saspay_fee_split_enabled);
     financeConfig.saspay_fee_client_percent = Number(order.fee_split_client_percent ?? financeConfig.saspay_fee_client_percent);
     financeConfig.saspay_fee_merchant_percent = Number(order.fee_split_merchant_percent ?? financeConfig.saspay_fee_merchant_percent);
+    if (order.saspay_fee_source === "coligo_estimate") financeConfig.saspay_fee_mode = "estimated_percentage";
+    financeConfig.saspay_fee_estimated_rate_percent = Number(order.saspay_fee_estimated_rate_percent ?? financeConfig.saspay_fee_estimated_rate_percent);
   const breakdown = computeBreakdown({
     product_amount_xof: Number(order.product_amount_xof ?? order.amount_xof ?? 0),
     delivery_fee_xof: Number(order.delivery_fee_xof ?? 0),
     reported_fee_xof: reportedFeeXof,
     config: financeConfig,
   });
+  // Keep the amount already collected from the customer unchanged. If SasPay reports
+  // a different real fee, reconcile the remaining difference against the merchant share.
+  if (reportedFeeXof != null && order.saspay_fee_source === "coligo_estimate") {
+    const actualFee = breakdown.saspay_fee_total_xof;
+    breakdown.saspay_fee_client_xof = Math.min(actualFee, Number(order.saspay_fee_client_xof || 0));
+    breakdown.saspay_fee_merchant_xof = Math.max(0, actualFee - breakdown.saspay_fee_client_xof);
+    breakdown.merchant_net_xof = Math.max(0, Number(order.product_amount_xof || 0) - breakdown.saspay_fee_merchant_xof);
+  }
 
   const patch: Record<string, unknown> = {
     saspay_status: verified?.status || sessionStatus,
@@ -193,6 +203,7 @@ Deno.serve(async (req) => {
     fee_split_applied: breakdown.fee_split_applied,
     fee_split_client_percent: breakdown.fee_split_client_percent,
     fee_split_merchant_percent: breakdown.fee_split_merchant_percent,
+    saspay_fee_estimated_rate_percent: breakdown.saspay_fee_estimated_rate_percent,
     coligo_commission_percent: breakdown.coligo_commission_percent,
     coligo_commission_base: breakdown.coligo_commission_base,
     coligo_commission_amount_xof: breakdown.coligo_commission_amount_xof,
@@ -258,6 +269,7 @@ Deno.serve(async (req) => {
         saspay_fee_client_xof: patch.saspay_fee_client_xof,
         saspay_fee_merchant_xof: patch.saspay_fee_merchant_xof,
         saspay_fee_source: patch.saspay_fee_source,
+        saspay_fee_estimated_rate_percent: breakdown.saspay_fee_estimated_rate_percent,
         coligo_commission_percent: patch.coligo_commission_percent,
         coligo_commission_base: patch.coligo_commission_base,
         coligo_commission_amount_xof: patch.coligo_commission_amount_xof,
