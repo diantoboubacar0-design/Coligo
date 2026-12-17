@@ -320,34 +320,95 @@ async function loadStockHistory(){
     <tr><td style="font-size:12px">${esc(fmt(m.created_at))}</td><td>${esc(m.products?.name||'-')}</td><td>${m.delta>0?'+':''}${Number(m.delta)}</td><td>${m.stock_before}</td><td>${m.stock_after}</td><td>${esc(m.reason||'')}${m.note?`<div class="muted" style="font-size:11px">${esc(m.note)}</div>`:''}</td></tr>`).join('') + '</tbody></table>';
 }
 
+let merchantOrders = [];
+let merchantOrderFilter = 'all';
+let merchantOrderSearch = '';
+
+const orderStatusLabels = {
+  pending_payment:'Paiement en attente', payment_failed:'Paiement échoué',
+  paid:'À confirmer', confirmed:'Confirmée', preparing:'En préparation',
+  ready:'Prête', delivering:'En livraison', delivered:'Livrée', cancelled:'Annulée'
+};
+function orderStatusClass(status){
+  if(status==='delivered') return 'ok';
+  if(['paid','pending_payment'].includes(status)) return 'warn';
+  if(['confirmed','preparing','ready','delivering'].includes(status)) return 'info';
+  if(['cancelled','payment_failed'].includes(status)) return 'bad';
+  return '';
+}
+function orderActions(status){
+  const actions=[];
+  if(status==='paid') actions.push(['confirmed','Confirmer la commande']);
+  if(status==='confirmed') actions.push(['preparing','Commencer la préparation']);
+  if(status==='preparing') actions.push(['ready','Marquer comme prête']);
+  if(status==='ready') actions.push(['delivering','Remettre en livraison']);
+  if(status==='delivering') actions.push(['delivered','Confirmer la livraison']);
+  if(['paid','confirmed','preparing'].includes(status)) actions.push(['cancelled','Annuler']);
+  return actions;
+}
+function renderOrders(){
+  const box=q('orders-box');
+  const rows=merchantOrders;
+  q('orders-count-total').textContent=String(rows.length);
+  q('orders-count-confirm').textContent=String(rows.filter(o=>o.status==='paid').length);
+  q('orders-count-preparing').textContent=String(rows.filter(o=>['confirmed','preparing','ready'].includes(o.status)).length);
+  q('orders-count-delivered').textContent=String(rows.filter(o=>o.status==='delivered').length);
+  const filtered=rows.filter(o=>{
+    const matchesFilter=merchantOrderFilter==='all'||o.status===merchantOrderFilter;
+    const haystack=[o.reference,o.payment_reference,o.status,orderStatusLabels[o.status]].join(' ').toLowerCase();
+    return matchesFilter&&haystack.includes(merchantOrderSearch);
+  });
+  if(!rows.length){
+    box.innerHTML='<div class="empty-state" style="text-align:left"><p>Aucune commande réelle pour le moment.</p></div>';
+    return;
+  }
+  if(!filtered.length){
+    box.innerHTML='<div class="empty-state" style="text-align:left"><p>Aucune commande ne correspond à ce filtre ou à cette recherche.</p></div>';
+    return;
+  }
+  box.innerHTML=filtered.map(o=>{
+    const actions=orderActions(o.status);
+    return `<article class="merchant-order-card">
+      <div class="merchant-order-head">
+        <div><div class="merchant-order-ref">Commande #${esc(o.reference||String(o.id).slice(0,8))}</div><div class="merchant-order-date">Reçue le ${esc(fmt(o.created_at))}</div></div>
+        <span class="merchant-order-status ${orderStatusClass(o.status)}">${esc(orderStatusLabels[o.status]||o.status||'Statut inconnu')}</span>
+      </div>
+      <div class="merchant-order-amounts">
+        <div><span>Produits</span><strong>${money(o.product_total_xof)}</strong></div>
+        <div><span>Livraison</span><strong>${money(o.delivery_fee_xof)}</strong></div>
+        <div><span>Total client</span><strong>${money(o.client_total_xof)}</strong></div>
+      </div>
+      <div class="merchant-order-meta"><span>Paiement : ${esc(o.payment_reference||'Référence non disponible')}</span>${o.paid_at?`<span>Payée le ${esc(fmt(o.paid_at))}</span>`:''}</div>
+      <div class="merchant-order-actions">
+        <button class="btn btn-outline btn-sm" type="button" data-coligo-chat-kind="shop" data-coligo-chat-target="${o.id}">Contacter le client</button>
+        ${actions.map(([s,label])=>`<button class="btn ${s==='cancelled'?'btn-outline':'btn-primary'} btn-sm" type="button" data-order="${o.id}" data-status="${s}">${label}</button>`).join('')}
+      </div>
+    </article>`;
+  }).join('');
+  box.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>updateOrderStatus(b.dataset.order,b.dataset.status));
+}
 async function loadOrders(){
   const box=q('orders-box');
-  if(!currentEst){ box.textContent='-'; return; }
-  const { data, error } = await supabase.from('orders').select('id,reference,status,product_total_xof,delivery_fee_xof,client_total_xof,payment_reference,created_at,paid_at').eq('establishment_id', currentEst.id).order('created_at',{ascending:false}).limit(30);
-  if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
-  if(!data?.length){ box.innerHTML='<div class="empty-state" style="text-align:left"><p>Aucune commande réelle.</p></div>'; q('k-orders').textContent='0'; return; }
-  q('k-orders').textContent = String(data.length);
-  q('k-active').textContent = String(data.filter(o=>['paid','confirmed','preparing','ready','delivering'].includes(o.status)).length);
-  box.innerHTML = '<table class="table"><thead><tr><th>Réf</th><th>Statut</th><th>Produits</th><th>Livraison</th><th>Total client</th><th>Paiement</th><th>Créée</th><th>Action</th></tr></thead><tbody>' + data.map(o=>{
-    const actions = [];
-    if(o.status==='paid') actions.push(['confirmed','Confirmer']);
-    if(o.status==='confirmed') actions.push(['preparing','Préparer']);
-    if(o.status==='preparing') actions.push(['ready','Prête']);
-    if(o.status==='ready') actions.push(['delivering','En livraison']);
-    if(o.status==='delivering') actions.push(['delivered','Livrée']);
-    if(['pending_payment','payment_failed','paid','confirmed','preparing'].includes(o.status)) actions.push(['cancelled','Annuler']);
-    return `<tr>
-      <td style="font-size:12px">${esc(o.reference)}</td>
-      <td><span class="pill ${o.status==='paid'||o.status==='delivered'?'ok':(o.status.includes('payment')||o.status==='pending_payment'?'warn':'neutral')}">${esc(o.status)}</span></td>
-      <td>${money(o.product_total_xof)}</td><td>${money(o.delivery_fee_xof)}</td><td>${money(o.client_total_xof)}</td>
-      <td style="font-size:12px">${esc(o.payment_reference||'-')}</td>
-      <td style="font-size:12px">${esc(fmt(o.created_at))}</td>
-      <td><button class="btn btn-outline btn-sm" data-coligo-chat-kind="shop" data-coligo-chat-target="${o.id}">Contacter le client</button> ${actions.map(([s,l])=>`<button class="btn btn-outline btn-sm" data-order="${o.id}" data-status="${s}" style="margin:2px">${l}</button>`).join('') || '-'}</td>
-    </tr>`;
-  }).join('') + '</tbody></table>';
-  box.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>updateOrderStatus(b.dataset.order, b.dataset.status));
+  if(!currentEst){ box.textContent='Aucun établissement sélectionné.'; return; }
+  box.innerHTML='<p class="muted">Actualisation des commandes…</p>';
+  const {data,error}=await supabase.from('orders')
+    .select('id,reference,status,product_total_xof,delivery_fee_xof,client_total_xof,payment_reference,created_at,paid_at')
+    .eq('establishment_id',currentEst.id).order('created_at',{ascending:false}).limit(100);
+  if(error){box.innerHTML='<span class="pill warn">Erreur de chargement</span> '+esc(error.message);return;}
+  merchantOrders=data||[];
+  renderOrders();
+  const refresh=q('orders-refresh');
+  if(refresh) refresh.onclick=loadOrders;
+  const search=q('orders-search');
+  if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{merchantOrderSearch=search.value.trim().toLowerCase();renderOrders();});}
+  const filters=q('orders-filters');
+  if(filters&&!filters.dataset.bound){filters.dataset.bound='1';filters.addEventListener('click',ev=>{
+    const button=ev.target.closest('[data-order-filter]');if(!button)return;
+    merchantOrderFilter=button.dataset.orderFilter;
+    filters.querySelectorAll('button').forEach(item=>item.classList.toggle('active',item===button));
+    renderOrders();
+  });}
 }
-
 async function updateOrderStatus(orderId, status){
   if(!confirm(`Changer le statut commande vers "${status}" ?`)) return;
   setMsg('Mise à jour commande...', 'info');
