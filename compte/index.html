@@ -686,14 +686,51 @@ function updateIdentitySubmissionGate(){
 }
 async function loadIdentityDocuments(userId){
   const box=q('identity-document-list');
-  const {data,error}=await supabase.from('identity_verification_documents')
-    .select('id,document_type,status,review_reason,created_at')
-    .eq('user_id',userId).order('created_at',{ascending:false}).limit(30);
-  if(error){box.textContent='Chargement impossible : '+error.message;currentIdentityDocuments=[];updateIdentitySubmissionGate();return;}
-  currentIdentityDocuments=data||[];
-  if(!data?.length){box.textContent='Aucun justificatif envoyé.';updateIdentitySubmissionGate();return;}
-  box.innerHTML=data.map(d=>'<div style="padding:8px 0;border-bottom:1px solid #e5e7eb"><strong>'+esc(identityTypes[d.document_type]||d.document_type)+'</strong> — '+esc(d.status)+' · '+esc(new Date(d.created_at).toLocaleString('fr-FR'))+(d.review_reason?' · '+esc(d.review_reason):'')+'</div>').join('');
-  updateIdentitySubmissionGate();
+  if(!box) return;
+  box.textContent='Chargement des justificatifs…';
+  currentIdentityDocuments=[];
+  try {
+    const result=await withTimeout(
+      supabase.from('identity_verification_documents')
+        .select('id,document_type,status,review_reason,created_at,storage_path')
+        .eq('user_id',userId).order('created_at',{ascending:false}).limit(30),
+      12000
+    );
+    if(result.error) throw result.error;
+    const data=result.data||[];
+    currentIdentityDocuments=data;
+    if(!data.length){
+      box.textContent='Aucun justificatif envoyé.';
+      updateIdentitySubmissionGate();
+      return;
+    }
+    const cards=await Promise.all(data.map(async d=>{
+      let preview='';
+      if(d.storage_path){
+        try {
+          const signed=await withTimeout(
+            supabase.storage.from('identity-verification').createSignedUrl(d.storage_path,300),
+            8000
+          );
+          if(!signed.error && signed.data?.signedUrl){
+            preview='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener noreferrer">Voir mon fichier sécurisé</a>';
+          } else {
+            preview='<span class="muted">Aperçu temporairement indisponible</span>';
+          }
+        } catch(_) {
+          preview='<span class="muted">Aperçu temporairement indisponible</span>';
+        }
+      }
+      return '<div style="padding:10px 0;border-bottom:1px solid #e5e7eb"><strong>'+esc(identityTypes[d.document_type]||d.document_type)+'</strong> — '+esc(d.status)+' · '+esc(new Date(d.created_at).toLocaleString('fr-FR'))+(d.review_reason?' · '+esc(d.review_reason):'')+(preview?'<div style="margin-top:5px">'+preview+'</div>':'')+'</div>';
+    }));
+    box.innerHTML=cards.join('');
+    updateIdentitySubmissionGate();
+  } catch(error) {
+    currentIdentityDocuments=[];
+    const reason=error?.message||String(error);
+    box.textContent='Impossible de charger vos justificatifs : '+reason+'. Vérifiez votre connexion puis actualisez la page.';
+    updateIdentitySubmissionGate();
+  }
 }
 async function uploadIdentityDocument(){
   const button=q('identity-document-upload');
