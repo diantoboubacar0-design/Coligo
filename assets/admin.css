@@ -518,3 +518,14 @@ html.coligo-mobile-device body.admin-body .admin-mobile-bottom-nav{z-index:1100}
 @media(prefers-reduced-motion:reduce){
   html.coligo-mobile-device body.admin-body .admin-app>.sidebar{transition:none}
 }
+
+
+/* Mobile workspace navigation: all destinations live in the drawer menu. */
+html.coligo-mobile-device body.admin-body{padding-bottom:0!important}
+html.coligo-mobile-device body.admin-body .admin-app>.admin-main{padding-bottom:max(18px,env(safe-area-inset-bottom))!important}
+html.coligo-mobile-device body.admin-body .admin-app>.sidebar{display:flex!important;flex-direction:column!important;align-items:stretch!important}
+html.coligo-mobile-device body.admin-body .admin-app>.sidebar .side-group{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;overflow:visible!important;gap:5px!important;padding:8px 0!important}
+html.coligo-mobile-device body.admin-body .admin-app>.sidebar .side-label{display:block!important}
+html.coligo-mobile-device body.admin-body .admin-app>.sidebar .side-link{display:flex!important;flex:0 0 auto!important;width:100%!important;white-space:normal!important;min-height:44px!important;border-radius:10px!important;padding:11px 12px!important}
+html.coligo-mobile-device body.admin-body .admin-app>.sidebar .side-foot{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;margin-top:auto!important;padding-top:16px!important}
+.admin-mobile-bottom-nav{display:none!important}
