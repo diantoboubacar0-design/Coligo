@@ -675,9 +675,17 @@ function selectedProfessionalKind(){
   if(v==='entreprise') return 'enterprise';
   return 'entreprise';
 }
+function hasApprovedIdentityDocuments(){
+  const latestByType = new Map();
+  for (const doc of currentIdentityDocuments) {
+    if (!latestByType.has(doc.document_type)) latestByType.set(doc.document_type, doc);
+  }
+  return ['selfie','identity_document_front','identity_document_back']
+    .every(type => latestByType.get(type)?.status === 'approved');
+}
 function updateIdentityOptions(){
   const section=q('identity-verification');
-  if(currentAccountIsAdmin){ section.style.display='none'; return; }
+  if(currentAccountIsAdmin || hasApprovedIdentityDocuments()){ section.style.display='none'; return; }
   const kind=selectedProfessionalKind();
   const roleValue=q('roleReq')?.value||'';
   const shouldShow=['livreur','commerce:boutique','commerce:restaurant'].includes(roleValue);
