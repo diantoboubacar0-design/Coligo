@@ -616,7 +616,7 @@ async function searchMarketplace(term){
         const soldOut=p.track_stock && Number(p.stock_qty||0)<=0;
         const shopOpen=shopAcceptsOrders(s);
         return '<tr><td><strong>'+esc(p.name)+'</strong><div class="muted" style="font-size:12px">'+esc(p.description||'')+'</div></td>'+
-          '<td>'+esc(s?.name||'Établissement')+' ('+kindLabel(s?.kind)+')<div class="muted" style="font-size:12px">'+shopAvailabilityLabel(s)+'</div></td><td>'+money(p.price_xof)+'</td>'+
+          '<td>'+esc(s?.name||'Établissement')+' ('+kindLabel(s?.kind)+')<div class="muted" style="font-size:12px">'+shopAvailabilityLabel(s)+'</div></td><td>'+money(p.price_xof)+(p.wholesale_min_qty?'<div class="muted" style="font-size:12px">Gros dès '+Number(p.wholesale_min_qty)+' : '+money(p.wholesale_price_xof)+'/unité</div>':'')+'</td>'+
           '<td>'+(p.track_stock?Number(p.stock_qty||0):'Disponible')+'</td>'+
           '<td><div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" max="'+Math.max(1,Number(p.stock_qty||0))+'" value="1" id="qty-'+p.id+'" style="width:68px" '+(soldOut||!shopOpen?'disabled':'')+'><button class="btn btn-outline btn-sm" type="button" data-search-add="'+p.id+'" data-shop="'+p.establishment_id+'" '+(soldOut||!shopOpen?'disabled':'')+'>Ajouter</button></div></td></tr>';
       }).join('')+'</tbody></table></div></div>';
