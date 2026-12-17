@@ -1,4 +1,4 @@
-﻿export type FinanceConfig = {
+export type FinanceConfig = {
   coligo_commission_percent: number;
   commission_base: string;
   saspay_fee_split_enabled: boolean;
@@ -15,8 +15,8 @@ export const DEFAULT_CONFIG: FinanceConfig = {
   coligo_commission_percent: 20,
   commission_base: "delivery_fee_only",
   saspay_fee_split_enabled: true,
-  saspay_fee_client_percent: 50,
-  saspay_fee_merchant_percent: 50,
+  saspay_fee_client_percent: 0,
+  saspay_fee_merchant_percent: 100,
   saspay_fee_min_xof: null,
   saspay_fee_max_xof: null,
   saspay_fee_mode: "estimated_percentage",
@@ -37,8 +37,8 @@ export function roundMoney(v: number) {
 export function normalizeConfig(row: any): FinanceConfig {
   const c = { ...DEFAULT_CONFIG, ...(row || {}) };
   c.coligo_commission_percent = Number(c.coligo_commission_percent ?? 20);
-  c.saspay_fee_client_percent = Number(c.saspay_fee_client_percent ?? 50);
-  c.saspay_fee_merchant_percent = Number(c.saspay_fee_merchant_percent ?? 50);
+  c.saspay_fee_client_percent = Number(c.saspay_fee_client_percent ?? 0);
+  c.saspay_fee_merchant_percent = Number(c.saspay_fee_merchant_percent ?? 100);
   c.saspay_fee_split_enabled = Boolean(c.saspay_fee_split_enabled);
   c.saspay_fee_mode = c.saspay_fee_mode === "fixed_amount" ? "fixed_amount" : c.saspay_fee_mode === "estimated_percentage" ? "estimated_percentage" : "reported_by_saspay";
   c.saspay_fee_estimated_rate_percent = Number(c.saspay_fee_estimated_rate_percent ?? 3);
@@ -49,8 +49,8 @@ export function normalizeConfig(row: any): FinanceConfig {
   // safety: enforce total 100
   const total = roundMoney(c.saspay_fee_client_percent + c.saspay_fee_merchant_percent);
   if (total !== 100) {
-    c.saspay_fee_client_percent = 50;
-    c.saspay_fee_merchant_percent = 50;
+    c.saspay_fee_client_percent = 0;
+    c.saspay_fee_merchant_percent = 100;
   }
   if (c.coligo_commission_percent < 0 || c.coligo_commission_percent > 100) c.coligo_commission_percent = 20;
   c.commission_base = "delivery_fee_only";
@@ -96,9 +96,9 @@ export function computeBreakdown(input: {
   let saspay_fee_merchant_xof = 0;
   const fee_split_applied = Boolean(cfg.saspay_fee_split_enabled) && saspay_fee_total_xof > 0;
   if (fee_split_applied) {
-    // round half to nearest integer XOF; merchant gets remainder to avoid losing/gaining centimes
-    saspay_fee_client_xof = Math.round((saspay_fee_total_xof * cfg.saspay_fee_client_percent) / 100);
-    saspay_fee_merchant_xof = saspay_fee_total_xof - saspay_fee_client_xof;
+    // The merchant/boutique bears 100% of SasPay fees; the client share stays zero.
+    saspay_fee_client_xof = 0;
+    saspay_fee_merchant_xof = saspay_fee_total_xof;
     // ensure non-negative
     if (saspay_fee_client_xof < 0) saspay_fee_client_xof = 0;
     if (saspay_fee_merchant_xof < 0) saspay_fee_merchant_xof = 0;
@@ -111,8 +111,8 @@ export function computeBreakdown(input: {
   // Commission ColiGo: ONLY on delivery fee, NEVER on products.
   const coligo_commission_percent = cfg.coligo_commission_percent;
   const coligo_commission_amount_xof = Math.round((delivery_fee_xof * coligo_commission_percent) / 100);
-  // ColiGo withholds only the merchant share from the order principal.
-  // SasPay adds/collects its own checkout fees on the amount sent by ColiGo.
+  // ColiGo withholds 100% of the estimated/reported SasPay fee from the boutique principal.
+  // SasPay may add its own checkout charges separately; ColiGo adds no client-side share.
   const client_total_xof = Math.max(0, order_gross_xof - saspay_fee_merchant_xof);
   // Merchant earnings exclude delivery entirely; delivery is settled separately to the driver and ColiGo.
   const merchant_net_xof = Math.max(0, product_amount_xof - saspay_fee_merchant_xof);
@@ -127,8 +127,8 @@ export function computeBreakdown(input: {
     saspay_fee_source: fee.source,
     saspay_fee_estimated_rate_percent: cfg.saspay_fee_estimated_rate_percent,
     fee_split_applied: Boolean(cfg.saspay_fee_split_enabled),
-    fee_split_client_percent: cfg.saspay_fee_client_percent,
-    fee_split_merchant_percent: cfg.saspay_fee_merchant_percent,
+    fee_split_client_percent: 0,
+    fee_split_merchant_percent: 100,
     coligo_commission_percent,
     coligo_commission_base: "delivery_fee_only",
     coligo_commission_amount_xof,
