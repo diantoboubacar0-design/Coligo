@@ -222,6 +222,26 @@ async function selectEst(est){
   await Promise.all([loadProducts(), loadOrders(), loadFinanceSummary(), loadDashboardSummary()]);
 }
 
+function clearProductPhotoSelection(){
+  const input=q('p-photo-file'), preview=q('p-photo-preview'), img=q('p-photo-preview-img');
+  if(input) input.value='';
+  if(preview) preview.hidden=true;
+  if(img) img.removeAttribute('src');
+}
+async function uploadProductPhoto(){
+  const input=q('p-photo-file'), file=input?.files?.[0];
+  if(!file) return q('p-image').value.trim() || null;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Format photo non accepté. Utilisez JPG, PNG ou WebP.');
+  if(file.size>5*1024*1024) throw new Error('La photo dépasse 5 Mo. Choisissez une image plus légère.');
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user) throw new Error('Votre session a expiré. Reconnectez-vous.');
+  if(!currentEst?.id) throw new Error('Établissement introuvable.');
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  const path=user.id+'/'+currentEst.id+'/'+crypto.randomUUID()+'.'+ext;
+  const {error}=await supabase.storage.from('product-images').upload(path,file,{cacheControl:'31536000',contentType:file.type,upsert:false});
+  if(error) throw new Error('Envoi de la photo impossible : '+error.message);
+  return supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+}
 function readProductForm(){
   return {
     name: q('p-name').value.trim(),
@@ -245,6 +265,7 @@ function fillProductForm(p){
   q('p-stock').value = p?.stock_qty ?? 0;
   q('p-stock').disabled = !!p?.id; // stock modifiable via RPC ajustement seulement
   q('p-image').value = p?.image_url || '';
+  clearProductPhotoSelection();
   q('p-desc').value = p?.description || '';
   q('p-active').value = String(p?.is_active ?? true);
   q('btn-save-product').textContent = p?.id ? 'Enregistrer les modifications' : 'Créer le produit';
@@ -304,7 +325,9 @@ async function saveProduct(ev){
   if(payload.price_xof <= 0){ setMsg('Le prix au détail doit être supérieur à zéro.', 'err'); return; }
   const hasWholesale=payload.wholesale_min_qty!==null || payload.wholesale_price_xof!==null;
   if(hasWholesale && (payload.wholesale_min_qty===null || payload.wholesale_price_xof===null || payload.wholesale_min_qty<2 || payload.wholesale_price_xof<0 || payload.wholesale_price_xof>=payload.price_xof)){ setMsg('Pour le gros, indiquez un minimum (2+) et un prix unitaire inférieur au prix au détail.', 'err'); return; }
-  setMsg('Enregistrement...', 'info');
+  setMsg(q('p-photo-file')?.files?.length ? 'Envoi de la photo et enregistrement...' : 'Enregistrement...', 'info');
+  try { payload.image_url = await uploadProductPhoto(); }
+  catch(error) { setMsg(error.message || String(error), 'err'); return; }
   let error;
   if(id){
     const { stock_qty, ...safe } = payload; // stock changes only via RPC merchant_adjust_stock
@@ -518,6 +541,14 @@ async function main(){
     await loadStockHistory();
     fillStockProductSelect();
     q('product-form').addEventListener('submit', saveProduct);
+    q('p-photo-file')?.addEventListener('change', ()=>{
+      const file=q('p-photo-file').files?.[0], preview=q('p-photo-preview'), img=q('p-photo-preview-img');
+      if(!file){ clearProductPhotoSelection(); return; }
+      if(!['image/jpeg','image/png','image/webp'].includes(file.type)){ setMsg('Format photo non accepté. Utilisez JPG, PNG ou WebP.','err'); clearProductPhotoSelection(); return; }
+      if(file.size>5*1024*1024){ setMsg('La photo dépasse 5 Mo. Choisissez une image plus légère.','err'); clearProductPhotoSelection(); return; }
+      img.src=URL.createObjectURL(file); preview.hidden=false; setMsg('Photo prête à être envoyée avec le produit.','info');
+    });
+    q('p-photo-remove')?.addEventListener('click', clearProductPhotoSelection);
     q('product-search')?.addEventListener('input', renderProductList);
     q('product-filter')?.addEventListener('change', renderProductList);
     q('btn-new-product').addEventListener('click', ()=>fillProductForm(null));
