@@ -284,7 +284,6 @@ function renderProductList(){
   box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const p=currentProducts.find(x=>x.id===b.dataset.edit);fillProductForm(p);window.location.hash='#produits';});
   box.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleProduct(b.dataset.toggle));
 }
-}
 
 async function toggleProduct(id){
   const p=currentProducts.find(x=>x.id===id); if(!p) return;
