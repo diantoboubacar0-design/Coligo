@@ -384,3 +384,16 @@ html.coligo-mobile-device body.client-space .table{min-width:480px}
  html.coligo-mobile-device body.client-space .client-shortcuts{grid-template-columns:1fr}
  html.coligo-mobile-device body.client-space .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+/* Order whole client dashboard sections on phones, not only nested panels */
+html.coligo-mobile-device body.client-space .admin-main>:nth-child(1){order:1}
+html.coligo-mobile-device body.client-space .admin-main>:nth-child(2){order:2}
+html.coligo-mobile-device body.client-space .admin-main>:nth-child(3){order:3}
+html.coligo-mobile-device body.client-space .admin-main>:nth-child(6){order:4}
+html.coligo-mobile-device body.client-space .admin-main>:nth-child(5){order:5}
+html.coligo-mobile-device body.client-space .admin-main>:nth-child(7){order:6}
+html.coligo-mobile-device body.client-space .admin-main>:nth-child(8){order:7}
+html.coligo-mobile-device body.client-space .admin-main>:nth-child(4){order:9}
+html.coligo-mobile-device body.client-space .admin-main>:nth-child(10){order:10}
+html.coligo-mobile-device body.client-space .admin-main>:nth-child(9){order:12}
+html.coligo-mobile-device body.client-space .admin-main>:nth-child(11){order:14}
