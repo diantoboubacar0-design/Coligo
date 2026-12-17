@@ -38,7 +38,7 @@ async function loadRoleRequests(){
   const box = q('role-requests-body'); if(!box) return;
   const { data, error } = await supabase
     .from('user_roles')
-    .select('user_id,role,status,requested_at')
+    .select('user_id,role,status,requested_at,requested_establishment_kind')
     .neq('role','admin')
     .order('requested_at',{ascending:false}).limit(100);
   if(error){ box.innerHTML = `<tr><td colspan="5">Erreur: ${esc(error.message)}</td></tr>`; return; }
@@ -53,8 +53,8 @@ async function loadRoleRequests(){
     (profs||[]).forEach(p=>profilesById[p.id]=p);
     (userRows||[]).forEach(u=>userMetaById[u.user_id]=u);
   }
-  const rows=(data||[]).filter(r=>r.status==='pending');
-  if(!rows.length){ box.innerHTML = '<tr class="empty-row"><td colspan="5">Aucune demande de rôle en attente.</td></tr>'; return; }
+  const rows=(data||[]).filter(r=>r.status==='pending' && !(r.role==='commerce' && r.requested_establishment_kind==='boutique'));
+  if(!rows.length){ box.innerHTML = '<tr class="empty-row"><td colspan="5">Aucune demande manuelle en attente. Les Boutiques sont validées automatiquement après approbation des justificatifs et vérification du nom.</td></tr>'; return; }
   box.innerHTML = rows.map(r=>{
     const name = profilesById[r.user_id]?.display_name || r.user_id;
     return `<tr>
@@ -142,7 +142,7 @@ async function loadEstablishments(){
     <td>${pill(e.status)}</td>
     <td>${esc(fmtDate(e.created_at))}</td>
     <td class="actions">${e.status==='pending'
-      ? `<button class="btn-xs ok" data-est-approve="${esc(e.id)}">Approuver</button><button class="btn-xs ghost" data-est-reject="${esc(e.id)}">Refuser</button>`
+      ? (e.kind==='boutique' ? '<span class="muted">Validation automatique après approbation des justificatifs et contrôle du nom.</span>' : `<button class="btn-xs ok" data-est-approve="${esc(e.id)}">Approuver</button><button class="btn-xs ghost" data-est-reject="${esc(e.id)}">Refuser</button>`)
       : `<span class="muted">${esc(e.decision_reason||'-')}</span> ${e.status!=='suspended'?`<button class="btn-xs ghost" data-est-suspend="${esc(e.id)}">Suspendre</button>`:''}`}</td>
   </tr>`).join('');
   box.querySelectorAll('[data-est-approve]').forEach(b=>b.addEventListener('click',()=>decideEstablishment(b.dataset.estApprove,'approved')));
