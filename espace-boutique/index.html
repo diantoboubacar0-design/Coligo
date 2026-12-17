@@ -46,8 +46,9 @@
 .product-photo-drop small{color:#64748b;font-weight:400}
 .product-photo-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#ffedd5;color:#c2410c;font-size:27px}
 .product-photo-drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.product-photo-preview{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
-.product-photo-preview img{width:104px;height:104px;object-fit:cover;border-radius:12px;border:1px solid #e2e8f0}
+.product-photo-preview{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.product-photo-preview img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid #e2e8f0}
+@media(max-width:480px){.product-photo-preview{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .merchant-product-placeholder{display:grid;place-items:center;background:var(--surface-2,#f4f6f8);font-size:12px;color:var(--muted,#667085)}
 .merchant-product-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:6px}
@@ -119,7 +120,7 @@
     <div class="merchant-product-tools"><input id="product-search" type="search" placeholder="Rechercher un produit..." aria-label="Rechercher un produit"><select id="product-filter" aria-label="Filtrer les produits"><option value="all">Tous les produits</option><option value="active">Disponibles</option><option value="inactive">Désactivés</option><option value="low">Stock faible</option><option value="out">Rupture de stock</option><option value="wholesale">Avec prix de gros</option></select></div>
     <form id="product-form" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
       <input type="hidden" id="p-id">
-      <div class="field product-photo-field" style="grid-column:1/-1"><span>Photo du produit</span><label class="product-photo-drop" for="p-photo-file"><span class="product-photo-icon">＋</span><strong>Ajouter une photo</strong><small>Sélectionner dans la galerie ou prendre une photo</small><input id="p-photo-file" type="file" accept="image/jpeg,image/png,image/webp"></label><div id="p-photo-preview" class="product-photo-preview" hidden><img id="p-photo-preview-img" alt="Aperçu de la photo du produit"><button type="button" class="btn btn-outline btn-sm" id="p-photo-remove">Retirer la photo</button></div><small class="muted">JPG, PNG ou WebP · 5 Mo maximum</small><input type="hidden" id="p-image"></div>
+      <div class="field product-photo-field" style="grid-column:1/-1"><span>Photos du produit (5 maximum)</span><label class="product-photo-drop" for="p-photo-file"><span class="product-photo-icon">＋</span><strong>Ajouter jusqu’à 5 photos</strong><small>Sélectionner plusieurs images dans la galerie ou prendre des photos</small><input id="p-photo-file" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div id="p-photo-preview" class="product-photo-preview" hidden></div><small class="muted" id="p-photo-help">JPG, PNG ou WebP · 5 Mo maximum par photo · 5 photos maximum</small><button type="button" class="btn btn-outline btn-sm" id="p-photo-remove" hidden>Retirer toutes les photos</button><input type="hidden" id="p-image"></div>
       <label class="field"><span>Nom</span><input id="p-name" required></label>
 
       <label class="field"><span>Prix au détail (FCFA)</span><input id="p-price" type="number" min="1" step="1" value="0" required></label>
@@ -128,7 +129,7 @@
       <label class="field"><span>Stock initial</span><input id="p-stock" type="number" min="0" step="1" value="0"></label>
       <label class="field"><span>Suivre le stock</span><input id="p-track-stock" type="checkbox" checked></label>
       <label class="field"><span>Actif</span><select id="p-active"><option value="true">Oui</option><option value="false">Non</option></select></label>
-      <div class="field product-photo-field" style="grid-column:1/-1"><span>Photo du produit</span><label class="product-photo-drop" for="p-photo-file"><span class="product-photo-icon">＋</span><strong>Ajouter une photo</strong><small>Sélectionner dans la galerie ou prendre une photo</small><input id="p-photo-file" type="file" accept="image/jpeg,image/png,image/webp"></label><div id="p-photo-preview" class="product-photo-preview" hidden><img id="p-photo-preview-img" alt="Aperçu de la photo du produit"><button type="button" class="btn btn-outline btn-sm" id="p-photo-remove">Retirer la photo</button></div><small class="muted">JPG, PNG ou WebP · 5 Mo maximum</small><input type="hidden" id="p-image"></div>
+      
       <label class="field" style="grid-column:1/-1"><span>Description</span><input id="p-desc" placeholder="Description courte"></label>
       <div style="grid-column:1/-1"><button class="btn btn-primary btn-sm" id="btn-save-product" type="submit">Créer le produit</button></div>
     </form>
@@ -220,6 +221,6 @@ const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['commerce
 if(g) bindLogout('#logout-btn');
 </script>
 <script type="module" src="../assets/merchant-withdrawals.js"></script>
-<script type="module" src="../assets/merchant-app.js"></script>
+<script type="module" src="../assets/merchant-app.js?v=20261217-five-product-photos"></script>
 <script type="module" src="../assets/chat.js"></script>
 <script type="module" src="../assets/space-live-map.js"></script></body></html>
