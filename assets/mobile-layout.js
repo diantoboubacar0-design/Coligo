@@ -25,7 +25,15 @@
     var links = Array.prototype.slice.call(side.querySelectorAll('a.side-link[href]'))
       .filter(function (a) { return a.getAttribute('href') && a.getAttribute('href') !== '#'; });
     if (!links.length) return;
-    var selected = links.slice(0, 4);
+    var isClient = location.pathname.indexOf('/client') !== -1;
+    var selected = isClient
+      ? [
+          { href: '#dashboard', textContent: 'Accueil' },
+          { href: '#nouvelle', textContent: 'Acheter' },
+          { href: '#historique', textContent: 'Commandes' },
+          { href: '#suivi-livraison', textContent: 'Suivi' }
+        ]
+      : links.slice(0, 4);
     var nav = document.createElement('nav');
     nav.className = 'admin-mobile-bottom-nav';
     nav.setAttribute('aria-label', 'Navigation mobile');
@@ -35,7 +43,7 @@
       item.href = source.href;
       var label = (source.textContent || '').replace(/\s+/g, ' ').trim();
       if (label.length > 15) label = label.slice(0, 14) + '…';
-      var icons = ['⌂', '▤', '◈', '⋯'];
+      var icons = isClient ? ['⌂', '＋', '▤', '⌖'] : ['⌂', '▤', '◈', '⋯'];
       var icon = document.createElement('span');
       icon.setAttribute('aria-hidden', 'true');
       icon.textContent = icons[index] || '•';
@@ -45,7 +53,7 @@
       item.appendChild(caption);
       var current = location.pathname.replace(/\/$/, '');
       var target = new URL(source.href, location.href);
-      if ((target.pathname.replace(/\/$/, '') === current) ||
+      if ((index === 0 && !location.hash) || (target.hash && target.hash === location.hash) || (target.pathname.replace(/\/$/, '') === current) ||
           (target.hash && target.hash === location.hash && target.pathname === location.pathname)) {
         item.classList.add('is-active');
       }
