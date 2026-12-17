@@ -88,9 +88,8 @@
       .some(el => el.dataset.workspaceHidden !== 'true');
     grid.dataset.workspaceHidden = visible ? 'false' : 'true';
   });
-  main.querySelectorAll('.admin-top-actions').forEach(el => {
-    if (page === 'accueil') el.dataset.workspaceHidden = 'true';
-  });
+  main.querySelectorAll('.admin-top-actions').forEach(el => { el.dataset.workspaceHidden = 'true'; });
+  main.querySelectorAll('footer.admin-footer').forEach(el => { el.dataset.workspaceHidden = 'true'; });
   const heading = main.querySelector('.admin-top h1');
   if (heading) {
     if (isClient) heading.textContent = page === 'accueil' ? 'Bonjour [Prénom]' : labels[page];
