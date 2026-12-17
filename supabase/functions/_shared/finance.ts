@@ -111,7 +111,9 @@ export function computeBreakdown(input: {
   // Commission ColiGo: ONLY on delivery fee, NEVER on products.
   const coligo_commission_percent = cfg.coligo_commission_percent;
   const coligo_commission_amount_xof = Math.round((delivery_fee_xof * coligo_commission_percent) / 100);
-  const client_total_xof = order_gross_xof + saspay_fee_client_xof;
+  // ColiGo withholds only the merchant share from the order principal.
+  // SasPay adds/collects its own checkout fees on the amount sent by ColiGo.
+  const client_total_xof = Math.max(0, order_gross_xof - saspay_fee_merchant_xof);
   // Merchant earnings exclude delivery entirely; delivery is settled separately to the driver and ColiGo.
   const merchant_net_xof = Math.max(0, product_amount_xof - saspay_fee_merchant_xof);
 
@@ -131,7 +133,7 @@ export function computeBreakdown(input: {
     coligo_commission_base: "delivery_fee_only",
     coligo_commission_amount_xof,
     client_total_xof,
-    amount_paid_xof: client_total_xof, // amount to charge via Saspay checkout
+    amount_paid_xof: client_total_xof, // order principal less merchant fee share; SasPay adds its fees
     merchant_net_xof,
     currency: "XOF",
   };
