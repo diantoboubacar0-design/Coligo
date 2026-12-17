@@ -969,7 +969,7 @@ async function proposeOrCounterOffer(){
     let requestId=currentNegoRequest?.id||null;
     if(!currentNegoRequest||['cancelled','expired'].includes(currentNegoRequest.status)){
       const {data,error}=await supabase.rpc('delivery_create_request',{
-        p_order_id:orderId,p_proposed_fee_xof:amount,p_pickup_address:null,p_dropoff_address:dropoff,
+        p_order_id:orderId,p_proposed_fee_xof:amount,p_pickup_address:ord.establishments?.address||null,p_dropoff_address:dropoff,
         p_assigned_driver_user_id:null,p_photo_requested:!!q('nego-photo-required')?.checked
       });
       if(error) throw error;
@@ -1017,7 +1017,7 @@ async function refuseNegotiation(){
 async function loadOrders(){
   const box=q('orders-box');
   const { data: { user } } = await supabase.auth.getUser();
-  const { data, error } = await supabase.from('orders').select('id,reference,status,payment_reference,product_total_xof,delivery_fee_xof,delivery_fee_locked,fulfillment_method,created_at,establishments(name)').eq('user_id', user.id).order('created_at',{ascending:false}).limit(20);
+  const { data, error } = await supabase.from('orders').select('id,reference,status,payment_reference,product_total_xof,delivery_fee_xof,delivery_fee_locked,fulfillment_method,created_at,establishments(name,address)').eq('user_id', user.id).order('created_at',{ascending:false}).limit(20);
   if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   lastOrders = data || [];
   fillNegoOrderSelect(lastOrders);
