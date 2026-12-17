@@ -231,7 +231,7 @@ Deno.serve(async (req) => {
       breakdown.saspay_fee_client_xof = Math.min(actualFee, Number(order.saspay_fee_client_xof || 0));
       breakdown.saspay_fee_merchant_xof = Math.max(0, actualFee - breakdown.saspay_fee_client_xof);
       breakdown.merchant_net_xof = Math.max(0, Number(order.product_amount_xof || 0) - breakdown.saspay_fee_merchant_xof);
-      breakdown.saspay_fee_source = "saspay_reported_reconciled";
+      breakdown.saspay_fee_source = "saspay_reported";
     }
 
     const patch: Record<string, unknown> = {
