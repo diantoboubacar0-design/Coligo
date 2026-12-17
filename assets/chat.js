@@ -37,22 +37,30 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
     messages.replaceChildren();
     if (!data?.length) {
       messages.textContent = 'Aucun message. Vous pouvez commencer la conversation.';
-      return;
-    }
-    for (const item of data) {
-      const card = document.createElement('div');
-      card.style.cssText = 'padding:8px 10px;margin:6px 0;border-radius:10px;background:' + (item.sender_user_id === currentUserId ? '#eef2ff' : '#f1f5f9');
-      const who = document.createElement('strong');
-      who.textContent = item.sender_user_id === currentUserId ? 'Vous' : 'Votre interlocuteur';
-      const date = document.createElement('small');
-      date.textContent = ' · ' + fmt(item.created_at);
-      const content = document.createElement('p');
-      content.style.cssText = 'margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere';
-      content.textContent = item.body;
-      card.append(who, date, content);
-      messages.append(card);
+    } else {
+      for (const item of data) {
+        const card = document.createElement('div');
+        card.style.cssText = 'padding:8px 10px;margin:6px 0;border-radius:10px;background:' + (item.sender_user_id === currentUserId ? '#eef2ff' : '#f1f5f9');
+        const who = document.createElement('strong');
+        who.textContent = item.sender_user_id === currentUserId ? 'Vous' : 'Votre interlocuteur';
+        const date = document.createElement('small');
+        date.textContent = ' · ' + fmt(item.created_at);
+        const content = document.createElement('p');
+        content.style.cssText = 'margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere';
+        content.textContent = item.body;
+        card.append(who, date, content);
+        messages.append(card);
+      }
     }
     messages.scrollTop = messages.scrollHeight;
+    const { error: readError } = await supabase.rpc('mark_coligo_conversation_read', {
+      p_conversation_id: conversationId
+    });
+    if (readError) {
+      console.warn('ColiGo: impossible de marquer les messages comme lus.', readError);
+    } else {
+      window.dispatchEvent(new Event('coligo:stats-refresh'));
+    }
   }
 
   async function openConversation(kind, targetId) {
