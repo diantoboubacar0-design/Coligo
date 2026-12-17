@@ -39,6 +39,11 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
 
   const requiredFor = role => {
     if (role.role !== 'livreur' && !(role.role === 'commerce' && ['boutique', 'restaurant'].includes(role.requested_establishment_kind))) return null;
+    if (role.role === 'commerce' && role.requested_establishment_kind === 'boutique') return [
+      { types: ['selfie'], label: 'Selfie' },
+      { types: ['identity_document_front'], label: 'CNIB / passeport — recto' },
+      { types: ['identity_document_back'], label: 'CNIB / passeport — verso' }
+    ];
     return [
       { types: ['selfie'], label: 'Selfie' },
       { types: ['identity_document_front', 'driving_license_front'], label: 'Pièce — recto' },
@@ -83,7 +88,8 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
       const applicable = roles.map(role => ({ role, required: requiredFor(role) })).filter(item => item.required);
       precheck.innerHTML = applicable.length ? applicable.map(({ role, required }) => {
         const selfie = latestByUserType.get(role.user_id + ':selfie') || null;
-        const frontCandidates = ['identity_document_front', 'driving_license_front']
+        const isBoutique = role.role === 'commerce' && role.requested_establishment_kind === 'boutique';
+        const frontCandidates = (isBoutique ? ['identity_document_front'] : ['identity_document_front', 'driving_license_front'])
           .map(type => latestByUserType.get(role.user_id + ':' + type))
           .filter(Boolean).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
         const front = frontCandidates[0] || null;
@@ -98,7 +104,7 @@ if (guard?.approved?.includes('admin') && guard.aal === 'aal2') {
         ];
         const ready = checks.every(item => item.doc?.status === 'approved');
         const waiting = checks.some(item => !item.doc || item.doc.status === 'pending');
-        const state = ready ? 'Dossier prêt pour décision du rôle' : waiting ? 'Pièces en attente / manquantes' : 'Dossier à corriger';
+        const state = ready ? (isBoutique ? 'Pièces approuvées — validation automatique si le nom est unique' : 'Dossier prêt pour décision du rôle') : waiting ? 'Pièces en attente / manquantes' : 'Dossier à corriger';
         return '<tr><td>' + esc(names.get(role.user_id) || role.user_id) + '<div class="cell-sub">' + esc(role.user_id) + '</div></td>' +
           '<td>' + esc(roleLabel(role)) + '</td>' +
           '<td>' + checks.map(item => '<div>' + esc(item.label) + ' : <strong>' + esc(statusLabel(item.doc?.status || 'missing')) + '</strong></div>').join('') + '</td>' +
