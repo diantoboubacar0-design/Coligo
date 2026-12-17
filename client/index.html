@@ -1,12 +1,19 @@
 <!doctype html><html lang="fr"><head>
 <meta charset="utf-8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="../assets/mobile-layout.js?v=client-android-20261217-2"></script>
+<script src="../assets/mobile-layout.js?v=client-pages-20261217-1"></script>
+<script>
+(function(){
+  var page = new URLSearchParams(location.search).get('page') || 'accueil';
+  if (['acheter','commandes','suivi'].indexOf(page) === -1) page = 'accueil';
+  document.documentElement.setAttribute('data-client-page', page);
+})();
+</script>
 <title>Bonjour [Pr?nom] - ColiGo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/styles.css">
-<link rel="stylesheet" href="../assets/admin.css?v=client-android-20261217-2">
+<link rel="stylesheet" href="../assets/admin.css?v=client-pages-20261217-1">
 
 </head>
 <body class="admin-body client-space">
@@ -14,12 +21,12 @@
   <aside class="sidebar">
     <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
     <nav class="side-group" aria-label="Navigation client"><p class="side-label">Mon espace</p>
-<a class="side-link active" href="#dashboard">Accueil</a>
+<a class="side-link active" href="?page=accueil">Accueil</a>
 <a class="side-link" href="#available-couriers-map"><span aria-hidden="true">⌖</span> Carte GPS des livreurs</a>
 <a class="side-link" href="#nouvelle">Acheter en boutique / restaurant</a>
 <a class="side-link" href="#envoi-personnel">Envoyer mon propre colis</a>
-<a class="side-link" href="#historique">Mes commandes</a>
-<a class="side-link" href="#suivi-livraison">Suivi des livraisons</a>
+<a class="side-link" href="?page=commandes">Mes commandes</a>
+<a class="side-link" href="?page=suivi">Suivi des livraisons</a>
 <a class="side-link" href="#negociation-livraison">Négociation</a>
 <a class="side-link" href="#coligo-chat">Messagerie</a>
 <a class="side-link" href="#notifications-client">Notifications</a>

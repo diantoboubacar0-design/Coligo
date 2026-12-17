@@ -28,10 +28,10 @@
     var isClient = location.pathname.indexOf('/client') !== -1;
     var selected = isClient
       ? [
-          { href: '#dashboard', textContent: 'Accueil' },
-          { href: '#nouvelle', textContent: 'Acheter' },
-          { href: '#historique', textContent: 'Commandes' },
-          { href: '#suivi-livraison', textContent: 'Suivi' }
+          { href: '?page=accueil', textContent: 'Accueil' },
+          { href: '?page=acheter', textContent: 'Acheter' },
+          { href: '?page=commandes', textContent: 'Commandes' },
+          { href: '?page=suivi', textContent: 'Suivi' }
         ]
       : links.slice(0, 4);
     var nav = document.createElement('nav');
@@ -51,10 +51,9 @@
       caption.textContent = label || 'Espace';
       item.appendChild(icon);
       item.appendChild(caption);
-      var current = location.pathname.replace(/\/$/, '');
-      var target = new URL(source.href, location.href);
-      if ((index === 0 && !location.hash) || (target.hash && target.hash === location.hash) || (target.pathname.replace(/\/$/, '') === current) ||
-          (target.hash && target.hash === location.hash && target.pathname === location.pathname)) {
+      var currentPage = new URLSearchParams(location.search).get('page') || 'accueil';
+      var targetPage = new URL(source.href, location.href).searchParams.get('page') || 'accueil';
+      if (isClient ? targetPage === currentPage : (new URL(source.href, location.href).pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, ''))) {
         item.classList.add('is-active');
       }
       nav.appendChild(item);

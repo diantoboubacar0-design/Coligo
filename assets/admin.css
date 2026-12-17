@@ -397,3 +397,37 @@ html.coligo-mobile-device body.client-space .admin-main>:nth-child(4){order:9}
 html.coligo-mobile-device body.client-space .admin-main>:nth-child(10){order:10}
 html.coligo-mobile-device body.client-space .admin-main>:nth-child(9){order:12}
 html.coligo-mobile-device body.client-space .admin-main>:nth-child(11){order:14}
+
+/* Client workspace mobile is split into dedicated navigable screens.
+   Accueil is the client dashboard, not the public ColiGo landing page. */
+@media(max-width:900px){
+ html[data-client-page] body.client-space .admin-main>*{display:none!important}
+ html[data-client-page] body.client-space .admin-main>.admin-top{display:flex!important}
+ html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid,
+ html[data-client-page="accueil"] body.client-space .admin-main>.client-shortcuts,
+ html[data-client-page="accueil"] body.client-space .admin-main>.snap-map-panel,
+ html[data-client-page="accueil"] body.client-space .admin-main>:has(#notifications-client),
+ html[data-client-page="accueil"] body.client-space .admin-main>:has(#coligo-chat){display:block!important}
+ html[data-client-page="acheter"] body.client-space .admin-main>#envoi-personnel,
+ html[data-client-page="acheter"] body.client-space .admin-main>:has(#nouvelle){display:block!important}
+ html[data-client-page="commandes"] body.client-space .admin-main>:has(#historique),
+ html[data-client-page="commandes"] body.client-space .admin-main>:has(#negociation-livraison),
+ html[data-client-page="commandes"] body.client-space .admin-main>:has(#paiement-client),
+ html[data-client-page="commandes"] body.client-space .admin-main>:has(#coligo-chat),
+ html[data-client-page="commandes"] body.client-space .admin-main>:has(#notifications-client){display:block!important}
+ html[data-client-page="suivi"] body.client-space .admin-main>:has(#suivi-livraison),
+ html[data-client-page="suivi"] body.client-space .admin-main>.snap-map-panel{display:block!important}
+ html[data-client-page] body.client-space .admin-main>.admin-top{order:0}
+ html[data-client-page] body.client-space .admin-main>.kpi-grid{order:1}
+ html[data-client-page] body.client-space .admin-main>.client-shortcuts{order:2}
+ html[data-client-page] body.client-space .admin-main>.snap-map-panel{order:3}
+ html[data-client-page] body.client-space .admin-main>:has(#nouvelle),
+ html[data-client-page] body.client-space .admin-main>:has(#historique),
+ html[data-client-page] body.client-space .admin-main>:has(#suivi-livraison),
+ html[data-client-page] body.client-space .admin-main>:has(#negociation-livraison),
+ html[data-client-page] body.client-space .admin-main>:has(#paiement-client),
+ html[data-client-page] body.client-space .admin-main>:has(#notifications-client),
+ html[data-client-page] body.client-space .admin-main>:has(#coligo-chat){order:2}
+ html[data-client-page] body.client-space .admin-main>#envoi-personnel{order:1}
+ html[data-client-page] body.client-space .admin-mobile-bottom-nav{z-index:1000}
+}
