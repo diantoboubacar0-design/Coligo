@@ -5,7 +5,7 @@
 <script>
 (function(){
   var page = new URLSearchParams(location.search).get('page') || 'accueil';
-  if (['gps','acheter','envoi','commandes','suivi','negociation','messagerie','notifications','paiement','securite'].indexOf(page) === -1) page = 'accueil';
+  if (['gps','acheter','panier','envoi','commandes','suivi','negociation','messagerie','notifications','paiement','securite'].indexOf(page) === -1) page = 'accueil';
   document.documentElement.setAttribute('data-client-page', page);
 })();
 </script>
