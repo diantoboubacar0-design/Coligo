@@ -732,14 +732,17 @@ async function payOrder(orderId){
     const { data: ord0, error: oErr } = await supabase.from('orders').select('id,status,delivery_fee_locked,delivery_fee_xof').eq('id', orderId).maybeSingle();
     if(oErr) throw oErr;
     if(!ord0) throw new Error('Commande introuvable.');
-    if(!ord0.delivery_fee_locked) throw new Error('Frais de livraison non verrouill?s. Accord mutuel requis avant paiement.');
+    if(!ord0.delivery_fee_locked) throw new Error('Les frais doivent être convenus avec le livreur avant le paiement.');
     const { data, error } = await supabase.rpc('marketplace_prepare_payment', { p_order_id: orderId, p_delivery_fee_xof: Number(ord0.delivery_fee_xof||0) });
     if(error) throw error;
     const row = Array.isArray(data)?data[0]:data;
     lastPaymentRef = row.reference;
     const { data: { session } } = await supabase.auth.getSession();
-    const { data: order } = await supabase.from('orders').select('reference,product_total_xof,delivery_fee_xof,establishments(name)').eq('id', orderId).maybeSingle();
-    const amount = Number(order?.product_total_xof||0) + Number(order?.delivery_fee_xof||0);
+    const { data: order, error: orderError } = await supabase.from('orders').select('reference,product_total_xof,delivery_fee_xof,establishments(name)').eq('id', orderId).maybeSingle();
+    if(orderError) throw orderError;
+    if(!order) throw new Error('Détails de la commande introuvables.');
+    const amount = Number(order.product_total_xof||0) + Number(order.delivery_fee_xof||0);
+    if(!Number.isSafeInteger(amount) || amount<=0) throw new Error('Montant de paiement invalide.');
     const resp = await fetch((window.COLIGO_CONFIG?.SUPABASE_URL||'') + '/functions/v1/saspay-init', {
       method:'POST',
       headers:{ 'Content-Type':'application/json', 'Authorization': 'Bearer ' + (session?.access_token || window.COLIGO_CONFIG?.SUPABASE_ANON_KEY || '') },
@@ -748,9 +751,9 @@ async function payOrder(orderId){
     const j = await resp.json().catch(()=>({}));
     if(!resp.ok || !j?.success) throw new Error(j?.error || 'Init paiement impossible');
     const checkout = j.data?.checkout_url;
-    setMsg(q('market-msg'),`Paiement initialis? (${row.reference}). Redirection SasPay...`, 'ok');
-    if(checkout) window.location.assign(checkout);
-    await loadOrders();
+    if(!checkout) throw new Error('SasPay n’a pas retourné de lien de paiement.');
+    setMsg(q('market-msg'),`Paiement initialisé (${row.reference}). Redirection vers SasPay...`, 'ok');
+    window.location.assign(checkout);
   }catch(e){ setMsg(q('market-msg'), e.message||String(e), 'err'); }
 }
 
