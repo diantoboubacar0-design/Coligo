@@ -293,7 +293,15 @@
     <div class="container footer-bottom"><span>© 2026 ColiGo. Démonstration.</span><span>Tous les contenus marqués « — » ou entre crochets sont des emplacements à connecter aux données réelles.</span></div>
   </footer>
 
-  <script src="assets/config.js"></script>
+<style>
+    .home-product-card{overflow:hidden;padding:0!important}
+    .home-product-photo{position:relative;width:100%;aspect-ratio:4/3;background:#f1f5f9;overflow:hidden}
+    .home-product-photo img{display:block;width:100%;height:100%;object-fit:cover}
+    .home-product-photo-fallback{display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:#64748b;font-size:13px}
+    .home-product-photo.is-empty .home-product-photo-fallback{display:flex}
+    .home-product-content{padding:18px}
+  </style>
+    <script src="assets/config.js"></script>
   <script type="module">
     import { supabase } from './assets/supabase-client.js';
     const host = document.getElementById('home-products-list');
@@ -302,7 +310,7 @@
     async function loadHomeProducts(){
       if(!host) return;
       const {data: products,error} = await supabase.from('products')
-        .select('id,name,description,price_xof,establishment_id,created_at')
+        .select('id,name,description,price_xof,image_url,image_urls,establishment_id,created_at')
         .eq('is_active',true).order('created_at',{ascending:false}).limit(8);
       if(error){host.textContent='Le catalogue est momentanément indisponible.';return;}
       if(!products?.length){host.innerHTML='<p class="muted">Aucun produit publié pour le moment.</p>';return;}
@@ -314,7 +322,7 @@
       if(!visible.length){host.innerHTML='<p class="muted">Aucun produit publié pour le moment.</p>';return;}
       host.innerHTML=visible.map(p=>{
         const shop=shopMap.get(p.establishment_id);
-        return '<article class="home-product-card"><span class="home-product-shop">'+esc(shop.name)+' · '+(shop.kind==='restaurant'?'Restaurant':'Boutique')+'</span><h3>'+esc(p.name)+'</h3><p class="home-product-desc">'+esc(p.description||'')+'</p><div class="home-product-price">'+money(p.price_xof)+'</div><a class="btn btn-primary btn-sm" href="client/?page=acheter">Voir dans le catalogue</a></article>';
+        const photos=Array.isArray(p.image_urls)?p.image_urls.filter(Boolean):[]; const cover=photos[0]||p.image_url||''; const photo=cover?'<div class="home-product-photo"><img src="'+esc(cover)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async" onerror="this.parentElement.classList.add(\'is-empty\');this.remove();"><span class="home-product-photo-fallback" aria-hidden="true">Photo indisponible</span></div>':'<div class="home-product-photo is-empty"><span class="home-product-photo-fallback">Aucune photo</span></div>'; return '<article class="home-product-card">'+photo+'<div class="home-product-content"><span class="home-product-shop">'+esc(shop.name)+' · '+(shop.kind==='restaurant'?'Restaurant':'Boutique')+'</span><h3>'+esc(p.name)+'</h3><p class="home-product-desc">'+esc(p.description||'')+'</p><div class="home-product-price">'+money(p.price_xof)+'</div><a class="btn btn-primary btn-sm" href="client/?page=acheter">Voir dans le catalogue</a></div></article>';
       }).join('');
     }
     loadHomeProducts();
