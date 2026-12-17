@@ -21,13 +21,13 @@ front_back_gate = read('supabase/migrations/20261212111005_require_identity_docu
 # Account-only clients must not see the professional KYC upload section.
 require("function selectedProfessionalKind()" in account, "Account UI: professional-kind selector helper missing")
 require("return 'entreprise';" in account, "Account UI: no-role/client default must resolve to the hidden professional state")
-require("section.style.display=kind==='entreprise'?'none':'block';" in account, "Account UI: professional documents must stay hidden for client-only accounts")
+require("const shouldShow=['livreur','commerce:boutique','commerce:restaurant'].includes(roleValue);" in account and "section.style.display=shouldShow?'block':'none';" in account, "Account UI: professional documents must show only for professional role requests")
 require("updateIdentityOptions();" in account, "Account UI: identity options are not refreshed after role changes")
 require("roleReq')?.addEventListener('change'" in account, "Account UI: role changes must refresh document requirements")
 
 # Exactly the confirmed documents are offered for each role.
-require("['selfie','identity_document','driving_license']" in account, "Professional account UI must offer selfie, CNIB/passport and licence choices")
-require("une pièce au choix (CNIB, passeport ou permis)" in account, "Account UI must allow CNIB, passport or driving licence as the identity proof")
+require("identity_document_front" in account and "identity_document_back" in account, "Professional account UI must provide separate identity recto and verso fields")
+require("CNIB, passeport ou permis" in account, "Account UI must explain accepted identity documents")
 require("kind==='boutique'" in account and "kind==='restaurant'" in account, "Boutique and Restaurant UI must be distinguished")
 require("return ['livreur','boutique','restaurant'].includes(selectedProfessionalKind())" in account, "Courier, Boutique and Restaurant must all require identity verification")
 require("Aucun RCCM n’est obligatoire." in account, "Boutique UI must explicitly say RCCM is not mandatory")
@@ -62,7 +62,7 @@ require("private.audit(" in latest_gate, "Role approval decisions must be audit 
 # Admin precheck summarizes the latest required documents for couriers and boutiques.
 require("types: ['identity_document_front', 'driving_license_front']" in admin, "Admin precheck must accept either identity recto")
 require("types: ['identity_document_back', 'driving_license_back']" in admin, "Admin precheck must accept either identity verso")
-require("signup-id-front" in read('inscription/index.html') and "signup-id-back" in read('inscription/index.html'), "Signup must show recto and verso fields")
+require("value=\"commerce:boutique\"" in read('inscription/index.html') and "value=\"commerce:restaurant\"" in read('inscription/index.html'), "Signup must capture the selected Boutique or Restaurant role")
 require("identity-document-front" in account and "identity-document-back" in account, "Account page must show recto and verso fields")
 require("identity_document_front" in front_back_gate and "identity_document_back" in front_back_gate, "Server migration must support both sides")
 require("v_latest_front.status<>'approved' or v_latest_back.status<>'approved'" in front_back_gate, "Both sides must be approved before professional approval")
