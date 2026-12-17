@@ -55,7 +55,7 @@
     notifications:'Notifications', paiement:'Paiement', securite:'Sécurité',
     produits:'Produits / Menu', livraisons:'Livraisons', finance:'Finance', retraits:'Retraits',
     vitrine:'Vitrine', disponibilite:'Disponibilité et horaires', profil:'Mon profil',
-    missions:'Missions', retraits:'Mes gains et retraits'
+    missions:'Missions'
   };
   const routes = maps[kind];
   const valid = Object.keys(routes);
@@ -90,6 +90,8 @@
   });
   main.querySelectorAll('.admin-top-actions').forEach(el => { el.dataset.workspaceHidden = 'true'; });
   main.querySelectorAll('footer.admin-footer').forEach(el => { el.dataset.workspaceHidden = 'true'; });
+  const headerDescription = main.querySelector('.admin-top > div > p.muted');
+  if (headerDescription) headerDescription.textContent = page === 'accueil' ? 'Vue d’ensemble de votre activité.' : 'Contenu dédié : ' + (labels[page] || 'votre espace') + '.';
   const heading = main.querySelector('.admin-top h1');
   if (heading) {
     if (isClient) heading.textContent = page === 'accueil' ? 'Bonjour [Prénom]' : labels[page];
