@@ -37,11 +37,9 @@ import { supabase } from './supabase-client.js';
         '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button type="button" id="cg-add-cart" style="background:#fff;border:1px solid #ff6b00;color:#c2410c;border-radius:12px;padding:12px 16px;font-weight:700" '+(!available||sold?'disabled':'')+'>Ajouter au panier</button><button type="button" id="cg-go-checkout" style="background:#ff6b00;border:0;color:white;border-radius:12px;padding:12px 18px;font-weight:800" '+(!available||sold?'disabled':'')+'>Payer</button></div>'+
         '<p id="cg-order-message" role="status" style="font-size:13px;margin-top:12px"></p>'+
         '<div id="cg-checkout" hidden style="margin-top:18px;padding:16px;border:1px solid #e2e8f0;border-radius:14px"><h3 style="margin:0 0 12px">Comment souhaitez-vous recevoir votre commande ?</h3>'+
-        '<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin:8px 0"><input type="radio" name="cg-fulfillment" value="delivery" checked><span><strong>Avec livraison</strong><small style="display:block;color:#64748b">Indiquez votre adresse et proposez les frais. Le livreur peut accepter ou faire une contre-proposition.</small></span></label>'+
+        '<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin:8px 0"><input type="radio" name="cg-fulfillment" value="delivery" checked><span><strong>Avec livraison</strong><small style="display:block;color:#64748b">Après paiement, choisissez votre propre livreur et convenez directement des frais avec lui.</small></span></label>'+
         '<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin:8px 0"><input type="radio" name="cg-fulfillment" value="pickup"><span><strong>Sans livraison – retrait sur place</strong><small style="display:block;color:#64748b">Récupérez la commande auprès de l’établissement, sans frais de livraison.</small></span></label>'+
-        '<div id="cg-delivery-fields"><label style="display:block;font-size:13px;font-weight:700;margin:10px 0 5px">Adresse de livraison *</label><textarea id="cg-dropoff" rows="2" maxlength="500" placeholder="Quartier, rue, repère précis…" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px"></textarea>'+
-        ''+
-        '<label style="display:block;font-size:13px;font-weight:700;margin:10px 0 5px">Frais de livraison proposés (FCFA) *</label><input id="cg-delivery-fee" type="number" min="0" step="1" value="0" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px"></div>'+
+        '<div id="cg-delivery-fields"><p style="font-size:13px;color:#64748b;line-height:1.6">Vous paierez maintenant uniquement les produits. Après confirmation du paiement, vous pourrez choisir un livreur et convenir directement avec lui des frais de livraison.</p></div>'+
         '<button type="button" id="cg-confirm-order" style="width:100%;margin-top:14px;background:#0b1220;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:800">Continuer vers le paiement</button><p id="cg-checkout-message" role="status" style="font-size:13px;margin-top:10px"></p></div>';
       const qty=()=>Math.max(1,Math.floor(Number(box.querySelector('#cg-detail-qty').value||1)));
       box.querySelector('#cg-add-cart').onclick=()=>addToCart(qty(),false);
@@ -63,8 +61,7 @@ import { supabase } from './supabase-client.js';
     if(busy)return;const box=document.getElementById('cg-detail-content'),mode=box.querySelector('input[name="cg-fulfillment"]:checked').value;
     const msg=box.querySelector('#cg-checkout-message'),btn=box.querySelector('#cg-confirm-order');
     const set=(s,bad)=>{msg.textContent=s;msg.style.color=bad?'#b91c1c':'#166534';};
-    let address='',fee=0;
-    if(mode==='delivery'){address=String(box.querySelector('#cg-dropoff').value||'').trim();fee=Number(box.querySelector('#cg-delivery-fee').value);if(!address||!Number.isSafeInteger(fee)||fee<0){set('Renseignez une adresse, un téléphone et un montant valide.',true);return;}if(address.length>500){set('Adresse trop longue (500 caractères maximum).',true);return;}}
+    let address='';
     busy=true;btn.disabled=true;btn.textContent='Création de la commande…';
     try{
       const {data:{user},error:ue}=await supabase.auth.getUser();if(ue)throw ue;if(!user)throw new Error('Session expirée. Reconnectez-vous.');
@@ -75,9 +72,8 @@ import { supabase } from './supabase-client.js';
         const {error:pe}=await supabase.rpc('marketplace_set_order_pickup',{p_order_id:orderId});if(pe)throw pe;
         set('Commande créée. Ouverture de la page de paiement SasPay…',false);await payWithSasPay(orderId);
       }else{
-        const {error:de}=await supabase.rpc('delivery_create_request',{p_order_id:orderId,p_proposed_fee_xof:fee,p_pickup_address:null,p_dropoff_address:address,p_assigned_driver_user_id:null,p_photo_requested:false});if(de)throw de;
-        set('Demande envoyée. Le lien SasPay sera ouvert dès que le livreur aura accepté ou que vous aurez accepté sa contre-proposition.',false);
-        document.getElementById('orders-refresh')?.click();document.getElementById('nego-refresh')?.click();
+        set('Commande créée. Vous allez payer les produits avec SasPay. Vous pourrez chercher un livreur après confirmation du paiement.',false);
+        await payWithSasPay(orderId);
       }
       setTimeout(close,2200);
     }catch(e){set(e.message||String(e),true);btn.disabled=false;btn.textContent='Continuer vers le paiement';}
