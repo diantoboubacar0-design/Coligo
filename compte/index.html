@@ -130,7 +130,7 @@
 <script type="module">
 import { supabase, getProfile, roleHome } from '../assets/supabase-client.js';
 const q=(id)=>document.getElementById(id);
-const msg=q('roleMsg');
+const msg=q('msg');
 let currentIdentityDocuments=[];
 let currentAccountIsAdmin=false;
 const phoneMsg=q('phone-msg');
@@ -466,10 +466,16 @@ q('askRole').onclick = async ()=>{
   if(btn.disabled) return;
   const raw=q('roleReq').value;
   if(!raw){setMsg(msg,'Choisissez un rôle professionnel avant de continuer.','err');return;}
-  const requiredDocs=requiredIdentityTypesForRole();
-  const submittedDocs=new Set(currentIdentityDocuments.map(d=>d.document_type));
-  const missingDocs=requiredDocs.filter(type=>!submittedDocs.has(type));
-  if(missingDocs.length){setMsg(msg,'Avant de demander cet espace, envoyez : '+missingDocs.map(type=>identityTypes[type]||type).join(' et ')+'.','err');return;}
+  const requiresIdentityDocuments=['livreur','commerce:boutique','commerce:restaurant'].includes(raw);
+  if(requiresIdentityDocuments){
+    const submittedDocs=new Set(currentIdentityDocuments.map(d=>d.document_type));
+    const hasIdentityPair=submittedDocs.has('identity_document_front')&&submittedDocs.has('identity_document_back');
+    const hasLicensePair=submittedDocs.has('driving_license_front')&&submittedDocs.has('driving_license_back');
+    const missingDocs=[];
+    if(!submittedDocs.has('selfie')) missingDocs.push('le selfie du responsable/candidat');
+    if(!hasIdentityPair&&!hasLicensePair) missingDocs.push('le recto et le verso de la même pièce (CNIB/passeport ou permis)');
+    if(missingDocs.length){setMsg(msg,'Avant de demander cet espace, envoyez : '+missingDocs.join(' et ')+'.','err');return;}
+  }
   let role = raw;
   let establishment_kind = null;
   if(raw.startsWith('commerce:')){
