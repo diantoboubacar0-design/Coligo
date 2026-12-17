@@ -5,7 +5,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="../assets/admin.css?v=workspace-menu-left-20261217-3">
-</head><body class="admin-body" data-merchant-space="boutique"><div class="admin-app">
+<style>
+.merchant-dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 22px}
+.merchant-dashboard-grid .kpi-card{min-width:0;min-height:142px;padding:20px;border-radius:18px}
+.merchant-dashboard-grid .kpi-value{overflow-wrap:anywhere;font-size:clamp(20px,2.4vw,30px)}
+.merchant-dashboard-grid .kpi-sub{line-height:1.5}
+@media(max-width:900px){.merchant-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@media(max-width:480px){.merchant-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.merchant-dashboard-grid .kpi-card{padding:14px;min-height:128px}.merchant-dashboard-grid .kpi-label{font-size:12px}.merchant-dashboard-grid .kpi-value{font-size:19px}}
+</style></head><body class="admin-body" data-merchant-space="boutique"><div class="admin-app">
 <aside class="sidebar">
   <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
   <div class="side-group"><p class="side-label">Espace boutique</p>
@@ -20,12 +27,14 @@
   <div class="side-foot"><div class="admin-id"><span class="admin-avatar">B</span><div><strong id="merchant-who-name">[Nom boutique]</strong><span>Statut r?el selon compte</span></div></div><a class="side-back" href="../compte/">Mon compte</a><a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a></div>
 </aside>
 <div class="admin-main">
-<header class="admin-top"><div><p class="eyebrow">Espace boutique</p><h1>Tableau de bord</h1><p class="muted" style="margin-top:6px">Gestion vitrine, commandes, livraisons et revenus. Donn?es r?elles ? connecter.</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
-<section class="kpi-grid">
-  <div class="kpi-card"><div class="kpi-label">Commandes</div><div class="kpi-value" id="k-orders">-</div><div class="kpi-sub">Réelles</div></div>
-  <div class="kpi-card"><div class="kpi-label">En pr?paration / livraison</div><div class="kpi-value" id="k-active">-</div><div class="kpi-sub">Statut réel</div></div>
-  <div class="kpi-card"><div class="kpi-label">Revenu brut</div><div class="kpi-value" id="k-gross">-</div><div class="kpi-sub">Produits + livraison</div></div>
-  <div class="kpi-card"><div class="kpi-label">Net estim?</div><div class="kpi-value" id="k-net">-</div><div class="kpi-sub">Brut payé (indicatif)</div></div>
+<header class="admin-top"><div><p class="eyebrow">Espace boutique</p><h1 id="merchant-greeting">Bonjour</h1><p class="muted" style="margin-top:6px">Voici le résumé de votre boutique.</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut réel</span></div></header>
+<section class="merchant-dashboard-grid" aria-label="Résumé de la boutique">
+  <article class="kpi-card"><div class="kpi-label">Revenu total</div><div class="kpi-value" id="dash-revenue-total">—</div><div class="kpi-sub">Commandes payées et confirmées</div></article>
+  <article class="kpi-card"><div class="kpi-label">Revenu de la semaine</div><div class="kpi-value" id="dash-revenue-week">—</div><div class="kpi-sub">Depuis lundi à 00 h</div></article>
+  <article class="kpi-card"><div class="kpi-label">Clients ayant visité ma boutique</div><div class="kpi-value" id="dash-visitors">—</div><div class="kpi-sub">Suivi des visites à connecter</div></article>
+  <article class="kpi-card"><div class="kpi-label">Commandes</div><div class="kpi-value" id="dash-orders">—</div><div class="kpi-sub">Total des commandes reçues</div></article>
+  <article class="kpi-card"><div class="kpi-label">Livrées</div><div class="kpi-value" id="dash-delivered">—</div><div class="kpi-sub">Commandes livrées</div></article>
+  <article class="kpi-card"><div class="kpi-label">Net estimé / brut payé</div><div class="kpi-value" id="dash-net">—</div><div class="kpi-sub">Brut payé : <strong id="dash-gross-paid">—</strong></div></article>
 </section>
 
 <section class="snap-map-panel space-live-map-panel" data-space="merchant" style="margin:0 0 22px">
