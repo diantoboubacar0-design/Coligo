@@ -49,7 +49,9 @@ async function routeAuthenticatedUser(user, roles, profile) {
     return true;
   }
 
-  let kind=user.user_metadata?.requested_establishment_kind||null;
+  let kind=approved.role==='commerce'
+    ? (approved.requested_establishment_kind || user.user_metadata?.requested_establishment_kind || null)
+    : null;
   if(approved.role==='commerce'){
     const {data:est}=await supabase.from('establishments').select('kind')
       .eq('owner_user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
