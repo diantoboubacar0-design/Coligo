@@ -130,7 +130,7 @@
 <nav class="account-bottom-nav" aria-label="Navigation de l’espace client"><a href="../client/?page=accueil"><span>⌂</span><small>Accueil</small></a><a href="../client/?page=acheter"><span>＋</span><small>Acheter</small></a><a href="../client/?page=commandes"><span>▤</span><small>Commandes</small></a><a href="../client/?page=suivi"><span>⌖</span><small>Suivi</small></a><a class="is-active" href="./"><span>●</span><small>Compte</small></a></nav>
 <script src="../assets/config.js"></script>
 <script type="module">
-import { supabase, getProfile, roleHome } from '../assets/supabase-client.js';
+import { supabase, getProfile, roleHome } from '../assets/supabase-client.js?v=20261217-role-priority-5';
 const q=(id)=>document.getElementById(id);
 const msg=q('msg');
 let currentIdentityDocuments=[];
@@ -265,17 +265,37 @@ async function refresh(){
     const list=(roles||[]).map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'warn':'neutral')}" style="margin-right:6px">${esc(roleDisplay(r))}: ${esc(r.status)}</span>`).join(' ');
     q('roles').innerHTML = list || '<span class="muted">Aucun rôle enregistré pour le moment.</span>';
     await refreshProfessionalProfiles(user, roles || []);
-    const approved=(roles||[]).find(r=>r.role==='admin' && r.status==='approved') || (roles||[]).find(r=>r.status==='approved');
+    // Priorité stable : un rôle professionnel approuvé doit toujours
+    // l'emporter sur le rôle client historique, quel que soit l'ordre SQL.
+    const approvedPriority=['admin','commerce','livreur','entreprise','client'];
+    const approved=approvedPriority
+      .map(role=>(roles||[]).find(r=>r.role===role && r.status==='approved'))
+      .find(Boolean) || null;
     const existingLink = document.getElementById('space-link');
     if(approved && !existingLink){
-      let kind = (user.user_metadata && user.user_metadata.requested_establishment_kind) || null;
+      let kind = approved.requested_establishment_kind
+        || (user.user_metadata && user.user_metadata.requested_establishment_kind)
+        || null;
       if(approved.role==='commerce'){
         try {
-          const { data: est } = await withTimeout(supabase.from('establishments').select('kind').eq('owner_user_id', user.id).order('created_at',{ascending:false}).limit(1).maybeSingle(), 8000);
-          if(est && est.kind) kind = est.kind;
-        } catch(_) { /* non bloquant */ }
+          const { data: est, error: estError } = await withTimeout(
+            supabase.from('establishments').select('kind')
+              .eq('owner_user_id', user.id)
+              .order('created_at',{ascending:false}).limit(1).maybeSingle(),
+            8000
+          );
+          if(!estError && est?.kind) kind = est.kind;
+        } catch(_) { /* conserver le type validé sur le rôle */ }
+        if(kind!=='restaurant') kind='boutique';
       }
-      const a=document.createElement('a'); a.id='space-link'; a.className='btn btn-outline btn-sm'; a.href=roleHome(approved.role, kind); a.textContent='Ouvrir mon espace'; q('logout').before(a);
+      const a=document.createElement('a');
+      a.id='space-link';
+      a.className='btn btn-outline btn-sm';
+      a.href=roleHome(approved.role, kind);
+      a.textContent=approved.role==='commerce'
+        ? (kind==='restaurant'?'Ouvrir mon espace Restaurant':'Ouvrir mon espace Boutique')
+        : 'Ouvrir mon espace';
+      q('logout').before(a);
     }
 
     // MFA (non bloquant pour la demande de rôle)
