@@ -11,7 +11,7 @@
 
   const maps = {
     client: {
-      accueil: ['.kpi-grid'],
+      accueil: ['.admin-main > .kpi-grid'],
       gps: ['#available-couriers-map'],
       acheter: ['#nouvelle', '#panier'],
       envoi: ['#envoi-personnel'],
@@ -24,7 +24,7 @@
       securite: ['#securite']
     },
     merchant: {
-      accueil: ['.kpi-grid'],
+      accueil: ['.admin-main > .kpi-grid'],
       gps: ['.space-live-map-panel'],
       commandes: ['#commandes'],
       produits: ['#produits', '#stock'],
@@ -36,7 +36,7 @@
       messagerie: ['#coligo-chat']
     },
     driver: {
-      accueil: ['.kpi-grid'],
+      accueil: ['.admin-main > .kpi-grid'],
       profil: ['#driver-profile-completion'],
       gps: ['#driver-public-gps', '.space-live-map-panel'],
       missions: ['#missions'],
