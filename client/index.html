@@ -757,7 +757,7 @@ async function payOrder(orderId){
 function fillNegoOrderSelect(orders){
   const sel=q('nego-order-select'); if(!sel) return;
   const keep = sel.value;
-  const eligible = (orders||[]).filter(o=>['pending_payment','payment_failed'].includes(o.status));
+  const eligible = (orders||[]).filter(o=>['pending_payment','payment_failed'].includes(o.status) && o.fulfillment_method!=='pickup');
   sel.innerHTML = '<option value="">Choisir une commande...</option>' + eligible.map(o=>{
     const label = `${o.reference||o.id.slice(0,8)} ? ${o.establishments?.name||'Commande'} ? ${o.delivery_fee_locked?'verrouill?':'? n?gocier'}`;
     return `<option value="${o.id}">${esc(label)}</option>`;
@@ -1007,7 +1007,7 @@ async function refuseNegotiation(){
 async function loadOrders(){
   const box=q('orders-box');
   const { data: { user } } = await supabase.auth.getUser();
-  const { data, error } = await supabase.from('orders').select('id,reference,status,payment_reference,product_total_xof,delivery_fee_xof,delivery_fee_locked,created_at,establishments(name)').eq('user_id', user.id).order('created_at',{ascending:false}).limit(20);
+  const { data, error } = await supabase.from('orders').select('id,reference,status,payment_reference,product_total_xof,delivery_fee_xof,delivery_fee_locked,fulfillment_method,created_at,establishments(name)').eq('user_id', user.id).order('created_at',{ascending:false}).limit(20);
   if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   lastOrders = data || [];
   fillNegoOrderSelect(lastOrders);
@@ -1024,7 +1024,7 @@ async function loadOrders(){
       <td>${fmtDate(o.created_at)}</td>
       <td>${esc(o.establishments?.name||'')}</td>
       <td><span class="pill ${o.status==='paid'?'ok':(o.status==='pending_payment'?'warn':'neutral')}">${esc(o.status)}</span></td>
-      <td>${o.delivery_fee_locked ? `<span class="pill ok">Verrouill?</span> ${money(o.delivery_fee_xof||0)}` : `<span class="pill warn">? n?gocier</span> ${money(o.delivery_fee_xof||0)}`}</td>
+      <td>${o.fulfillment_method==='pickup' ? '<span class="pill neutral">Retrait sur place</span>' : (o.delivery_fee_locked ? `<span class="pill ok">Verrouill?</span> ${money(o.delivery_fee_xof||0)}` : `<span class="pill warn">? n?gocier</span> ${money(o.delivery_fee_xof||0)}`)}</td>
       <td>${money(totalClient)}</td>
       <td style="font-size:12px">${esc(o.payment_reference||'-')}</td>
       <td><button class="btn btn-outline btn-sm" data-coligo-chat-kind="shop" data-coligo-chat-target="${o.id}">Contacter</button> ${canPay ? `<button class="btn btn-outline btn-sm" data-pay="${o.id}">Payer</button>` : payHint}</td>
