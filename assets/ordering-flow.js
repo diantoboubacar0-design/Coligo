@@ -40,7 +40,7 @@ import { supabase } from './supabase-client.js';
         '<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin:8px 0"><input type="radio" name="cg-fulfillment" value="delivery" checked><span><strong>Avec livraison</strong><small style="display:block;color:#64748b">Indiquez votre adresse et proposez les frais. Le livreur peut accepter ou faire une contre-proposition.</small></span></label>'+
         '<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin:8px 0"><input type="radio" name="cg-fulfillment" value="pickup"><span><strong>Sans livraison – retrait sur place</strong><small style="display:block;color:#64748b">Récupérez la commande auprès de l’établissement, sans frais de livraison.</small></span></label>'+
         '<div id="cg-delivery-fields"><label style="display:block;font-size:13px;font-weight:700;margin:10px 0 5px">Adresse de livraison *</label><textarea id="cg-dropoff" rows="2" maxlength="500" placeholder="Quartier, rue, repère précis…" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px"></textarea>'+
-        '<label style="display:block;font-size:13px;font-weight:700;margin:10px 0 5px">Téléphone de contact *</label><input id="cg-phone" type="tel" maxlength="30" placeholder="Votre numéro de téléphone" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px">'+
+        ''+
         '<label style="display:block;font-size:13px;font-weight:700;margin:10px 0 5px">Frais de livraison proposés (FCFA) *</label><input id="cg-delivery-fee" type="number" min="0" step="1" value="0" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px"></div>'+
         '<button type="button" id="cg-confirm-order" style="width:100%;margin-top:14px;background:#0b1220;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:800">Confirmer et continuer</button><p id="cg-checkout-message" role="status" style="font-size:13px;margin-top:10px"></p></div>';
       const qty=()=>Math.max(1,Math.floor(Number(box.querySelector('#cg-detail-qty').value||1)));
@@ -64,7 +64,7 @@ import { supabase } from './supabase-client.js';
     const msg=box.querySelector('#cg-checkout-message'),btn=box.querySelector('#cg-confirm-order');
     const set=(s,bad)=>{msg.textContent=s;msg.style.color=bad?'#b91c1c':'#166534';};
     let address='',fee=0;
-    if(mode==='delivery'){address=String(box.querySelector('#cg-dropoff').value||'').trim();const phone=String(box.querySelector('#cg-phone').value||'').trim();fee=Number(box.querySelector('#cg-delivery-fee').value);if(!address||!phone||!Number.isSafeInteger(fee)||fee<0){set('Renseignez une adresse, un téléphone et un montant valide.',true);return;}if(address.length>500){set('Adresse trop longue (500 caractères maximum).',true);return;}}
+    if(mode==='delivery'){address=String(box.querySelector('#cg-dropoff').value||'').trim();fee=Number(box.querySelector('#cg-delivery-fee').value);if(!address||!Number.isSafeInteger(fee)||fee<0){set('Renseignez une adresse, un téléphone et un montant valide.',true);return;}if(address.length>500){set('Adresse trop longue (500 caractères maximum).',true);return;}}
     busy=true;btn.disabled=true;btn.textContent='Création de la commande…';
     try{
       const {data:{user},error:ue}=await supabase.auth.getUser();if(ue)throw ue;if(!user)throw new Error('Session expirée. Reconnectez-vous.');
