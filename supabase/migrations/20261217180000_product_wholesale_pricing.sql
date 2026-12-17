@@ -10,7 +10,7 @@ alter table public.products
     or (wholesale_min_qty >= 2 and wholesale_price_xof >= 0 and wholesale_price_xof < price_xof)
   );
 
-﻿-- Phase 2 RPCs (additive). Secure, server-side stock/order/cart operations.
+-- Phase 2 RPCs (additive). Secure, server-side stock/order/cart operations.
 
 create or replace function public.merchant_adjust_stock(
   p_product_id uuid,
@@ -142,7 +142,7 @@ end;
 $function$;
 
 
-﻿-- Phase 2 order RPCs (additive)
+-- Phase 2 order RPCs (additive)
 
 create or replace function public.marketplace_create_order_from_cart(
   p_cart_id uuid,
