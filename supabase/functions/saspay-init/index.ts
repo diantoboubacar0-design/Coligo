@@ -270,7 +270,7 @@ Deno.serve(async (req) => {
   if (cfgErr) return json({ success: false, error: "Configuration financière indisponible." }, 500);
   const financeConfig = cfgRow ? normalizeConfig(cfgRow) : DEFAULT_CONFIG;
   const breakdown = computeBreakdown({ product_amount_xof, delivery_fee_xof, reported_fee_xof: null, config: financeConfig });
-  const amount = breakdown.amount_paid_xof; // principal seulement : SasPay ajoute lui-même ses frais client
+  const amount = breakdown.amount_paid_xof; // produits moins part frais boutique ; SasPay ajoute ses propres frais client
 
   // Idempotence locale: si la reference existe deja avec une session, renvoyer la session (m�me propri�taire uniquement).
   const { data: existing, error: existingErr } = await supabase
