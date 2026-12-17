@@ -31,6 +31,71 @@ googleBtn.addEventListener('click', async ()=>{
   if(error){ setMsg(msg,error.message || 'Connexion Google impossible. Réessayez.','err'); googleBtn.disabled=false; }
 });
 const params=new URLSearchParams(location.search);
+
+async function routeAuthenticatedUser(user, roles, profile) {
+  if(!user) return false;
+  if(profile?.suspended_at){
+    setMsg(msg,'Compte suspendu. Contactez le support.','err');
+    return true;
+  }
+  const rolePriority=['admin','livreur','commerce','entreprise','client'];
+  const approvedRoles=(roles||[]).filter(r=>r.status==='approved');
+  const approved=rolePriority.map(role=>approvedRoles.find(r=>r.role===role)).find(Boolean)||null;
+  const pending=(roles||[]).find(r=>r.status==='pending');
+  if(!approved){
+    setMsg(msg,pending
+      ? 'Vous êtes déjà connecté. Votre demande de rôle est en attente de validation administrateur.'
+      : 'Vous êtes connecté, mais aucun espace n’est encore approuvé pour ce compte.','info');
+    return true;
+  }
+
+  let kind=user.user_metadata?.requested_establishment_kind||null;
+  if(approved.role==='commerce'){
+    const {data:est}=await supabase.from('establishments').select('kind')
+      .eq('owner_user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(est?.kind) kind=est.kind;
+  }
+
+  // Respecter une destination demandée uniquement si le rôle du compte y donne accès.
+  const requestedNext=params.get('next');
+  if(requestedNext){
+    try{
+      const target=new URL(requestedNext,location.origin);
+      const rules=[
+        {suffix:'/client/',roles:['client','admin']},
+        {suffix:'/livreur/',roles:['livreur','admin']},
+        {suffix:'/espace-boutique/',roles:['admin'],kind:'boutique'},
+        {suffix:'/espace-restaurant/',roles:['admin'],kind:'restaurant'},
+        {suffix:'/entreprise/',roles:['entreprise','admin']},
+        {suffix:'/admin/',roles:['admin']}
+      ];
+      const rule=rules.find(r=>target.pathname.endsWith(r.suffix)||target.pathname.endsWith(r.suffix+'index.html'));
+      const allowed=rule&&(rule.roles.includes(approved.role)||(rule.kind&&approved.role==='commerce'&&kind===rule.kind));
+      if(target.origin===location.origin&&rule&&allowed){location.replace(target.href);return true;}
+    }catch(_){}
+  }
+  location.replace(roleHome(approved.role,kind));
+  return true;
+}
+
+// Si l'utilisateur revient de l'accueil vers « Mon espace », restaurer son espace
+// à partir de la session Supabase existante au lieu d'afficher le formulaire.
+(async()=>{
+  const {data:{session},error}=await supabase.auth.getSession();
+  if(error){setMsg(msg,'Vérification de la session impossible. Réessayez dans un instant.','err');return;}
+  if(!session?.user)return;
+  btn.disabled=true;
+  setMsg(msg,'Session existante détectée. Ouverture de votre espace…','info');
+  try{
+    const {user,roles,profile}=await getProfile();
+    if(!user){setMsg(msg,'Session en cours de restauration. Actualisez la page dans un instant.','err');btn.disabled=false;return;}
+    await routeAuthenticatedUser(user,roles,profile);
+  }catch(err){
+    setMsg(msg,'Impossible de restaurer votre espace : '+(err?.message||String(err)),'err');
+    btn.disabled=false;
+  }
+})();
+
 if(params.get('verified')==='1') setMsg(msg,'E-mail vérifié. Vous pouvez vous connecter.','ok');
 if(params.get('reset')==='1') setMsg(msg,'Mot de passe mis à jour. Connectez-vous.','ok');
 form.addEventListener('submit', async (e)=>{
@@ -47,42 +112,7 @@ form.addEventListener('submit', async (e)=>{
   }
   const { user, roles, profile } = await getProfile();
   if(!user){ setMsg(msg,'Session introuvable.','err'); btn.disabled=false; return; }
-  if(profile?.suspended_at){ setMsg(msg,'Compte suspendu. Contactez le support.', 'err'); await supabase.auth.signOut(); btn.disabled=false; return; }
-  // Priorité aux espaces professionnels : le rôle client de base ne doit jamais masquer le rôle métier.
-  const rolePriority = ['admin','livreur','commerce','entreprise','client'];
-  const approvedRoles = (roles||[]).filter(r=>r.status==='approved');
-  const approved = rolePriority.map(role=>approvedRoles.find(r=>r.role===role)).find(Boolean) || null;
-  const pending = (roles||[]).find(r=>r.status==='pending');
-  if(approved){
-    let kind = user.user_metadata?.requested_establishment_kind || null;
-    if(approved.role === 'commerce'){
-      const { data: est } = await supabase.from('establishments').select('kind').eq('owner_user_id', user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
-      if(est?.kind) kind = est.kind;
-    }
-    // Les liens des espaces passent par la connexion. La destination n'est acceptée
-    // que si elle correspond à un espace connu et à un rôle déjà approuvé.
-    const requestedNext = params.get('next');
-    if (requestedNext) {
-      try {
-        const target = new URL(requestedNext, location.origin);
-        const rules = [
-          { suffix: '/client/', roles: ['client','admin'] },
-          { suffix: '/livreur/', roles: ['livreur','admin'] },
-          { suffix: '/espace-boutique/', roles: ['admin'], kind: 'boutique' },
-          { suffix: '/espace-restaurant/', roles: ['admin'], kind: 'restaurant' },
-          { suffix: '/entreprise/', roles: ['entreprise','admin'] },
-          { suffix: '/admin/', roles: ['admin'] }
-        ];
-        const rule = rules.find(r => target.pathname.endsWith(r.suffix) || target.pathname.endsWith(r.suffix + 'index.html'));
-        const roleAllowed = rule && (rule.roles.includes(approved.role) || (rule.kind && approved.role === 'commerce' && kind === rule.kind));
-        if (target.origin === location.origin && rule && roleAllowed) {
-          location.href = target.href; return;
-        }
-      } catch (_) { /* destination invalide: utiliser la destination de rôle */ }
-    }
-    location.href = roleHome(approved.role, kind); return;
-  }
-  if(pending){ setMsg(msg,'Connecté. Votre demande de rôle est en attente de validation administrateur.', 'info'); btn.disabled=false; return; }
-  setMsg(msg,'Connecté. Aucun rôle approuvé. Demandez un rôle depuis l\'inscription/espace compte.', 'info'); btn.disabled=false;
+  await routeAuthenticatedUser(user,roles,profile);
+  btn.disabled=false;
 });
 </script></body></html>
