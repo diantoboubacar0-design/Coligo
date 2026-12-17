@@ -133,9 +133,11 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie')) {
       }
     }
     messages.scrollTop = messages.scrollHeight;
-    const { error: readError } = await supabase.rpc('mark_coligo_conversation_read', {
-      p_conversation_id: conversationId
-    });
+    const { error: readError } = await supabase.from('coligo_messages')
+      .update({ read_at: new Date().toISOString() })
+      .eq('conversation_id', conversationId)
+      .neq('sender_user_id', currentUserId)
+      .is('read_at', null);
     if (readError) {
       console.warn('ColiGo: impossible de marquer les messages comme lus.', readError);
     } else {
