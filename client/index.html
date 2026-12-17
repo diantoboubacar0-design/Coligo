@@ -567,15 +567,15 @@ async function loadProducts(shopId){
   box.textContent = 'Chargement...';
   const shopInfo = shopsById.get(shopId);
   const shopOpen = shopAcceptsOrders(shopInfo);
-  const { data, error } = await supabase.from('products').select('id,name,description,price_xof,stock_qty,is_active').eq('establishment_id', shopId).eq('is_active', true).order('name');
+  const { data, error } = await supabase.from('products').select('id,name,description,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,track_stock,is_active').eq('establishment_id', shopId).eq('is_active', true).order('name');
   if(error){ box.innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   if(!data || !data.length){ box.textContent = 'Aucun produit actif.'; return; }
   box.innerHTML = '<p class="muted" style="margin-bottom:10px"><strong>' + (shopOpen ? 'Ouvert aux commandes' : 'Fermé actuellement — commandes indisponibles') + '</strong></p><table class="table"><thead><tr><th>Produit</th><th>Prix</th><th>Stock</th><th></th></tr></thead><tbody>' + data.map(p=>`
     <tr>
       <td><strong>${esc(p.name)}</strong><div class="muted" style="font-size:12px">${esc(p.description||'')}</div></td>
-      <td>${money(p.price_xof)}</td>
+      <td>${money(p.price_xof)}${p.wholesale_min_qty?`<div class="muted" style="font-size:12px">Gros dès ${Number(p.wholesale_min_qty)} : ${money(p.wholesale_price_xof)}/unité</div>`:''}</td>
       <td>${Number(p.stock_qty||0)}</td>
-      <td><div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" max="${Math.max(1,Number(p.stock_qty||0))}" value="1" id="qty-${p.id}" style="width:72px" ${Number(p.stock_qty||0)<=0 || !shopOpen?'disabled':''}><button class="btn btn-outline btn-sm" data-add="${p.id}" ${Number(p.stock_qty||0)<=0 || !shopOpen?'disabled':''}>Ajouter</button></div></td>
+      <td><div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" max="${p.track_stock?Math.max(1,Number(p.stock_qty||0)):9999}" value="1" id="qty-${p.id}" style="width:72px" ${p.track_stock && Number(p.stock_qty||0)<=0 || !shopOpen?'disabled':''}><button class="btn btn-outline btn-sm" data-add="${p.id}" ${p.track_stock && Number(p.stock_qty||0)<=0 || !shopOpen?'disabled':''}>Ajouter</button></div></td>
     </tr>`).join('') + '</tbody></table>';
   box.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=()=>addToCart(shopId, btn.getAttribute('data-add')));
 }
@@ -596,7 +596,7 @@ async function searchMarketplace(term){
   let products = [];
   if(allShops?.length){
     const { data, error } = await supabase.from('products')
-      .select('id,establishment_id,name,description,price_xof,stock_qty,track_stock,is_active')
+      .select('id,establishment_id,name,description,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,track_stock,is_active')
       .in('establishment_id', allShops.map(s=>s.id))
       .eq('is_active', true).ilike('name', '%'+needle+'%').order('name').limit(30);
     if(error){ box.textContent = 'Recherche produits indisponible : '+error.message; return; }
@@ -667,13 +667,13 @@ async function loadCart(shopId){
   const { data: cart, error: cartErr } = await supabase.from('carts').select('id').eq('user_id', user.id).eq('establishment_id', shopId).eq('status','open').maybeSingle();
   if(cartErr){ box.textContent='Impossible de charger le panier : '+cartErr.message; q('btn-create-order').disabled=true; return; }
   if(!cart){ box.textContent='Votre panier est vide. Ajoutez un produit pour commencer.'; q('btn-create-order').disabled=true; return; }
-  const { data: items, error } = await supabase.from('cart_items').select('id,qty,product_id,products(name,price_xof,stock_qty,is_active)').eq('cart_id', cart.id).order('created_at',{ascending:true});
+  const { data: items, error } = await supabase.from('cart_items').select('id,qty,unit_price_xof,product_id,products(name,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,is_active)').eq('cart_id', cart.id).order('created_at',{ascending:true});
   if(error){ box.innerHTML='<span class="pill warn">Erreur panier</span> '+esc(error.message); q('btn-create-order').disabled=true; return; }
   if(!items || !items.length){ box.textContent='Votre panier est vide. Ajoutez un produit pour commencer.'; q('btn-create-order').disabled=true; return; }
   let total=0;
   box.innerHTML = '<table class="table"><thead><tr><th>Produit</th><th>Qté</th><th>Prix</th><th>Total</th><th></th></tr></thead><tbody>' + items.map(it=>{
-    const p=it.products||{}; const line=Number(p.price_xof||0)*Number(it.qty||0); total+=line;
-    return `<tr><td>${esc(p.name||'Produit')}</td><td>${Number(it.qty||0)}</td><td>${money(p.price_xof||0)}</td><td>${money(line)}</td><td><button class="btn btn-danger btn-sm" data-rm="${it.id}">Retirer</button></td></tr>`;
+    const p=it.products||{}; const unit=Number(it.unit_price_xof??p.price_xof??0); const line=unit*Number(it.qty||0); total+=line; const wholesale=!!p.wholesale_min_qty && Number(it.qty)>=Number(p.wholesale_min_qty);
+    return `<tr><td>${esc(p.name||'Produit')}${wholesale?'<div class="muted" style="font-size:12px">Tarif de gros appliqué</div>':''}</td><td>${Number(it.qty||0)}</td><td>${money(unit)}</td><td>${money(line)}</td><td><button class="btn btn-danger btn-sm" data-rm="${it.id}">Retirer</button></td></tr>`;
   }).join('') + `</tbody></table><p style="margin-top:8px"><strong>Total produits (indicatif): ${money(total)}</strong> <span class="muted" style="font-size:12px">(frais livraison négociés séparément, total final confirmé serveur)</span></p>`;
   box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>removeCartItem(b.getAttribute('data-rm'), shopId));
   q('btn-create-order').disabled=false;

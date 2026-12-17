@@ -206,7 +206,7 @@ async function loadMyEstablishments(){
   await selectEst(list[0]);
 }
 
-function disableAll(dis){ ['p-name','p-price','p-stock','p-image','p-desc','p-active','btn-save-product','btn-new-product'].forEach(id=>{ const el=q(id); if(el) el.disabled=dis; }); }
+function disableAll(dis){ ['p-name','p-price','p-wholesale-min','p-wholesale-price','p-stock','p-image','p-desc','p-active','btn-save-product','btn-new-product'].forEach(id=>{ const el=q(id); if(el) el.disabled=dis; }); }
 
 async function selectEst(est){
   currentEst = est;
@@ -226,6 +226,8 @@ function readProductForm(){
   return {
     name: q('p-name').value.trim(),
     price_xof: Math.max(0, parseInt(q('p-price').value||'0',10)||0),
+    wholesale_min_qty: q('p-wholesale-min').value.trim() ? Math.max(2, parseInt(q('p-wholesale-min').value,10)||2) : null,
+    wholesale_price_xof: q('p-wholesale-price').value.trim() ? Math.max(0, parseInt(q('p-wholesale-price').value,10)||0) : null,
     stock_qty: Math.max(0, parseInt(q('p-stock').value||'0',10)||0),
     image_url: q('p-image').value.trim() || null,
     description: q('p-desc').value.trim() || null,
@@ -236,6 +238,8 @@ function fillProductForm(p){
   q('p-id').value = p?.id || '';
   q('p-name').value = p?.name || '';
   q('p-price').value = p?.price_xof ?? 0;
+  q('p-wholesale-min').value = p?.wholesale_min_qty ?? '';
+  q('p-wholesale-price').value = p?.wholesale_price_xof ?? ''; 
   q('p-stock').value = p?.stock_qty ?? 0;
   q('p-stock').disabled = !!p?.id; // stock modifiable via RPC ajustement seulement
   q('p-image').value = p?.image_url || '';
@@ -247,23 +251,37 @@ function fillProductForm(p){
 async function loadProducts(){
   const box=q('products-box');
   if(!currentEst){ box.textContent='Aucun établissement.'; return; }
-  const { data, error } = await supabase.from('products').select('id,name,description,price_xof,stock_qty,is_active,image_url,updated_at,created_at').eq('establishment_id', currentEst.id).order('created_at',{ascending:false});
+  const { data, error } = await supabase.from('products').select('id,name,description,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,track_stock,is_active,image_url,updated_at,created_at').eq('establishment_id', currentEst.id).order('created_at',{ascending:false});
   if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   currentProducts = data||[];
-  if(!currentProducts.length){ box.innerHTML='<div class="empty-state" style="text-align:left"><p>Aucun produit réel. Créez votre premier produit.</p></div>'; return; }
-  box.innerHTML = '<table class="table"><thead><tr><th>Produit</th><th>Prix</th><th>Stock</th><th>Actif</th><th>MAJ</th><th></th></tr></thead><tbody>' + currentProducts.map(p=>`
-    <tr>
-      <td><strong>${esc(p.name)}</strong><div class="muted" style="font-size:12px">${esc(p.description||'')}</div>${p.image_url?`<div class="muted" style="font-size:11px">image: ${esc(p.image_url)}</div>`:''}</td>
-      <td>${money(p.price_xof)}</td>
-      <td>${Number(p.stock_qty||0)}</td>
-      <td><span class="pill ${p.is_active?'ok':'neutral'}">${p.is_active?'oui':'non'}</span></td>
-      <td style="font-size:12px">${esc(fmt(p.updated_at))}</td>
-      <td style="white-space:nowrap">
-        <button class="btn btn-outline btn-sm" data-edit="${p.id}">Modifier</button>
-        <button class="btn btn-outline btn-sm" data-toggle="${p.id}">${p.is_active?'Désactiver':'Activer'}</button>
-      </td>
-    </tr>`).join('') + '</tbody></table>';
-  box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{ const p=currentProducts.find(x=>x.id===b.dataset.edit); fillProductForm(p); window.location.hash='#produits'; });
+  renderProductKpis();
+  renderProductList();
+}
+function renderProductKpis(){
+  const el=q('product-kpis'); if(!el) return;
+  const low=currentProducts.filter(p=>p.is_active && p.track_stock!==false && Number(p.stock_qty||0)>0 && Number(p.stock_qty||0)<=5).length;
+  const out=currentProducts.filter(p=>p.is_active && p.track_stock!==false && Number(p.stock_qty||0)<=0).length;
+  const available=currentProducts.filter(p=>p.is_active && (p.track_stock===false || Number(p.stock_qty||0)>0)).length;
+  const wholesale=currentProducts.filter(p=>p.wholesale_min_qty && p.wholesale_price_xof!==null).length;
+  el.innerHTML=[['Total',currentProducts.length],['Disponibles',available],['Stock faible',low],['Rupture',out],['Prix de gros',wholesale]].map(([label,value])=>'<div class="merchant-product-kpi"><strong>'+value+'</strong><span>'+label+'</span></div>').join('');
+}
+function renderProductList(){
+  const box=q('products-box'); if(!box) return;
+  if(!currentProducts.length){ box.innerHTML='<div class="empty-state" style="text-align:left"><p>Aucun produit enregistré. Ajoutez votre premier produit.</p></div>'; return; }
+  const term=(q('product-search')?.value||'').trim().toLocaleLowerCase();
+  const filter=q('product-filter')?.value||'all';
+  const rows=currentProducts.filter(p=>{
+    const matches=!term || (p.name+' '+(p.description||'')).toLocaleLowerCase().includes(term);
+    const stock=Number(p.stock_qty||0);
+    const byFilter=filter==='active'?p.is_active:filter==='inactive'?!p.is_active:filter==='low'?p.is_active&&p.track_stock!==false&&stock>0&&stock<=5:filter==='out'?p.is_active&&p.track_stock!==false&&stock<=0:filter==='wholesale'?!!p.wholesale_min_qty:true;
+    return matches&&byFilter;
+  });
+  if(!rows.length){box.innerHTML='<div class="empty-state">Aucun produit ne correspond à ce filtre.</div>';return;}
+  box.innerHTML='<div class="merchant-product-list">'+rows.map(p=>{
+    const stock=Number(p.stock_qty||0), status=!p.is_active?'Désactivé':p.track_stock!==false&&stock<=0?'Rupture':p.track_stock!==false&&stock<=5?'Stock faible':'Disponible';
+    return '<article class="merchant-product-card">'+(p.image_url?'<img class="merchant-product-image" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="merchant-product-image merchant-product-placeholder">Produit</div>')+'<div class="merchant-product-body"><div class="merchant-product-heading"><strong>'+esc(p.name)+'</strong><span class="pill '+(!p.is_active?'neutral':status==='Disponible'?'ok':'warn')+'">'+status+'</span></div><div class="merchant-product-price">'+money(p.price_xof)+' <small>au détail</small></div>'+(p.wholesale_min_qty?'<div class="merchant-wholesale">Gros dès '+Number(p.wholesale_min_qty)+' unités : <strong>'+money(p.wholesale_price_xof)+'/unité</strong></div>':'<div class="muted">Tarif au détail uniquement</div>')+'<div class="merchant-product-meta">Stock : '+(p.track_stock===false?'Non suivi':stock+' unité(s)')+'</div><div class="muted">'+esc(p.description||'')+'</div><div class="merchant-product-actions"><button class="btn btn-outline btn-sm" data-edit="'+p.id+'">Modifier</button><button class="btn btn-outline btn-sm" data-toggle="'+p.id+'">'+(p.is_active?'Désactiver':'Activer')+'</button></div></div></article>';
+  }).join('')+'</div>';
+  box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const p=currentProducts.find(x=>x.id===b.dataset.edit);fillProductForm(p);window.location.hash='#produits';});
   box.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleProduct(b.dataset.toggle));
 }
 
@@ -281,7 +299,9 @@ async function saveProduct(ev){
   const id = q('p-id').value.trim();
   const payload = readProductForm();
   if(!payload.name){ setMsg('Nom produit requis.', 'err'); return; }
-  if(payload.price_xof < 0){ setMsg('Prix invalide.', 'err'); return; }
+  if(payload.price_xof <= 0){ setMsg('Le prix au détail doit être supérieur à zéro.', 'err'); return; }
+  const hasWholesale=payload.wholesale_min_qty!==null || payload.wholesale_price_xof!==null;
+  if(hasWholesale && (payload.wholesale_min_qty===null || payload.wholesale_price_xof===null || payload.wholesale_min_qty<2 || payload.wholesale_price_xof<0 || payload.wholesale_price_xof>=payload.price_xof)){ setMsg('Pour le gros, indiquez un minimum (2+) et un prix unitaire inférieur au prix au détail.', 'err'); return; }
   setMsg('Enregistrement...', 'info');
   let error;
   if(id){
@@ -496,6 +516,8 @@ async function main(){
     await loadStockHistory();
     fillStockProductSelect();
     q('product-form').addEventListener('submit', saveProduct);
+    q('product-search')?.addEventListener('input', renderProductList);
+    q('product-filter')?.addEventListener('change', renderProductList);
     q('btn-new-product').addEventListener('click', ()=>fillProductForm(null));
     q('stock-form').addEventListener('submit', adjustStock);
     q('availability-form').addEventListener('submit', saveAvailability);
