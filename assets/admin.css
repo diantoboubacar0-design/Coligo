@@ -585,3 +585,38 @@ html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-su
     flex-basis:32px;width:32px;height:32px;
   }
 }
+
+
+/* Client Accueil: four KPI cards stacked vertically with generous height. */
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid{
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:16px!important;
+  width:100%!important;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid>.kpi-card{
+  width:100%!important;
+  min-height:190px!important;
+  padding:22px!important;
+  border-radius:18px!important;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-head{
+  margin-bottom:22px!important;
+  gap:14px!important;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-label{
+  font-size:15px!important;
+  line-height:1.5!important;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-ic{
+  width:46px!important;height:46px!important;flex-basis:46px!important;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-value{
+  font-size:clamp(27px,7vw,34px)!important;
+  line-height:1.2!important;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-value.small{
+  font-size:clamp(23px,6vw,29px)!important;
+}
+html[data-client-page="accueil"] body.client-space .admin-main>.kpi-grid .kpi-sub{
+  font-size:13px!important;line-height:1.5!important;
+}
