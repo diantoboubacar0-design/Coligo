@@ -10,11 +10,12 @@ const COLIGO_REALTIME_TABLES = ["driver_profiles","user_roles","establishments",
 let coligoRealtimeChannel = null;
 let coligoRealtimeRetry = null;
 let coligoRealtimeConnected = false;
+let coligoRealtimeHasSession = false;
 function emitColigoRealtimeStatus(status) {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('coligo:realtime-status', { detail: { status } }));
 }
 function scheduleColigoRealtimeReconnect() {
-  if (coligoRealtimeRetry || typeof document === 'undefined' || document.visibilityState === 'hidden') return;
+  if (!coligoRealtimeHasSession || coligoRealtimeRetry || typeof document === 'undefined' || document.visibilityState === 'hidden') return;
   coligoRealtimeRetry = window.setTimeout(() => {
     coligoRealtimeRetry = null;
     connectColigoRealtime();
@@ -41,27 +42,31 @@ function connectColigoRealtime() {
 }
 supabase.auth.onAuthStateChange((event, session) => {
   if (session) {
+    coligoRealtimeHasSession = true;
     if (typeof window !== 'undefined') window.setTimeout(connectColigoRealtime, 0);
-  } else if (event === 'SIGNED_OUT' && coligoRealtimeChannel) {
+  } else if (event === 'SIGNED_OUT') {
+    coligoRealtimeHasSession = false;
     const oldChannel = coligoRealtimeChannel;
     coligoRealtimeChannel = null;
     coligoRealtimeConnected = false;
-    supabase.removeChannel(oldChannel);
+    if (oldChannel) supabase.removeChannel(oldChannel);
     if (coligoRealtimeRetry) window.clearTimeout(coligoRealtimeRetry);
     coligoRealtimeRetry = null;
+    emitColigoRealtimeStatus('SIGNED_OUT');
   }
 });
 supabase.auth.getSession().then(({ data }) => {
-  if (data?.session) connectColigoRealtime();
+  coligoRealtimeHasSession = !!data?.session;
+  if (coligoRealtimeHasSession) connectColigoRealtime();
 }).catch(error => console.warn('ColiGo Realtime session check:', error));
 if (typeof document !== 'undefined') {
   window.setInterval(() => {
-    if (!coligoRealtimeConnected && document.visibilityState === 'visible') {
+    if (coligoRealtimeHasSession && !coligoRealtimeConnected && document.visibilityState === 'visible') {
       window.dispatchEvent(new Event('coligo:live-fallback'));
     }
   }, 5000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && !coligoRealtimeChannel) scheduleColigoRealtimeReconnect();
+    if (coligoRealtimeHasSession && document.visibilityState === 'visible' && !coligoRealtimeChannel) scheduleColigoRealtimeReconnect();
   });
 }
 
