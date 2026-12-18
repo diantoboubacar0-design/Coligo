@@ -4,7 +4,7 @@
   if (document.body?.dataset?.merchantSpace !== 'restaurant') return;
 
   const pages = {
-    accueil: { title: 'Tableau de bord', description: 'Vos commandes, votre cuisine et votre activité réelle.', selectors: ['#restaurant-dashboard', '.space-live-map-panel', '#etablissement'] },
+    accueil: { title: 'Tableau de bord', description: 'Vos commandes, votre cuisine et votre activité réelle.', selectors: ['#restaurant-dashboard', '#etablissement'] },
     commandes: { title: 'Commandes', description: 'Consultez et gérez les commandes payées de votre restaurant.', selectors: ['#commandes'] },
     cuisine: { title: 'Cuisine et préparation', description: 'Suivez séparément les commandes à confirmer, en préparation et prêtes.', selectors: ['#restaurant-kitchen'] },
     menus: { title: 'Menus et plats', description: 'Gérez les plats, les prix, les photos et le stock de votre restaurant.', selectors: ['#produits', '#stock'] },
