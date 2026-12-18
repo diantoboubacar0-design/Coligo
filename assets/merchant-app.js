@@ -155,7 +155,7 @@ async function renderMerchantProfileChecklist(){
     const all=done===checks.length;
     box.innerHTML='<div class="merchant-verification-summary"><div><strong>'+done+'/'+checks.length+' vérifications validées</strong><p class="muted" style="margin:4px 0 0">'+(all?'Votre profil est complet. Vous pouvez publier vos articles.':'Complétez les éléments ci-dessous avant toute publication.')+'</p></div><span class="pill '+(all?'ok':'warn')+'">'+(all?'Profil complet':'Publication bloquée')+'</span></div>'+
       '<div class="merchant-verification-grid">'+checks.map((x,index)=>'<div class="merchant-verification-row"><span class="merchant-verification-label"><span class="merchant-verification-number">'+(index+1)+'</span>'+esc(x.label)+'</span><span class="merchant-verification-status '+(x.ok?'is-ok':'is-pending')+'">'+(x.ok?'✓ Validé':'○ '+esc(x.status))+'</span></div>').join('')+'</div>'+
-      '<p class="muted" style="font-size:12px;margin:12px 0 0">Pour une boutique, aucun RCCM n’est obligatoire. Une selfie et les deux côtés d’une seule pièce d’identité (CNIB, passeport ou permis) sont requis.</p>'+
+      '<p class="muted" style="font-size:12px;margin:12px 0 0">Pour un restaurant, une selfie et les justificatifs d’identité du responsable sont requis. Aucun document non prévu par les règles de validation n’est demandé.</p>'+
       (!all?'<p style="margin:14px 0 0"><a class="btn btn-outline btn-sm" href="../compte/">Compléter mon profil / envoyer mes documents</a></p>':'');
   }catch(error){
     box.innerHTML='<p class="muted">Impossible de vérifier le profil pour le moment : '+esc(error.message||'erreur')+'. La sécurité de publication reste contrôlée par le serveur.</p><a class="btn btn-outline btn-sm" href="../compte/">Ouvrir Mon compte</a>';
@@ -178,7 +178,7 @@ async function loadMyEstablishments(){
     // Ne jamais laisser le catalogue afficher « Chargement... » quand le compte
     // n'a pas encore d'établissement : cette situation est normale avant sa création.
     const productsBox = q('products-box');
-    if(productsBox) productsBox.innerHTML = '<div class="empty-state" style="text-align:left"><strong>Votre boutique n’est pas encore créée.</strong><p>Créez d’abord votre établissement ci-dessus. Après sa validation par l’administration, vous pourrez ajouter vos produits.</p></div>';
+    if(productsBox) productsBox.innerHTML = '<div class="empty-state" style="text-align:left"><strong>Votre établissement n’est pas encore créé.</strong><p>Créez d’abord votre établissement ci-dessus. Après sa validation par l’administration, vous pourrez ajouter vos produits.</p></div>';
     currentProducts = [];
     const pendingOther = own.find(e => e.status === 'pending');
     sel.innerHTML = '<option value="">Aucun établissement (ce type)</option>';
@@ -243,7 +243,7 @@ async function selectEst(est){
   disableAll(!allowed);
   if(!allowed) setMsg("Établissement non approuvé: gestion catalogue/commandes bloquée (statut réel).", 'err');
   else setMsg('Établissement chargé.', 'ok');
-  await Promise.all([loadProducts(), loadOrders(), loadFinanceSummary(), loadDashboardSummary()]);
+  await Promise.all([loadProducts(), loadOrders(), loadFinanceSummary(), ...(space === 'restaurant' ? [] : [loadDashboardSummary()])]);
 }
 
 function renderProductPhotoPreview(files=[]){
@@ -532,12 +532,12 @@ async function loadFinanceSummary(){
   const rows=data||[];
   const gross = rows.filter(o=>o.status!=='cancelled' && o.status!=='payment_failed').reduce((s,o)=>s+Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0),0);
   const paid = rows.filter(o=>['paid','confirmed','preparing','ready','delivering','delivered'].includes(o.status)).reduce((s,o)=>s+(Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0)),0);
-  q('k-gross').textContent = money(gross);
-  q('k-net').textContent = money(paid) + ' (brut payé)';
+  if(q('k-gross')) q('k-gross').textContent = money(gross);
+  if(q('k-net')) q('k-net').textContent = money(paid) + ' (brut payé)';
 }
 
 async function loadDashboardSummary(){
-  if(!currentEst) return;
+  if(!currentEst || space === 'restaurant') return;
   const {data:orders,error}=await supabase.from('orders')
     .select('id,status,product_total_xof,delivery_fee_xof,created_at')
     .eq('establishment_id',currentEst.id);
