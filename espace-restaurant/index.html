@@ -78,7 +78,7 @@
 <section class="panel-grid" style="margin-top:22px">
   <div class="panel" id="produits"><div class="panel-h"><div><h2>Produits / Menu</h2><p>Créer, modifier, activer/désactiver. Stock réel.</p></div><button class="btn btn-outline btn-sm" id="btn-new-product" type="button">Nouveau</button></div>
     <div id="product-kpis" class="merchant-product-kpis"></div>
-    <div class="restaurant-product-filters"><input id="product-search" type="search" placeholder="Rechercher un plat ou produit"><select id="product-filter"><option value="all">Tous</option><option value="active">Actifs</option><option value="inactive">Masqués</option><option value="low">Stock faible</option><option value="out">Rupture</option><option value="wholesale">Prix B2B</option></select></div>
+    <div class="restaurant-product-filters"><input id="product-search" type="search" placeholder="Rechercher un plat ou produit"><select id="product-filter"><option value="all">Tous</option><option value="active">Actifs</option><option value="inactive">Masqués</option><option value="low">Stock faible</option><option value="out">Rupture</option></select></div>
     <form id="product-form" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
       <input type="hidden" id="p-id">
       <label class="field restaurant-dish-photo-field" style="grid-column:1/-1"><span class="restaurant-dish-photo-title">Photos du plat</span><span class="restaurant-dish-photo-help">Ajoutez jusqu’à 5 photos pour présenter ce plat aux clients. Formats JPG, PNG ou WebP · 5 Mo maximum par photo.</span><span class="restaurant-dish-photo-picker"><span class="restaurant-dish-photo-icon" aria-hidden="true">＋</span><span><strong>Choisir les photos du plat</strong><small>Les images seront visibles sur la vitrine du restaurant.</small></span><input id="p-photo-file" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="Ajouter les photos du plat"></span><div id="p-photo-preview" class="merchant-product-photo-preview" hidden></div><button class="btn btn-outline btn-sm" type="button" id="p-photo-remove" hidden>Retirer les photos</button></label>
@@ -87,8 +87,6 @@
       <label class="field"><span>Stock disponible</span><input id="p-stock" type="number" min="0" step="1" value="0"></label>
       <label class="field"><span><input id="p-track-stock" type="checkbox" checked> Suivre le stock</span></label>
       <label class="field"><span>Publication</span><select id="p-active"><option value="true">Actif</option><option value="false">Masqué</option></select></label>
-      <label class="field"><span>Prix B2B (optionnel)</span><input id="p-wholesale-price" type="number" min="0" step="1" placeholder="Prix de gros"></label>
-      <label class="field"><span>Quantité minimale B2B</span><input id="p-wholesale-min" type="number" min="2" step="1" placeholder="Ex. 10"></label>
       <label class="field" style="grid-column:1/-1"><span>Image URL de secours (optionnel)</span><input id="p-image" placeholder="https://..."></label>
       <label class="field" style="grid-column:1/-1"><span>Description</span><input id="p-desc" placeholder="Description courte"></label>
       <div style="grid-column:1/-1"><button class="btn btn-primary btn-sm" id="btn-save-product" type="submit">Créer le produit</button></div>
