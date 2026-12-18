@@ -16,6 +16,7 @@ admin_page = read('admin/verifications.html')
 private_storage = read('supabase/migrations/20261212100000_private_identity_verification.sql')
 request_gate = read('supabase/migrations/20261212110000_gate_professional_role_approval_on_identity.sql')
 latest_gate = read('supabase/migrations/20261212113000_harden_latest_identity_submission_gate.sql')
+auto_approval = read('supabase/migrations/20261218192901_auto_approve_commerce_after_identity.sql')
 front_back_gate = read('supabase/migrations/20261212111005_require_identity_document_front_back.sql')
 
 # Account-only clients must not see the professional KYC upload section.
@@ -82,6 +83,15 @@ require("identity-account" in admin and "identity-document-grid" in admin, "Admi
 require("Approuver cette photo" in admin and "Refuser cette photo" in admin, "Each document must have separate approve/reject actions")
 require("backType" in admin and "Pièce — verso (même document)" in admin, "Admin precheck must pair recto and verso from the same identity document")
 require("Échec : " in admin, "Admin review errors must be visible next to the document")
+
+# Boutique and Restaurant must both activate automatically after all latest identity proofs are approved.
+require("requested_establishment_kind in ('boutique','restaurant')" in auto_approval, "Automatic approval must cover both Boutique and Restaurant")
+require("kind = v_role.requested_establishment_kind" in auto_approval, "Automatic approval must match the requested establishment kind")
+require("identity_document_front" in auto_approval and "identity_document_back" in auto_approval, "Automatic approval must accept approved CNIB/passport recto and verso")
+require("driving_license_front" in auto_approval and "driving_license_back" in auto_approval, "Automatic approval must accept approved driving licence recto and verso")
+require("v_selfie.status <> 'approved'" in auto_approval and "v_front.status <> 'approved'" in auto_approval and "v_back.status <> 'approved'" in auto_approval, "Automatic approval must require every identity document to be approved")
+require("private.auto_approve_boutique_on_name_change" in auto_approval and "new.kind in ('boutique','restaurant')" in auto_approval, "New or renamed establishments of both kinds must retry automatic approval")
+require("private.audit(" in auto_approval, "Automatic role and establishment approval must remain audited")
 
 if errors:
     print("IDENTITY VERIFICATION AUTOMATED CHECKS: FAIL")
