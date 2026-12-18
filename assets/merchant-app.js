@@ -283,8 +283,8 @@ function readProductForm(){
   return {
     name: q('p-name').value.trim(),
     price_xof: Math.max(0, parseInt(q('p-price').value||'0',10)||0),
-    wholesale_min_qty: q('p-wholesale-min').value.trim() ? Math.max(2, parseInt(q('p-wholesale-min').value,10)||2) : null,
-    wholesale_price_xof: q('p-wholesale-price').value.trim() ? Math.max(0, parseInt(q('p-wholesale-price').value,10)||0) : null,
+    wholesale_min_qty: space === 'restaurant' ? null : (q('p-wholesale-min').value.trim() ? Math.max(2, parseInt(q('p-wholesale-min').value,10)||2) : null),
+    wholesale_price_xof: space === 'restaurant' ? null : (q('p-wholesale-price').value.trim() ? Math.max(0, parseInt(q('p-wholesale-price').value,10)||0) : null),
     track_stock: q('p-track-stock').checked,
     stock_qty: Math.max(0, parseInt(q('p-stock').value||'0',10)||0),
     image_url: q('p-image').value.trim() || null,
@@ -296,8 +296,8 @@ function fillProductForm(p){
   q('p-id').value = p?.id || '';
   q('p-name').value = p?.name || '';
   q('p-price').value = p?.price_xof ?? 0;
-  q('p-wholesale-min').value = p?.wholesale_min_qty ?? '';
-  q('p-wholesale-price').value = p?.wholesale_price_xof ?? '';
+  if(q('p-wholesale-min')) q('p-wholesale-min').value = space === 'restaurant' ? '' : (p?.wholesale_min_qty ?? '');
+  if(q('p-wholesale-price')) q('p-wholesale-price').value = space === 'restaurant' ? '' : (p?.wholesale_price_xof ?? '');
   q('p-track-stock').checked = p?.track_stock !== false;
   q('p-stock').value = p?.stock_qty ?? 0;
   q('p-stock').disabled = !!p?.id;
@@ -324,14 +324,16 @@ function renderProductKpis(){
   const low=currentProducts.filter(p=>p.is_active && p.track_stock!==false && Number(p.stock_qty||0)>0 && Number(p.stock_qty||0)<=5).length;
   const out=currentProducts.filter(p=>p.is_active && p.track_stock!==false && Number(p.stock_qty||0)<=0).length;
   const available=currentProducts.filter(p=>p.is_active && (p.track_stock===false || Number(p.stock_qty||0)>0)).length;
-  const wholesale=currentProducts.filter(p=>p.wholesale_min_qty && p.wholesale_price_xof!==null).length;
-  el.innerHTML=[['Total',currentProducts.length],['Disponibles',available],['Stock faible',low],['Rupture',out],['Prix de gros',wholesale]].map(([label,value])=>'<div class="merchant-product-kpi"><strong>'+value+'</strong><span>'+label+'</span></div>').join('');
+  const metrics=[['Total',currentProducts.length],['Disponibles',available],['Stock faible',low],['Rupture',out]];
+  if(space !== 'restaurant') metrics.push(['Prix de gros',currentProducts.filter(p=>p.wholesale_min_qty && p.wholesale_price_xof!==null).length]);
+  el.innerHTML=metrics.map(([label,value])=>'<div class="merchant-product-kpi"><strong>'+value+'</strong><span>'+label+'</span></div>').join('');
 }
 function renderProductList(){
   const box=q('products-box'); if(!box) return;
   if(!currentProducts.length){ box.innerHTML='<div class="empty-state" style="text-align:left"><p>Aucun produit enregistré. Ajoutez votre premier produit.</p></div>'; return; }
   const term=(q('product-search')?.value||'').trim().toLocaleLowerCase();
-  const filter=q('product-filter')?.value||'all';
+  const requestedFilter=q('product-filter')?.value||'all';
+  const filter=space === 'restaurant' && requestedFilter === 'wholesale' ? 'all' : requestedFilter;
   const rows=currentProducts.filter(p=>{
     const matches=!term || (p.name+' '+(p.description||'')).toLocaleLowerCase().includes(term);
     const stock=Number(p.stock_qty||0);
@@ -344,7 +346,8 @@ function renderProductList(){
     const price=Number(p.price_xof||0);
     const estimatedFee=Math.round(price*merchantSaspayFeeRatePercent/100);
     const netToReceive=Math.max(0,price-estimatedFee);
-    return '<article class="merchant-product-card">'+(p.image_url?'<img class="merchant-product-image" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="merchant-product-image merchant-product-placeholder">Produit</div>')+'<div class="merchant-product-body"><div class="merchant-product-heading"><strong>'+esc(p.name)+'</strong><span class="pill '+(!p.is_active?'neutral':status==='Disponible'?'ok':'warn')+'">'+status+'</span></div><div class="merchant-product-price-row"><div class="merchant-product-price-block"><span>'+(space === 'restaurant' ? 'Prix du plat' : 'Prix boutique')+'</span><strong>'+money(price)+'</strong></div><div class="merchant-product-price-block merchant-product-net"><span>Prix à recevoir</span><strong>'+money(netToReceive)+'</strong><small>− '+money(estimatedFee)+' ('+merchantSaspayFeeRatePercent+' % SasPay estimés)</small></div></div>'+(p.wholesale_min_qty?'<div class="merchant-wholesale">Gros dès '+Number(p.wholesale_min_qty)+' unités : <strong>'+money(p.wholesale_price_xof)+'/unité</strong></div>':'<div class="muted">Tarif au détail uniquement</div>')+'<div class="merchant-product-meta">Stock : '+(p.track_stock===false?'Non suivi':stock+' unité(s)')+'</div><div class="muted">'+esc(p.description||'')+'</div><div class="merchant-product-actions"><button class="btn btn-outline btn-sm" data-edit="'+p.id+'">Modifier</button><button class="btn btn-outline btn-sm" data-toggle="'+p.id+'">'+(p.is_active?'Désactiver':'Activer')+'</button></div></div></article>';
+    const wholesaleInfo=space === 'restaurant' ? '' : (p.wholesale_min_qty?'<div class="merchant-wholesale">Gros dès '+Number(p.wholesale_min_qty)+' unités : <strong>'+money(p.wholesale_price_xof)+'/unité</strong></div>':'<div class="muted">Tarif au détail uniquement</div>');
+    return '<article class="merchant-product-card">'+(p.image_url?'<img class="merchant-product-image" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="merchant-product-image merchant-product-placeholder">Produit</div>')+'<div class="merchant-product-body"><div class="merchant-product-heading"><strong>'+esc(p.name)+'</strong><span class="pill '+(!p.is_active?'neutral':status==='Disponible'?'ok':'warn')+'">'+status+'</span></div><div class="merchant-product-price-row"><div class="merchant-product-price-block"><span>'+(space === 'restaurant' ? 'Prix du plat' : 'Prix boutique')+'</span><strong>'+money(price)+'</strong></div><div class="merchant-product-price-block merchant-product-net"><span>Prix à recevoir</span><strong>'+money(netToReceive)+'</strong><small>− '+money(estimatedFee)+' ('+merchantSaspayFeeRatePercent+' % SasPay estimés)</small></div></div>'+wholesaleInfo+'<div class="merchant-product-meta">Stock : '+(p.track_stock===false?'Non suivi':stock+' unité(s)')+'</div><div class="muted">'+esc(p.description||'')+'</div><div class="merchant-product-actions"><button class="btn btn-outline btn-sm" data-edit="'+p.id+'">Modifier</button><button class="btn btn-outline btn-sm" data-toggle="'+p.id+'">'+(p.is_active?'Désactiver':'Activer')+'</button></div></div></article>';
   }).join('')+'</div>';
   box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const p=currentProducts.find(x=>x.id===b.dataset.edit);fillProductForm(p);window.location.hash='#produits';});
   box.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleProduct(b.dataset.toggle));
