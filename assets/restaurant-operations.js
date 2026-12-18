@@ -122,7 +122,20 @@ async function loadOrders() {
     .eq('establishment_id', establishment.id)
     .order('created_at', { ascending: false }).limit(100);
   if (error) throw error;
-  orders = data || [];
+  const rows = data || [];
+  const ids = rows.map(order => order.id);
+  let itemsByOrder = new Map();
+  if (ids.length) {
+    const { data: itemRows, error: itemError } = await supabase.from('order_items')
+      .select('order_id,name_snapshot,qty,unit_price_xof,line_total_xof')
+      .in('order_id', ids);
+    if (itemError) throw itemError;
+    for (const item of itemRows || []) {
+      if (!itemsByOrder.has(item.order_id)) itemsByOrder.set(item.order_id, []);
+      itemsByOrder.get(item.order_id).push(item);
+    }
+  }
+  orders = rows.map(order => ({ ...order, items: itemsByOrder.get(order.id) || [] }));
   return orders;
 }
 
@@ -155,6 +168,7 @@ function kitchenCard(order) {
   return `<article class="restaurant-kitchen-card">
     <div class="restaurant-kitchen-card-head"><strong>Commande #${esc(order.reference || String(order.id).slice(0, 8))}</strong><span class="restaurant-status-pill">${esc(statusLabels[order.status] || order.status)}</span></div>
     <p>Reçue le ${esc(new Date(order.created_at).toLocaleString('fr-FR'))}</p>
+    <ul class="restaurant-kitchen-items">${(order.items || []).map(item => `<li><span>${esc(item.name_snapshot)}</span><strong>× ${Number(item.qty || 0)}</strong></li>`).join('') || '<li>Détail des plats indisponible</li>'}</ul>
     <div class="restaurant-kitchen-total">${money(order.product_total_xof)}</div>
     ${action ? `<button class="btn btn-primary btn-sm" type="button" data-kitchen-order="${esc(order.id)}" data-kitchen-status="${action[0]}">${action[1]}</button>` : ''}
   </article>`;
