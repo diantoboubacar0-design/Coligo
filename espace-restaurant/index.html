@@ -30,11 +30,19 @@
 </aside>
 <div class="admin-main">
 <header class="admin-top"><div><p class="eyebrow">Espace restaurant</p><h1>Tableau de bord</h1><p class="muted" style="margin-top:6px">Gestion vitrine, commandes, livraisons et revenus. Donn?es r?elles ? connecter.</p></div><div class="admin-top-actions"><span class="mfa-pill"><span class="dot ok"></span>MFA selon statut r?el</span></div></header>
-<section class="kpi-grid">
-  <div class="kpi-card"><div class="kpi-label">Commandes</div><div class="kpi-value" id="k-orders">-</div><div class="kpi-sub">Réelles</div></div>
-  <div class="kpi-card"><div class="kpi-label">En pr?paration / livraison</div><div class="kpi-value" id="k-active">-</div><div class="kpi-sub">Statut réel</div></div>
-  <div class="kpi-card"><div class="kpi-label">Revenu brut</div><div class="kpi-value" id="k-gross">-</div><div class="kpi-sub">Produits + livraison</div></div>
-  <div class="kpi-card"><div class="kpi-label">Net estim?</div><div class="kpi-value" id="k-net">-</div><div class="kpi-sub">Brut payé (indicatif)</div></div>
+<section class="restaurant-welcome panel" id="restaurant-dashboard">
+  <div class="restaurant-welcome-head">
+    <div><p class="eyebrow">VOTRE RESTAURANT</p><h2 id="restaurant-welcome-title">Tableau de bord</h2><p class="muted" id="restaurant-welcome-subtitle">Vos commandes et votre activité, en temps réel.</p></div>
+    <div class="restaurant-open-control"><span id="restaurant-open-label">État du restaurant : vérification…</span><button type="button" id="restaurant-open-toggle" class="btn btn-primary btn-sm" disabled>Chargement…</button></div>
+  </div>
+  <div class="restaurant-stat-grid">
+    <article class="restaurant-stat-card"><span>Commandes reçues</span><strong id="k-orders">—</strong><small>Total réel</small></article>
+    <article class="restaurant-stat-card"><span>À traiter / en cuisine</span><strong id="k-active">—</strong><small>Commandes actives</small></article>
+    <article class="restaurant-stat-card"><span>Chiffre payé</span><strong id="k-gross">—</strong><small>Commandes payées</small></article>
+    <article class="restaurant-stat-card"><span>Solde disponible</span><strong id="k-net">—</strong><small>Portefeuille réel</small></article>
+  </div>
+  <div class="restaurant-dashboard-actions"><a class="btn btn-primary" href="?page=commandes">Voir les commandes</a><a class="btn btn-outline" href="?page=cuisine">Ouvrir la cuisine</a><a class="btn btn-outline" href="?page=menus">Gérer les menus</a></div>
+  <p class="restaurant-dashboard-message" id="restaurant-dashboard-message" role="status"></p>
 </section>
 
 <section class="snap-map-panel space-live-map-panel" data-space="merchant" style="margin:0 0 22px">
@@ -92,9 +100,23 @@
     <div id="stock-history" class="muted">Chargement...</div>
   </div>
 </section>
-<section class="panel" id="coligo-chat" style="margin-top:22px"></section>\n<section class="panel" id="commandes" style="margin-top:22px">
+<section class="panel" id="coligo-chat" style="margin-top:22px"></section>\n<section class="panel restaurant-kitchen-panel" id="restaurant-kitchen" style="margin-top:22px">
+  <div class="panel-h"><div><h2>Tableau de cuisine</h2><p>Commandes payées à confirmer, en préparation et prêtes à remettre.</p></div><button class="btn btn-outline btn-sm" type="button" id="restaurant-kitchen-refresh">Actualiser</button></div>
+  <div class="restaurant-kitchen-columns">
+    <div><h3>À confirmer</h3><div id="restaurant-kitchen-paid" class="restaurant-kitchen-list"><p class="muted">Chargement…</p></div></div>
+    <div><h3>En préparation</h3><div id="restaurant-kitchen-preparing" class="restaurant-kitchen-list"><p class="muted">Chargement…</p></div></div>
+    <div><h3>Prêtes</h3><div id="restaurant-kitchen-ready" class="restaurant-kitchen-list"><p class="muted">Chargement…</p></div></div>
+  </div>
+  <p id="restaurant-kitchen-message" class="muted" role="status"></p>
+</section>
+<section class="panel" id="commandes" style="margin-top:22px">
   <div class="panel-h"><div><h2>Commandes reçues</h2><p>Statuts réels. Paiement confirmé uniquement côté serveur SasPay.</p></div></div>
   <div id="orders-box" class="muted">Chargement...</div>
+</section>
+<section class="panel" id="restaurant-couriers" style="margin-top:22px">
+  <div class="panel-h"><div><h2>Livreurs affectés à mes commandes</h2><p>Suivi des livreurs ayant une livraison active pour votre restaurant. Les données affichées proviennent du suivi autorisé ColiGo.</p></div><button class="btn btn-outline btn-sm" type="button" id="restaurant-couriers-refresh">Actualiser</button></div>
+  <div id="restaurant-couriers-list" class="restaurant-couriers-list"><p class="muted">Chargement…</p></div>
+  <p class="muted" style="font-size:12px;margin:12px 16px 16px">La gestion d’un répertoire de livreurs privés (ajout, retrait et affectation manuelle) nécessite un registre dédié. Cette page ne prétend pas gérer des livreurs qui ne sont pas enregistrés dans ColiGo.</p>
 </section>
 <section class="panel-grid" style="margin-top:22px">
   <div class="panel" id="livraisons"><div class="panel-h"><div><h2>Livraisons</h2><p>Suivi opérationnel (phase suivante). Pas de statut fictif.</p></div></div><div class="empty-state" style="text-align:left"><p>Aucune donnée de livraison connectée en Phase 2.</p></div></div>
@@ -141,6 +163,8 @@
     <footer class="admin-footer"><span>ColiGo ? espace restaurant (d?mo). Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement</span></footer>
 </div></div><script src="../assets/workspace-pages.js?v=workspace-pages-20261217-1"></script>
 <script src="../assets/restaurant-workspace.js?v=20261218-1"></script>
+<script type="module" src="../assets/restaurant-operations.js?v=20261218-2"></script>
+<link rel="stylesheet" href="../assets/restaurant-workspace.css?v=20261218-2">
 <script src="../assets/config.js"></script>
 <script type="module">
 import { guardPage, bindLogout } from '../assets/guard.js';
