@@ -177,7 +177,8 @@ function kitchenCard(order) {
 function renderKitchen() {
   const groups = [
     ['restaurant-kitchen-paid', orders.filter(order => order.status === 'paid')],
-    ['restaurant-kitchen-preparing', orders.filter(order => ['confirmed','preparing'].includes(order.status))],
+    ['restaurant-kitchen-confirmed', orders.filter(order => order.status === 'confirmed')],
+    ['restaurant-kitchen-preparing', orders.filter(order => order.status === 'preparing')],
     ['restaurant-kitchen-ready', orders.filter(order => order.status === 'ready')]
   ];
   for (const [id, rows] of groups) {
