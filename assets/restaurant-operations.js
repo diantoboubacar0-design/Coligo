@@ -59,10 +59,27 @@ async function loadEstablishment() {
   return true;
 }
 
+function isWithinOpeningHours() {
+  if (!establishment || !establishment.hours_enabled) return establishment?.is_available !== false;
+  const now = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Ouagadougou', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const parts = Object.fromEntries(now.map(part => [part.type, part.value]));
+  const days = { Mon: 'mon', Tue: 'tue', Wed: 'wed', Thu: 'thu', Fri: 'fri', Sat: 'sat', Sun: 'sun' };
+  const day = days[parts.weekday];
+  const minutes = Number(parts.hour) * 60 + Number(parts.minute);
+  const slots = establishment.opening_hours?.[day] || [];
+  return establishment.is_available !== false && slots.some(slot => {
+    const [openHour, openMinute] = String(slot.open || '').split(':').map(Number);
+    const [closeHour, closeMinute] = String(slot.close || '').split(':').map(Number);
+    const open = openHour * 60 + openMinute;
+    const close = closeHour * 60 + closeMinute;
+    return Number.isFinite(open) && Number.isFinite(close) && minutes >= open && minutes < close;
+  });
+}
+
 function updateOpenLabel(acceptingNow = null) {
   if (!establishment) return;
   const available = establishment.is_available !== false;
-  const state = acceptingNow === null ? available : Boolean(acceptingNow);
+  const state = acceptingNow === null ? isWithinOpeningHours() : Boolean(acceptingNow);
   const text = state ? 'Ouvert aux commandes' : 'Fermé aux commandes';
   setRestaurantOpenState(text, available ? 'Fermer le restaurant' : 'Ouvrir le restaurant', false);
   const subtitle = $('restaurant-welcome-subtitle');
@@ -114,7 +131,7 @@ async function loadDashboard() {
   const rows = await loadOrders();
   const paid = rows.filter(order => paidStatuses.includes(order.status));
   const active = rows.filter(order => activeStatuses.includes(order.status));
-  const gross = paid.reduce((sum, order) => sum + Number(order.product_total_xof || 0) + Number(order.delivery_fee_xof || 0), 0);
+  const gross = paid.reduce((sum, order) => sum + Number(order.product_total_xof || 0), 0);
   if ($('k-orders')) $('k-orders').textContent = String(rows.length);
   if ($('k-active')) $('k-active').textContent = String(active.length);
   if ($('k-gross')) $('k-gross').textContent = money(gross);
