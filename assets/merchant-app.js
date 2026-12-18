@@ -484,6 +484,7 @@ function renderOrders(){
         <div><span>Livraison</span><strong>${money(o.delivery_fee_xof)}</strong></div>
         <div><span>Total client</span><strong>${money(Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0))}</strong></div>
       </div>
+      <ul class="merchant-order-items">${(o.items||[]).map(item=>'<li><span>'+esc(item.name_snapshot)+'</span><strong>× '+Number(item.qty||0)+'</strong></li>').join('')||'<li>Détail des articles indisponible</li>'}</ul>
       <div class="merchant-order-meta"><span>Paiement : ${esc(o.payment_reference||'Référence non disponible')}</span>${o.paid_at?`<span>Payée le ${esc(fmt(o.paid_at))}</span>`:''}</div>
       <div class="merchant-order-actions">
         <button class="btn btn-outline btn-sm" type="button" data-coligo-chat-kind="shop" data-coligo-chat-target="${o.id}">Contacter le client</button>
@@ -501,7 +502,21 @@ async function loadOrders(){
     .select('id,reference,status,product_total_xof,delivery_fee_xof,payment_reference,created_at,paid_at')
     .eq('establishment_id',currentEst.id).order('created_at',{ascending:false}).limit(100);
   if(error){box.innerHTML='<span class="pill warn">Erreur de chargement</span> '+esc(error.message);return;}
-  merchantOrders=data||[];
+  const rows = data || [];
+  const orderIds = rows.map(order => order.id);
+  let itemsByOrder = new Map();
+  if (orderIds.length) {
+    const { data: itemRows, error: itemError } = await supabase.from('order_items')
+      .select('order_id,name_snapshot,qty,unit_price_xof,line_total_xof')
+      .in('order_id', orderIds);
+    if (!itemError) {
+      for (const item of itemRows || []) {
+        if (!itemsByOrder.has(item.order_id)) itemsByOrder.set(item.order_id, []);
+        itemsByOrder.get(item.order_id).push(item);
+      }
+    }
+  }
+  merchantOrders=rows.map(order=>({...order,items:itemsByOrder.get(order.id)||[]}));
   renderOrders();
   const refresh=q('orders-refresh');
   if(refresh) refresh.onclick=loadOrders;
