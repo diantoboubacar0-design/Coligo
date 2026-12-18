@@ -8,14 +8,23 @@
 </head><body class="admin-body" data-merchant-space="restaurant"><div class="admin-app">
 <aside class="sidebar">
   <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
-  <div class="side-group"><p class="side-label">Espace restaurant</p>
-    <a class="side-link active" href="?page=accueil">Accueil</a>
+  <div class="side-group">
+    <p class="side-label">Pilotage</p>
+    <a class="side-link active" href="?page=accueil">Tableau de bord</a>
     <a class="side-link" href="?page=commandes">Commandes</a>
-    <a class="side-link" href="?page=produits">Produits / Menu</a>
-    <a class="side-link" href="?page=livraisons">Livraisons</a>
-    <a class="side-link" href="?page=finance">Finance</a><a class="side-link" href="?page=retraits">Retraits et historique des gains</a>
+    <a class="side-link" href="?page=cuisine">Cuisine / Préparation</a>
+    <p class="side-label">Restaurant</p>
+    <a class="side-link" href="?page=menus">Menus et plats</a>
+    <a class="side-link" href="?page=livreurs">Mes livreurs</a>
+    <a class="side-link" href="?page=livraisons">Suivi des livraisons</a>
     <a class="side-link" href="?page=vitrine">Vitrine</a>
-    <a class="side-link" href="?page=gps">Carte GPS</a><a class="side-link" href="?page=disponibilite">Disponibilité et horaires</a><a class="side-link" href="?page=profil">Mon établissement et profil</a><a class="side-link" href="?page=messagerie">Messagerie</a><a class="side-link" href="../compte/#security-status">S?curit?</a>
+    <a class="side-link" href="?page=horaires">Horaires et disponibilité</a>
+    <p class="side-label">Gestion</p>
+    <a class="side-link" href="?page=finance">Finances et retraits</a>
+    <a class="side-link" href="?page=statistiques">Statistiques</a>
+    <a class="side-link" href="?page=messages">Messages</a>
+    <a class="side-link" href="?page=profil">Établissement et profil</a>
+    <a class="side-link" href="../compte/#security-status">Sécurité</a>
   </div>
   <div class="side-foot"><div class="admin-id"><span class="admin-avatar">R</span><div><strong id="merchant-who-name">[Nom restaurant]</strong><span>Statut r?el selon compte</span></div></div><a class="side-back" href="../compte/">Mon compte</a><a class="side-back" href="#" id="logout-btn" style="margin-top:8px;display:inline-block">Déconnexion</a></div>
 </aside>
@@ -131,6 +140,7 @@
 </section>
     <footer class="admin-footer"><span>ColiGo ? espace restaurant (d?mo). Donn?es r?elles ? connecter.</span><span>Commission [config] livraison uniquement</span></footer>
 </div></div><script src="../assets/workspace-pages.js?v=workspace-pages-20261217-1"></script>
+<script src="../assets/restaurant-workspace.js?v=20261218-1"></script>
 <script src="../assets/config.js"></script>
 <script type="module">
 import { guardPage, bindLogout } from '../assets/guard.js';
