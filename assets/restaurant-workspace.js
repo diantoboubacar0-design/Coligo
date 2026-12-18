@@ -22,6 +22,9 @@
   if (!main) return;
   const params = new URLSearchParams(location.search);
   let page = params.get('page') || 'accueil';
+  // workspace-pages.js normalise certains libellés partagés avant ce script dédié.
+  if (page === 'produits') page = 'menus';
+  if (page === 'messagerie') page = 'messages';
   if (!Object.prototype.hasOwnProperty.call(pages, page)) page = 'accueil';
 
   const allSelectors = [...new Set(Object.values(pages).flatMap(item => item.selectors))];
