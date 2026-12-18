@@ -13,7 +13,7 @@
 .restaurant-dashboard-message{font-size:13px;color:var(--ok);min-height:18px;margin:12px 0 0}
 .restaurant-dashboard-message[data-error="true"],[id$="-message"][data-error="true"]{color:#B91C1C}
 .restaurant-kitchen-panel{padding-bottom:18px}
-.restaurant-kitchen-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 16px}
+.restaurant-kitchen-columns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0 16px}
 .restaurant-kitchen-columns>div{min-width:0;padding:13px;border:1px solid var(--line);border-radius:14px;background:#F8FAFC}
 .restaurant-kitchen-columns h3{margin:0 0 12px;font-size:15px}
 .restaurant-kitchen-list{display:flex;flex-direction:column;gap:10px}
@@ -54,3 +54,7 @@
 .restaurant-order-filter-buttons button.active{background:#0B1220;color:#fff;border-color:#0B1220}
 .restaurant-product-filters{padding:0 0 12px}
 @media(max-width:620px){.restaurant-order-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.restaurant-order-filters input{width:100%}.restaurant-order-filter-buttons{width:100%}}
+
+.restaurant-kitchen-items,.merchant-order-items{list-style:none;padding:8px 0;margin:8px 0;border-top:1px solid #EEF2F7;border-bottom:1px solid #EEF2F7;display:flex;flex-direction:column;gap:5px}
+.restaurant-kitchen-items li,.merchant-order-items li{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.restaurant-kitchen-items strong,.merchant-order-items strong{color:var(--ink);white-space:nowrap}
