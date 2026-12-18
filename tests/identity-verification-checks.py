@@ -16,7 +16,7 @@ admin_page = read('admin/verifications.html')
 private_storage = read('supabase/migrations/20261212100000_private_identity_verification.sql')
 request_gate = read('supabase/migrations/20261212110000_gate_professional_role_approval_on_identity.sql')
 latest_gate = read('supabase/migrations/20261212113000_harden_latest_identity_submission_gate.sql')
-auto_approval = read('supabase/migrations/20261218190000_auto_approve_commerce_after_identity.sql')
+auto_approval = read('supabase/migrations/20261218192901_auto_approve_commerce_after_identity.sql')
 front_back_gate = read('supabase/migrations/20261212111005_require_identity_document_front_back.sql')
 
 # Account-only clients must not see the professional KYC upload section.
