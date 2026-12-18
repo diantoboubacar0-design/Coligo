@@ -87,11 +87,11 @@ begin
     return false;
   end if;
 
-  v_name_key := lower(regexp_replace(btrim(v_establishment.name), '\\s+', ' ', 'g'));
+  v_name_key := lower(regexp_replace(btrim(v_establishment.name), '\s+', ' ', 'g'));
   if exists (
     select 1 from public.establishments e
     where e.id <> v_establishment.id
-      and lower(regexp_replace(btrim(e.name), '\\s+', ' ', 'g')) = v_name_key
+      and lower(regexp_replace(btrim(e.name), '\s+', ' ', 'g')) = v_name_key
   ) then
     return false;
   end if;
