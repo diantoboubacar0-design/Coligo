@@ -43,3 +43,14 @@
  .restaurant-dashboard-actions .btn{flex:1}
  .restaurant-courier-row{align-items:flex-start;flex-wrap:wrap}
 }
+
+.restaurant-order-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:0 16px 14px}
+.restaurant-order-counts>div{padding:11px;border:1px solid var(--line);border-radius:11px;background:#F8FAFC;display:flex;flex-direction:column}
+.restaurant-order-counts strong{font-size:20px}.restaurant-order-counts span{font-size:11px;color:var(--muted)}
+.restaurant-order-filters,.restaurant-product-filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 16px 14px}
+.restaurant-order-filters input,.restaurant-product-filters input,.restaurant-product-filters select{min-height:40px;border:1px solid #CCD8E6;border-radius:10px;padding:8px 11px;font:inherit;background:#fff;min-width:180px}
+.restaurant-order-filter-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.restaurant-order-filter-buttons button{border:1px solid #CCD8E6;background:#fff;border-radius:999px;padding:7px 10px;font:inherit;font-size:11px;cursor:pointer}
+.restaurant-order-filter-buttons button.active{background:#0B1220;color:#fff;border-color:#0B1220}
+.restaurant-product-filters{padding:0 0 12px}
+@media(max-width:620px){.restaurant-order-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.restaurant-order-filters input{width:100%}.restaurant-order-filter-buttons{width:100%}}
