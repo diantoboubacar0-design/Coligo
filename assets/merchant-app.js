@@ -155,7 +155,7 @@ async function renderMerchantProfileChecklist(){
     const all=done===checks.length;
     box.innerHTML='<div class="merchant-verification-summary"><div><strong>'+done+'/'+checks.length+' vérifications validées</strong><p class="muted" style="margin:4px 0 0">'+(all?'Votre profil est complet. Vous pouvez publier vos articles.':'Complétez les éléments ci-dessous avant toute publication.')+'</p></div><span class="pill '+(all?'ok':'warn')+'">'+(all?'Profil complet':'Publication bloquée')+'</span></div>'+
       '<div class="merchant-verification-grid">'+checks.map((x,index)=>'<div class="merchant-verification-row"><span class="merchant-verification-label"><span class="merchant-verification-number">'+(index+1)+'</span>'+esc(x.label)+'</span><span class="merchant-verification-status '+(x.ok?'is-ok':'is-pending')+'">'+(x.ok?'✓ Validé':'○ '+esc(x.status))+'</span></div>').join('')+'</div>'+
-      '<p class="muted" style="font-size:12px;margin:12px 0 0">Pour une boutique, aucun RCCM n’est obligatoire. Une selfie et les deux côtés d’une seule pièce d’identité (CNIB, passeport ou permis) sont requis.</p>'+
+      '<p class="muted" style="font-size:12px;margin:12px 0 0">Pour un restaurant, une selfie et les justificatifs d’identité du responsable sont requis. Aucun document non prévu par les règles de validation n’est demandé.</p>'+
       (!all?'<p style="margin:14px 0 0"><a class="btn btn-outline btn-sm" href="../compte/">Compléter mon profil / envoyer mes documents</a></p>':'');
   }catch(error){
     box.innerHTML='<p class="muted">Impossible de vérifier le profil pour le moment : '+esc(error.message||'erreur')+'. La sécurité de publication reste contrôlée par le serveur.</p><a class="btn btn-outline btn-sm" href="../compte/">Ouvrir Mon compte</a>';
@@ -178,7 +178,7 @@ async function loadMyEstablishments(){
     // Ne jamais laisser le catalogue afficher « Chargement... » quand le compte
     // n'a pas encore d'établissement : cette situation est normale avant sa création.
     const productsBox = q('products-box');
-    if(productsBox) productsBox.innerHTML = '<div class="empty-state" style="text-align:left"><strong>Votre boutique n’est pas encore créée.</strong><p>Créez d’abord votre établissement ci-dessus. Après sa validation par l’administration, vous pourrez ajouter vos produits.</p></div>';
+    if(productsBox) productsBox.innerHTML = '<div class="empty-state" style="text-align:left"><strong>Votre établissement n’est pas encore créé.</strong><p>Créez d’abord votre établissement ci-dessus. Après sa validation par l’administration, vous pourrez ajouter vos produits.</p></div>';
     currentProducts = [];
     const pendingOther = own.find(e => e.status === 'pending');
     sel.innerHTML = '<option value="">Aucun établissement (ce type)</option>';
@@ -243,7 +243,7 @@ async function selectEst(est){
   disableAll(!allowed);
   if(!allowed) setMsg("Établissement non approuvé: gestion catalogue/commandes bloquée (statut réel).", 'err');
   else setMsg('Établissement chargé.', 'ok');
-  await Promise.all([loadProducts(), loadOrders(), loadFinanceSummary(), loadDashboardSummary()]);
+  await Promise.all([loadProducts(), loadOrders(), loadFinanceSummary(), ...(space === 'restaurant' ? [] : [loadDashboardSummary()])]);
 }
 
 function renderProductPhotoPreview(files=[]){
@@ -344,7 +344,7 @@ function renderProductList(){
     const price=Number(p.price_xof||0);
     const estimatedFee=Math.round(price*merchantSaspayFeeRatePercent/100);
     const netToReceive=Math.max(0,price-estimatedFee);
-    return '<article class="merchant-product-card">'+(p.image_url?'<img class="merchant-product-image" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="merchant-product-image merchant-product-placeholder">Produit</div>')+'<div class="merchant-product-body"><div class="merchant-product-heading"><strong>'+esc(p.name)+'</strong><span class="pill '+(!p.is_active?'neutral':status==='Disponible'?'ok':'warn')+'">'+status+'</span></div><div class="merchant-product-price-row"><div class="merchant-product-price-block"><span>Prix boutique</span><strong>'+money(price)+'</strong></div><div class="merchant-product-price-block merchant-product-net"><span>Prix à recevoir</span><strong>'+money(netToReceive)+'</strong><small>− '+money(estimatedFee)+' ('+merchantSaspayFeeRatePercent+' % SasPay estimés)</small></div></div>'+(p.wholesale_min_qty?'<div class="merchant-wholesale">Gros dès '+Number(p.wholesale_min_qty)+' unités : <strong>'+money(p.wholesale_price_xof)+'/unité</strong></div>':'<div class="muted">Tarif au détail uniquement</div>')+'<div class="merchant-product-meta">Stock : '+(p.track_stock===false?'Non suivi':stock+' unité(s)')+'</div><div class="muted">'+esc(p.description||'')+'</div><div class="merchant-product-actions"><button class="btn btn-outline btn-sm" data-edit="'+p.id+'">Modifier</button><button class="btn btn-outline btn-sm" data-toggle="'+p.id+'">'+(p.is_active?'Désactiver':'Activer')+'</button></div></div></article>';
+    return '<article class="merchant-product-card">'+(p.image_url?'<img class="merchant-product-image" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="merchant-product-image merchant-product-placeholder">Produit</div>')+'<div class="merchant-product-body"><div class="merchant-product-heading"><strong>'+esc(p.name)+'</strong><span class="pill '+(!p.is_active?'neutral':status==='Disponible'?'ok':'warn')+'">'+status+'</span></div><div class="merchant-product-price-row"><div class="merchant-product-price-block"><span>'+(space === 'restaurant' ? 'Prix du plat' : 'Prix boutique')+'</span><strong>'+money(price)+'</strong></div><div class="merchant-product-price-block merchant-product-net"><span>Prix à recevoir</span><strong>'+money(netToReceive)+'</strong><small>− '+money(estimatedFee)+' ('+merchantSaspayFeeRatePercent+' % SasPay estimés)</small></div></div>'+(p.wholesale_min_qty?'<div class="merchant-wholesale">Gros dès '+Number(p.wholesale_min_qty)+' unités : <strong>'+money(p.wholesale_price_xof)+'/unité</strong></div>':'<div class="muted">Tarif au détail uniquement</div>')+'<div class="merchant-product-meta">Stock : '+(p.track_stock===false?'Non suivi':stock+' unité(s)')+'</div><div class="muted">'+esc(p.description||'')+'</div><div class="merchant-product-actions"><button class="btn btn-outline btn-sm" data-edit="'+p.id+'">Modifier</button><button class="btn btn-outline btn-sm" data-toggle="'+p.id+'">'+(p.is_active?'Désactiver':'Activer')+'</button></div></div></article>';
   }).join('')+'</div>';
   box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const p=currentProducts.find(x=>x.id===b.dataset.edit);fillProductForm(p);window.location.hash='#produits';});
   box.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleProduct(b.dataset.toggle));
@@ -484,6 +484,7 @@ function renderOrders(){
         <div><span>Livraison</span><strong>${money(o.delivery_fee_xof)}</strong></div>
         <div><span>Total client</span><strong>${money(Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0))}</strong></div>
       </div>
+      <ul class="merchant-order-items">${(o.items||[]).map(item=>'<li><span>'+esc(item.name_snapshot)+'</span><strong>× '+Number(item.qty||0)+'</strong></li>').join('')||'<li>Détail des articles indisponible</li>'}</ul>
       <div class="merchant-order-meta"><span>Paiement : ${esc(o.payment_reference||'Référence non disponible')}</span>${o.paid_at?`<span>Payée le ${esc(fmt(o.paid_at))}</span>`:''}</div>
       <div class="merchant-order-actions">
         <button class="btn btn-outline btn-sm" type="button" data-coligo-chat-kind="shop" data-coligo-chat-target="${o.id}">Contacter le client</button>
@@ -501,7 +502,21 @@ async function loadOrders(){
     .select('id,reference,status,product_total_xof,delivery_fee_xof,payment_reference,created_at,paid_at')
     .eq('establishment_id',currentEst.id).order('created_at',{ascending:false}).limit(100);
   if(error){box.innerHTML='<span class="pill warn">Erreur de chargement</span> '+esc(error.message);return;}
-  merchantOrders=data||[];
+  const rows = data || [];
+  const orderIds = rows.map(order => order.id);
+  let itemsByOrder = new Map();
+  if (orderIds.length) {
+    const { data: itemRows, error: itemError } = await supabase.from('order_items')
+      .select('order_id,name_snapshot,qty,unit_price_xof,line_total_xof')
+      .in('order_id', orderIds);
+    if (!itemError) {
+      for (const item of itemRows || []) {
+        if (!itemsByOrder.has(item.order_id)) itemsByOrder.set(item.order_id, []);
+        itemsByOrder.get(item.order_id).push(item);
+      }
+    }
+  }
+  merchantOrders=rows.map(order=>({...order,items:itemsByOrder.get(order.id)||[]}));
   renderOrders();
   const refresh=q('orders-refresh');
   if(refresh) refresh.onclick=loadOrders;
@@ -532,12 +547,12 @@ async function loadFinanceSummary(){
   const rows=data||[];
   const gross = rows.filter(o=>o.status!=='cancelled' && o.status!=='payment_failed').reduce((s,o)=>s+Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0),0);
   const paid = rows.filter(o=>['paid','confirmed','preparing','ready','delivering','delivered'].includes(o.status)).reduce((s,o)=>s+(Number(o.product_total_xof||0)+Number(o.delivery_fee_xof||0)),0);
-  q('k-gross').textContent = money(gross);
-  q('k-net').textContent = money(paid) + ' (brut payé)';
+  if(q('k-gross')) q('k-gross').textContent = money(gross);
+  if(q('k-net')) q('k-net').textContent = money(paid) + ' (brut payé)';
 }
 
 async function loadDashboardSummary(){
-  if(!currentEst) return;
+  if(!currentEst || space === 'restaurant') return;
   const {data:orders,error}=await supabase.from('orders')
     .select('id,status,product_total_xof,delivery_fee_xof,created_at')
     .eq('establishment_id',currentEst.id);

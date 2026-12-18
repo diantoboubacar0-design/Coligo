@@ -4,14 +4,14 @@
   if (document.body?.dataset?.merchantSpace !== 'restaurant') return;
 
   const pages = {
-    accueil: { title: 'Tableau de bord', description: 'Vue d’ensemble de votre activité réelle.', selectors: ['.kpi-grid', '.space-live-map-panel', '#etablissement'] },
+    accueil: { title: 'Tableau de bord', description: 'Vos commandes, votre cuisine et votre activité réelle.', selectors: ['#restaurant-dashboard', '#etablissement'] },
     commandes: { title: 'Commandes', description: 'Consultez et gérez les commandes payées de votre restaurant.', selectors: ['#commandes'] },
-    cuisine: { title: 'Cuisine et préparation', description: 'Retrouvez les commandes et faites progresser leur préparation.', selectors: ['#commandes'] },
+    cuisine: { title: 'Cuisine et préparation', description: 'Suivez séparément les commandes à confirmer, en préparation et prêtes.', selectors: ['#restaurant-kitchen'] },
     menus: { title: 'Menus et plats', description: 'Gérez les plats, les prix, les photos et le stock de votre restaurant.', selectors: ['#produits', '#stock'] },
-    livreurs: { title: 'Mes livreurs', description: 'Espace réservé à la gestion des livreurs privés du restaurant.', selectors: ['#livraisons', '.space-live-map-panel'] },
+    livreurs: { title: 'Mes livreurs', description: 'Consultez les livreurs ayant une livraison active pour votre restaurant.', selectors: ['#restaurant-couriers'] },
     livraisons: { title: 'Suivi des livraisons', description: 'Suivez les livraisons affectées à votre établissement.', selectors: ['#livraisons', '.space-live-map-panel'] },
     finance: { title: 'Finances et retraits', description: 'Consultez les montants disponibles, les retraits et les crédits réels.', selectors: ['#finance', '#withdrawals', '#earnings-history'] },
-    statistiques: { title: 'Statistiques', description: 'Indicateurs calculés à partir des données réelles disponibles.', selectors: ['.kpi-grid', '#finance'] },
+    statistiques: { title: 'Statistiques', description: 'Indicateurs calculés à partir des données réelles disponibles.', selectors: ['#restaurant-dashboard', '#finance'] },
     vitrine: { title: 'Vitrine du restaurant', description: 'Consultez les éléments de votre vitrine et de votre catalogue.', selectors: ['#vitrine'] },
     horaires: { title: 'Horaires et disponibilité', description: 'Définissez quand votre restaurant accepte les commandes.', selectors: ['#availability'] },
     messages: { title: 'Messages', description: 'Échangez avec vos clients via la messagerie ColiGo.', selectors: ['#coligo-chat'] },
