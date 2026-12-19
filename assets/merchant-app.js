@@ -316,17 +316,7 @@ async function loadProducts(){
   const { data, error } = await supabase.from('products').select('id,name,description,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,track_stock,is_active,image_url,image_urls,updated_at,created_at').eq('establishment_id', currentEst.id).order('created_at',{ascending:false});
   if(error){ box.innerHTML='<span class="pill warn">Erreur</span> '+esc(productErrorMessage(error)); return; }
   currentProducts = data||[];
-  renderProductKpis();
   renderProductList();
-}
-function renderProductKpis(){
-  const el=q('product-kpis'); if(!el) return;
-  const low=currentProducts.filter(p=>p.is_active && p.track_stock!==false && Number(p.stock_qty||0)>0 && Number(p.stock_qty||0)<=5).length;
-  const out=currentProducts.filter(p=>p.is_active && p.track_stock!==false && Number(p.stock_qty||0)<=0).length;
-  const available=currentProducts.filter(p=>p.is_active && (p.track_stock===false || Number(p.stock_qty||0)>0)).length;
-  const metrics=[['Total',currentProducts.length],['Disponibles',available],['Stock faible',low],['Rupture',out]];
-  if(space !== 'restaurant') metrics.push(['Prix de gros',currentProducts.filter(p=>p.wholesale_min_qty && p.wholesale_price_xof!==null).length]);
-  el.innerHTML=metrics.map(([label,value])=>'<div class="merchant-product-kpi"><strong>'+value+'</strong><span>'+label+'</span></div>').join('');
 }
 function renderProductList(){
   const box=q('products-box'); if(!box) return;
