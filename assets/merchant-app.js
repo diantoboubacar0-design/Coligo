@@ -145,10 +145,8 @@ async function renderMerchantProfileChecklist(){
     const front=useLicence?licenceFront:identityFront;
     const back=useLicence?licenceBack:identityBack;
     const documentLabel=useLicence?'Permis de conduire':'CNIB / passeport';
-    const managerName=q('restaurant-manager-name');
-    if(managerName && document.activeElement!==managerName) managerName.value=profile?.display_name||'';
     const checks=[
-      {label:'Nom du responsable renseigné',ok:!!profile?.display_name?.trim(),status:profile?.display_name?'renseigné':'manquant'},
+      ...(space==='restaurant'?[]:[{label:'Nom du responsable renseigné',ok:!!profile?.display_name?.trim(),status:profile?.display_name?'renseigné':'manquant'}]),
       {label:'Photo selfie approuvée',ok:selfie?.status==='approved'&&!!selfie?.storage_path,status:selfie?.status||'à envoyer'},
       {label:documentLabel+' — recto approuvé',ok:front?.status==='approved'&&!!front?.storage_path,status:front?.status||'à envoyer'},
       {label:documentLabel+' — verso approuvé',ok:back?.status==='approved'&&!!back?.storage_path,status:back?.status||'à envoyer'},
@@ -200,24 +198,6 @@ async function saveRestaurantEstablishment(ev){
   }catch(error){ status.textContent=error.message||'Enregistrement impossible.'; status.style.color='#b91c1c'; }
   finally{ button.disabled=!['pending','approved'].includes(currentEst?.status); button.textContent='Enregistrer les informations'; }
 }
-async function saveRestaurantManagerProfile(ev){
-  ev.preventDefault();
-  if(space!=='restaurant') return;
-  const button=q('restaurant-manager-save'), status=q('restaurant-manager-status');
-  button.disabled=true; button.textContent='Enregistrement…'; status.textContent='';
-  try{
-    const {data:{user}}=await supabase.auth.getUser();
-    if(!user) throw new Error('Session expirée. Reconnectez-vous.');
-    const display_name=q('restaurant-manager-name').value.trim();
-    if(!display_name) throw new Error('Le nom du responsable est obligatoire.');
-    const {error}=await supabase.from('profiles').update({display_name}).eq('id',user.id);
-    if(error) throw error;
-    status.textContent='Profil du responsable enregistré.'; status.style.color='#166534';
-    await renderMerchantProfileChecklist();
-  }catch(error){ status.textContent=error.message||'Enregistrement impossible.'; status.style.color='#b91c1c'; }
-  finally{ button.disabled=false; button.textContent='Enregistrer le profil'; }
-}
-
 async function loadMyEstablishments(){
   const { data: { user } } = await supabase.auth.getUser();
   q('merchant-who-name').textContent = user?.email || user?.id || '-';
@@ -692,7 +672,6 @@ async function main(){
     q('stock-form')?.addEventListener('submit', adjustStock);
     q('availability-form')?.addEventListener('submit', saveAvailability);
     q('restaurant-establishment-form')?.addEventListener('submit', saveRestaurantEstablishment);
-    q('restaurant-manager-profile-form')?.addEventListener('submit', saveRestaurantManagerProfile);
     q('refresh-all')?.addEventListener('click', async ()=>{
       setMsg('Actualisation en cours…','info');
       try { await withMerchantTimeout(refreshAll(),15000,'Actualisation trop longue'); setMsg('Rafraîchi.','ok'); }
