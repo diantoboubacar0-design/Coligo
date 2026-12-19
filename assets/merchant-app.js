@@ -353,7 +353,8 @@ async function toggleProduct(id){
 
 async function saveProduct(ev){
   ev.preventDefault();
-  if(!currentEst) return;
+  if(!currentEst){ setMsg('Aucun établissement Restaurant chargé. Actualisez la page puis réessayez.','err'); return; }
+  if(space === 'restaurant' && currentEst.kind !== 'restaurant'){ setMsg('Le formulaire n’est pas relié à un établissement Restaurant.','err'); return; }
   const id = q('p-id').value.trim();
   const payload = readProductForm();
   if(!payload.name){ setMsg('Nom produit requis.', 'err'); return; }
@@ -381,7 +382,13 @@ async function saveProduct(ev){
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if(userError) throw userError;
       if(!user) throw new Error('Votre session a expiré. Reconnectez-vous.');
-      ({ error } = await withMerchantTimeout(supabase.from('products').insert({ ...payload, establishment_id: currentEst.id, created_by: user.id, currency:'XOF' }),20000,'Enregistrement trop long. Vérifiez Internet puis réessayez.'));
+      if(space === 'restaurant'){
+        const result = await withMerchantTimeout(supabase.from('products').insert({ ...payload, establishment_id: currentEst.id, created_by: user.id, currency:'XOF' }).select('id').single(),20000,'Enregistrement trop long. Vérifiez Internet puis réessayez.');
+        error = result.error;
+        if(!error && !result.data?.id) throw new Error('Le serveur n’a pas confirmé la création du plat.');
+      } else {
+        ({ error } = await withMerchantTimeout(supabase.from('products').insert({ ...payload, establishment_id: currentEst.id, created_by: user.id, currency:'XOF' }),20000,'Enregistrement trop long. Vérifiez Internet puis réessayez.'));
+      }
     }
     if(error) throw error;
   } catch(error) {
