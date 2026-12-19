@@ -4,7 +4,7 @@ const root = document.getElementById('coligo-chat');
 const workspacePage = new URLSearchParams(location.search).get('page') || 'accueil';
 const isWorkspaceRoute = document.body.classList.contains('client-space') || !!document.body.dataset.merchantSpace || location.pathname.indexOf('/livreur/') !== -1;
 const isRestaurantMessagesPage = document.body.dataset.merchantSpace === 'restaurant' && workspacePage === 'messages';
-if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || isRestaurantMessagesPage)) {
+if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.body.dataset.merchantSpace === 'restaurant')) {
   const isRestaurantChat = document.body.dataset.merchantSpace === 'restaurant';
   root.innerHTML = `
     <div class="panel-h"><div><h2>Messagerie ColiGo</h2><p>${isRestaurantChat ? 'Échangez avec vos clients et vos livreurs privés, commande par commande.' : 'Échange privé lié à une commande ou une livraison.'}</p></div><button class="btn btn-outline btn-sm" type="button" id="coligo-chat-refresh">Actualiser</button></div>
@@ -218,6 +218,11 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || isRestaurant
     const button = event.target.closest('[data-coligo-chat-kind][data-coligo-chat-target]');
     if (!button) return;
     event.preventDefault();
+    if (isRestaurantChat && workspacePage !== 'messages') {
+      const next = new URLSearchParams({ page: 'messages', chat_kind: button.dataset.coligoChatKind, chat_target: button.dataset.coligoChatTarget });
+      location.href = '?' + next.toString();
+      return;
+    }
     openConversation(button.dataset.coligoChatKind, button.dataset.coligoChatTarget);
   });
   refresh.addEventListener('click', async () => {
@@ -265,6 +270,14 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || isRestaurant
   });
   window.addEventListener('coligo:live-fallback', refreshChatFromRealtime);
   renderConversationList();
+  if (isRestaurantChat && isRestaurantMessagesPage) {
+    const params = new URLSearchParams(location.search);
+    const kind = params.get('chat_kind');
+    const target = params.get('chat_target');
+    if ((kind === 'shop' || kind === 'courier') && target) {
+      openConversation(kind, target, kind === 'shop' ? 'Client · Commande' : 'Livreur privé · Livraison');
+    }
+  }
   document.getElementById('coligo-chat-form').addEventListener('submit', async event => {
     event.preventDefault();
     const message = body.value.trim();
