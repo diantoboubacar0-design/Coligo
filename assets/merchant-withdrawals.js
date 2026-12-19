@@ -13,6 +13,12 @@ async function main(){
   bindLogout('#logout-btn');
   const who=q('merchant-who'); if(who) who.textContent = g.profile?.display_name || g.user.email || g.user.id;
   const msg=q('wd-msg');
+  const payoutPhoneInput = space === 'restaurant' ? q('wd-payout-phone') : null;
+  if (payoutPhoneInput) {
+    const { data: establishment, error: establishmentError } = await supabase.from('establishments').select('payout_phone').eq('owner_user_id', g.user.id).eq('kind', 'restaurant').maybeSingle();
+    if (establishmentError) setMsg(msg, 'Impossible de charger le numéro de retrait: ' + establishmentError.message, 'err');
+    else if (establishment?.payout_phone) payoutPhoneInput.value = establishment.payout_phone;
+  }
   // ensure wallet exists (0 balance by default; no fake funds)
   const { error: wErr } = await supabase.rpc('ensure_merchant_wallet', { p_merchant_space: space });
   if(wErr){ setMsg(msg, 'Portefeuille: '+wErr.message, 'err'); }
@@ -28,11 +34,11 @@ async function main(){
       else if(!ledger || !ledger.length){ ledgerBox.innerHTML = '<tr class="empty-row"><td colspan="5">Aucun crédit de commande pour le moment.</td></tr>'; }
       else { ledgerBox.innerHTML = ledger.map(r=>`<tr><td>${esc(r.metadata?.order_reference || String(r.order_id).slice(0,8))}</td><td>${money(r.product_gross_xof)}</td><td>${money(r.saspay_fee_merchant_xof)}</td><td><strong>${money(r.amount_xof)}</strong></td><td>${new Date(r.created_at).toLocaleString('fr-FR')}</td></tr>`).join(''); }
     }
-    const { data: reqs, error } = await supabase.from('withdrawal_requests').select('id,amount_xof,status,requested_at,review_reason').eq('owner_user_id', g.user.id).eq('merchant_space', space).order('requested_at',{ascending:false}).limit(20);
+    const { data: reqs, error } = await supabase.from('withdrawal_requests').select('id,amount_xof,status,requested_at,review_reason,payout_phone').eq('owner_user_id', g.user.id).eq('merchant_space', space).order('requested_at',{ascending:false}).limit(20);
     const box=q('wd-body');
-    if(error){ box.innerHTML = `<tr><td colspan="4">Erreur: ${esc(error.message)}</td></tr>`; return; }
-    if(!reqs || !reqs.length){ box.innerHTML = '<tr class="empty-row"><td colspan="4">Aucune demande de retrait.</td></tr>'; return; }
-    box.innerHTML = reqs.map(r=>`<tr><td>${money(r.amount_xof)}</td><td>${pill(r.status)}</td><td>${new Date(r.requested_at).toLocaleString('fr-FR')}</td><td>${esc(r.review_reason||'-')}</td></tr>`).join('');
+    if(error){ box.innerHTML = `<tr><td colspan="${space === 'restaurant' ? 5 : 4}">Erreur: ${esc(error.message)}</td></tr>`; return; }
+    if(!reqs || !reqs.length){ box.innerHTML = `<tr class="empty-row"><td colspan="${space === 'restaurant' ? 5 : 4}">Aucune demande de retrait.</td></tr>`; return; }
+    box.innerHTML = reqs.map(r=>`<tr><td>${money(r.amount_xof)}</td>${space === 'restaurant' ? `<td>${esc(r.payout_phone || '-')}</td>` : ''}<td>${pill(r.status)}</td><td>${new Date(r.requested_at).toLocaleString('fr-FR')}</td><td>${esc(r.review_reason||'-')}</td></tr>`).join('');
   }
 
   const form=q('wd-form');
@@ -40,7 +46,13 @@ async function main(){
     e.preventDefault();
     const amount = Math.round(Number(q('wd-amount').value||0));
     if(!amount || amount<=0){ setMsg(msg,'Montant invalide.','err'); return; }
-    setMsg(msg,'Envoi de la demande...','info');
+    if (payoutPhoneInput) {
+      const phone = payoutPhoneInput.value.trim();
+      if (!phone) { setMsg(msg, 'Renseigne le numéro Mobile Money de réception.', 'err'); return; }
+      setMsg(msg, 'Enregistrement du numéro et envoi de la demande...', 'info');
+      const { error: phoneError } = await supabase.rpc('restaurant_save_payout_phone', { p_phone: phone });
+      if (phoneError) { setMsg(msg, phoneError.message || 'Numéro de réception invalide.', 'err'); return; }
+    } else setMsg(msg,'Envoi de la demande...','info');
     const { error } = await supabase.rpc('request_withdrawal', { p_merchant_space: space, p_amount_xof: amount });
     if(error){ setMsg(msg, error.message || 'Demande refusée.', 'err'); return; }
     setMsg(msg,'Demande envoyée. Statut: en attente d’autorisation administrateur. Aucun virement exécuté.','ok');
