@@ -145,7 +145,7 @@ async function renderMerchantProfileChecklist(){
     const front=useLicence?licenceFront:identityFront;
     const back=useLicence?licenceBack:identityBack;
     const documentLabel=useLicence?'Permis de conduire':'CNIB / passeport';
-    const checks=[
+    const managerName=q('restaurant-manager-name');\n    if(managerName && document.activeElement!==managerName) managerName.value=profile?.display_name||'';\n    const checks=[
       {label:'Nom du responsable renseigné',ok:!!profile?.display_name?.trim(),status:profile?.display_name?'renseigné':'manquant'},
       {label:'Photo selfie approuvée',ok:selfie?.status==='approved'&&!!selfie?.storage_path,status:selfie?.status||'à envoyer'},
       {label:documentLabel+' — recto approuvé',ok:front?.status==='approved'&&!!front?.storage_path,status:front?.status||'à envoyer'},
@@ -161,6 +161,57 @@ async function renderMerchantProfileChecklist(){
   }catch(error){
     box.innerHTML='<p class="muted">Impossible de vérifier le profil pour le moment : '+esc(error.message||'erreur')+'. La sécurité de publication reste contrôlée par le serveur.</p><a class="btn btn-outline btn-sm" href="../compte/">Ouvrir Mon compte</a>';
   }
+}
+
+function renderRestaurantEstablishmentEditor(est){
+  const form=q('restaurant-establishment-form');
+  if(!form) return;
+  const editable=['pending','approved'].includes(est?.status);
+  q('restaurant-est-name').value=est?.name||'';
+  q('restaurant-est-phone').value=est?.phone_contact||'';
+  q('restaurant-est-address').value=est?.address||'';
+  ['restaurant-est-name','restaurant-est-phone','restaurant-est-address','restaurant-est-save'].forEach(id=>{if(q(id)) q(id).disabled=!editable;});
+  q('restaurant-est-edit-status').textContent=editable?'Vous pouvez modifier ces informations.':'Modification indisponible pour le statut actuel.';
+}
+async function saveRestaurantEstablishment(ev){
+  ev.preventDefault();
+  if(space!=='restaurant'||!currentEst) return;
+  const button=q('restaurant-est-save'), status=q('restaurant-est-edit-status');
+  button.disabled=true; button.textContent='Enregistrement…'; status.textContent='';
+  try{
+    const {data,error}=await supabase.rpc('restaurant_update_establishment_profile',{
+      p_establishment_id:currentEst.id,
+      p_name:q('restaurant-est-name').value.trim(),
+      p_phone_contact:q('restaurant-est-phone').value.trim()||null,
+      p_address:q('restaurant-est-address').value.trim()||null
+    });
+    if(error) throw error;
+    currentEst={...currentEst,...data};
+    const option=q('est-select')?.selectedOptions?.[0];
+    if(option) option.textContent=currentEst.name+' ('+currentEst.status+')';
+    q('est-status').innerHTML='<span class="pill '+(currentEst.status==='approved'?'ok':'warn')+'">'+esc(currentEst.status)+'</span> <span class="muted" style="font-size:12px">Informations enregistrées</span>';
+    status.textContent='Informations du restaurant enregistrées.'; status.style.color='#166534';
+    q('merchant-who-name').textContent=currentEst.name;
+    await renderMerchantProfileChecklist();
+  }catch(error){ status.textContent=error.message||'Enregistrement impossible.'; status.style.color='#b91c1c'; }
+  finally{ button.disabled=!['pending','approved'].includes(currentEst?.status); button.textContent='Enregistrer les informations'; }
+}
+async function saveRestaurantManagerProfile(ev){
+  ev.preventDefault();
+  if(space!=='restaurant') return;
+  const button=q('restaurant-manager-save'), status=q('restaurant-manager-status');
+  button.disabled=true; button.textContent='Enregistrement…'; status.textContent='';
+  try{
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user) throw new Error('Session expirée. Reconnectez-vous.');
+    const display_name=q('restaurant-manager-name').value.trim();
+    if(!display_name) throw new Error('Le nom du responsable est obligatoire.');
+    const {error}=await supabase.from('profiles').update({display_name}).eq('id',user.id);
+    if(error) throw error;
+    status.textContent='Profil du responsable enregistré.'; status.style.color='#166534';
+    await renderMerchantProfileChecklist();
+  }catch(error){ status.textContent=error.message||'Enregistrement impossible.'; status.style.color='#b91c1c'; }
+  finally{ button.disabled=false; button.textContent='Enregistrer le profil'; }
 }
 
 async function loadMyEstablishments(){
@@ -238,7 +289,7 @@ async function selectEst(est){
   if(!est){ disableAll(true); return; }
   q('est-select').value = est.id;
   q('est-status').innerHTML = `<span class="pill ${est.status==='approved'?'ok':(est.status==='pending'?'warn':'bad')}">${esc(est.status)}</span> <span class="muted" style="font-size:12px">ID: ${esc(est.id)}</span>`;
-  const allowed = est.status === 'approved';
+  const allowed = est.status === 'approved';\n  if(space==='restaurant') renderRestaurantEstablishmentEditor(est);
   await renderMerchantProfileChecklist();
   renderAvailabilityForm(est);
   disableAll(!allowed);
@@ -634,7 +685,7 @@ async function main(){
     q('product-filter')?.addEventListener('change', renderProductList);
     q('btn-new-product')?.addEventListener('click', ()=>fillProductForm(null));
     q('stock-form')?.addEventListener('submit', adjustStock);
-    q('availability-form')?.addEventListener('submit', saveAvailability);
+    q('availability-form')?.addEventListener('submit', saveAvailability);\n    q('restaurant-establishment-form')?.addEventListener('submit', saveRestaurantEstablishment);\n    q('restaurant-manager-profile-form')?.addEventListener('submit', saveRestaurantManagerProfile);
     q('refresh-all')?.addEventListener('click', async ()=>{
       setMsg('Actualisation en cours…','info');
       try { await withMerchantTimeout(refreshAll(),15000,'Actualisation trop longue'); setMsg('Rafraîchi.','ok'); }
