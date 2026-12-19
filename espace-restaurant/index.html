@@ -164,15 +164,17 @@
           <div><span class="muted">Solde disponible</span><div id="wd-available" style="font-weight:700">-</div></div>
           <div><span class="muted">Montant réservé</span><div id="wd-reserved" style="font-weight:700">-</div></div>
         </div>
-        <form id="wd-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;max-width:520px">
+        <form id="wd-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;max-width:620px">
+          <label class="field" style="flex:1;min-width:240px"><span>Numéro Mobile Money de réception</span><input id="wd-payout-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ex. +226 70 00 00 00" required></label>
           <label class="field" style="flex:1;min-width:200px"><span>Montant à retirer (XOF)</span><div class="input-affix"><input id="wd-amount" type="number" min="1" step="1" placeholder="Ex: 5000"></div></label>
           <button class="btn btn-primary btn-sm" type="submit">Demander le retrait</button>
         </form>
+        <p class="muted">Ce numéro est réservé aux retraits et reste distinct du téléphone public du restaurant.</p>
         <p id="wd-msg" class="muted" style="margin-top:10px" role="status"></p>
       </div>
       <table class="table">
-        <thead><tr><th>Montant</th><th>Statut</th><th>Demandé le</th><th>Motif / note</th></tr></thead>
-        <tbody id="wd-body"><tr class="empty-row"><td colspan="4">Chargement...</td></tr></tbody>
+        <thead><tr><th>Montant</th><th>Numéro de réception</th><th>Statut</th><th>Demandé le</th><th>Motif / note</th></tr></thead>
+        <tbody id="wd-body"><tr class="empty-row"><td colspan="5">Chargement...</td></tr></tbody>
       </table>
     </section>
 
