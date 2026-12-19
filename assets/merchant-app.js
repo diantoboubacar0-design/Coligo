@@ -145,7 +145,9 @@ async function renderMerchantProfileChecklist(){
     const front=useLicence?licenceFront:identityFront;
     const back=useLicence?licenceBack:identityBack;
     const documentLabel=useLicence?'Permis de conduire':'CNIB / passeport';
-    const managerName=q('restaurant-manager-name');\n    if(managerName && document.activeElement!==managerName) managerName.value=profile?.display_name||'';\n    const checks=[
+    const managerName=q('restaurant-manager-name');
+    if(managerName && document.activeElement!==managerName) managerName.value=profile?.display_name||'';
+    const checks=[
       {label:'Nom du responsable renseigné',ok:!!profile?.display_name?.trim(),status:profile?.display_name?'renseigné':'manquant'},
       {label:'Photo selfie approuvée',ok:selfie?.status==='approved'&&!!selfie?.storage_path,status:selfie?.status||'à envoyer'},
       {label:documentLabel+' — recto approuvé',ok:front?.status==='approved'&&!!front?.storage_path,status:front?.status||'à envoyer'},
@@ -289,7 +291,8 @@ async function selectEst(est){
   if(!est){ disableAll(true); return; }
   q('est-select').value = est.id;
   q('est-status').innerHTML = `<span class="pill ${est.status==='approved'?'ok':(est.status==='pending'?'warn':'bad')}">${esc(est.status)}</span> <span class="muted" style="font-size:12px">ID: ${esc(est.id)}</span>`;
-  const allowed = est.status === 'approved';\n  if(space==='restaurant') renderRestaurantEstablishmentEditor(est);
+  const allowed = est.status === 'approved';
+  if(space==='restaurant') renderRestaurantEstablishmentEditor(est);
   await renderMerchantProfileChecklist();
   renderAvailabilityForm(est);
   disableAll(!allowed);
@@ -685,7 +688,9 @@ async function main(){
     q('product-filter')?.addEventListener('change', renderProductList);
     q('btn-new-product')?.addEventListener('click', ()=>fillProductForm(null));
     q('stock-form')?.addEventListener('submit', adjustStock);
-    q('availability-form')?.addEventListener('submit', saveAvailability);\n    q('restaurant-establishment-form')?.addEventListener('submit', saveRestaurantEstablishment);\n    q('restaurant-manager-profile-form')?.addEventListener('submit', saveRestaurantManagerProfile);
+    q('availability-form')?.addEventListener('submit', saveAvailability);
+    q('restaurant-establishment-form')?.addEventListener('submit', saveRestaurantEstablishment);
+    q('restaurant-manager-profile-form')?.addEventListener('submit', saveRestaurantManagerProfile);
     q('refresh-all')?.addEventListener('click', async ()=>{
       setMsg('Actualisation en cours…','info');
       try { await withMerchantTimeout(refreshAll(),15000,'Actualisation trop longue'); setMsg('Rafraîchi.','ok'); }
