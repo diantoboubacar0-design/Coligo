@@ -2,6 +2,29 @@ import { supabase } from './supabase-client.js';
 (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = n => new Intl.NumberFormat('fr-FR').format(Number(n || 0)) + ' FCFA';
+  function restaurantAcceptsOrdersNow(est){
+    if(!est || est.is_available===false) return false;
+    if(!est.hours_enabled) return true;
+    try{
+      const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Ouagadougou',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+      const get=t=>parts.find(p=>p.type===t)?.value;
+      const day=({Mon:'mon',Tue:'tue',Wed:'wed',Thu:'thu',Fri:'fri',Sat:'sat',Sun:'sun'})[get('weekday')];
+      const minutes=Number(get('hour'))*60+Number(get('minute'));
+      return (est.opening_hours?.[day]||[]).some(slot=>{
+        const toMinutes=v=>Number(String(v||'').slice(0,2))*60+Number(String(v||'').slice(3,5));
+        return minutes>=toMinutes(slot.open)&&minutes<toMinutes(slot.close);
+      });
+    }catch{return false;}
+  }
+  function restaurantHoursToday(est){
+    if(!est?.hours_enabled) return 'Horaires non définis · disponibilité manuelle';
+    try{
+      const dayCode=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Ouagadougou',weekday:'short'}).format(new Date());
+      const day=({Mon:'mon',Tue:'tue',Wed:'wed',Thu:'thu',Fri:'fri',Sat:'sat',Sun:'sun'})[dayCode];
+      const slots=est.opening_hours?.[day]||[];
+      return slots.length?'Aujourd’hui : '+slots.map(slot=>String(slot.open||'').slice(0,5)+' – '+String(slot.close||'').slice(0,5)).join(' / '):'Fermé aujourd’hui';
+    }catch{return 'Horaires indisponibles';}
+  }
   let product = null, shop = null, busy = false, activeCartId = null;
   function modal() {
     let el=document.getElementById('coligo-product-page')||document.getElementById('coligo-product-detail');
@@ -26,13 +49,14 @@ import { supabase } from './supabase-client.js';
       if(b.error)throw b.error;if(!b.data)throw new Error('Établissement non disponible.');shop=b.data;
       const imgs=[...new Set([...(Array.isArray(product.image_urls)?product.image_urls:[]),product.image_url].filter(Boolean))].slice(0,5);
       const gallery=imgs.length?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:16px">'+imgs.map((u,i)=>'<img src="'+esc(u)+'" alt="'+esc(product.name)+' photo '+(i+1)+'" style="width:100%;height:130px;object-fit:cover;border-radius:12px;background:#f1f5f9">').join('')+'</div>':'<div style="height:150px;border-radius:12px;background:#f1f5f9;display:grid;place-items:center;color:#64748b;margin-bottom:16px">Aucune photo disponible</div>';
-      const available=shop.is_available!==false, sold=product.track_stock&&Number(product.stock_qty||0)<=0;
+      const available=shop.kind==='restaurant'?restaurantAcceptsOrdersNow(shop):shop.is_available!==false, sold=product.track_stock&&Number(product.stock_qty||0)<=0;
+      const availabilityText=shop.kind==='restaurant'?(available?'Restaurant ouvert aux commandes':'Restaurant fermé aux commandes')+' · '+restaurantHoursToday(shop):(available?'Établissement disponible':'Établissement indisponible');
       box.innerHTML=gallery+
         '<p style="color:#64748b;font-size:13px;margin:0 0 5px">'+(shop.kind==='restaurant'?'Restaurant':'Boutique')+' · '+esc(shop.name)+'</p>'+
         '<h2 style="font-size:24px;margin:0 0 8px">'+esc(product.name)+'</h2><div style="font-size:22px;font-weight:800;color:#ff6b00;margin:8px 0">'+money(product.price_xof)+'</div>'+
         (product.wholesale_min_qty?'<p style="font-size:12px;color:#64748b">Prix de gros dès '+Number(product.wholesale_min_qty)+' unités : '+money(product.wholesale_price_xof)+'</p>':'')+
         '<p style="white-space:pre-wrap;line-height:1.6;color:#475569">'+esc(product.description||'Aucune description fournie.')+'</p>'+
-        '<p style="font-size:13px;color:'+(available?'#15803d':'#b91c1c')+'">'+(available?'Établissement disponible':'Établissement indisponible')+(product.track_stock?' · Stock : '+Number(product.stock_qty||0):'')+'</p>'+
+        '<p style="font-size:13px;color:'+(available?'#15803d':'#b91c1c')+'">'+esc(availabilityText)+(product.track_stock?' · Stock : '+Number(product.stock_qty||0):'')+'</p>'+
         '<label style="display:block;font-weight:700;margin:14px 0 6px">Quantité</label><input id="cg-detail-qty" type="number" min="1" max="'+(product.track_stock?Math.max(1,Number(product.stock_qty||0)):9999)+'" value="1" style="width:110px;padding:10px;border:1px solid #cbd5e1;border-radius:10px" '+(!available||sold?'disabled':'')+'>'+
         '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button type="button" id="cg-add-cart" style="background:#fff;border:1px solid #ff6b00;color:#c2410c;border-radius:12px;padding:12px 16px;font-weight:700" '+(!available||sold?'disabled':'')+'>Ajouter au panier</button><button type="button" id="cg-go-checkout" style="background:#ff6b00;border:0;color:white;border-radius:12px;padding:12px 18px;font-weight:800" '+(!available||sold?'disabled':'')+'>Payer</button></div>'+
         '<p id="cg-order-message" role="status" style="font-size:13px;margin-top:12px"></p>'+
@@ -50,6 +74,7 @@ import { supabase } from './supabase-client.js';
   }
   async function addToCart(qty,quiet){
     try{
+      if(shop?.kind==='restaurant'&&!restaurantAcceptsOrdersNow(shop)) throw new Error('Ce restaurant est fermé ou indisponible. Vous pourrez commander pendant ses horaires d’ouverture.');
       const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Connectez-vous pour commander.');
       const {data:cartResult,error}=await supabase.rpc('cart_add_item',{p_establishment_id:product.establishment_id,p_product_id:product.id,p_qty:qty});if(error)throw error;activeCartId=cartResult?.cart_id||activeCartId;if(!activeCartId)throw new Error('Identifiant du panier introuvable.');
       message(quiet?'Produit ajouté. Choisissez votre mode de réception.':'Produit ajouté à votre panier.',false);
@@ -64,6 +89,7 @@ import { supabase } from './supabase-client.js';
     let address='';
     busy=true;btn.disabled=true;btn.textContent='Création de la commande…';
     try{
+      if(shop?.kind==='restaurant'&&!restaurantAcceptsOrdersNow(shop)) throw new Error('Ce restaurant est maintenant fermé ou indisponible. La commande ne peut pas être envoyée.');
       const {data:{user},error:ue}=await supabase.auth.getUser();if(ue)throw ue;if(!user)throw new Error('Session expirée. Reconnectez-vous.');
       const cartId=activeCartId;if(!cartId)throw new Error('Panier non identifié. Ajoutez le produit à nouveau.');
       const {data:created,error}=await supabase.rpc('marketplace_create_order_from_cart',{p_cart_id:cartId,p_note:null});if(error)throw error;
