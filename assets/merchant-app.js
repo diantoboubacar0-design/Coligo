@@ -168,6 +168,8 @@ async function renderMerchantProfileChecklist(){
 function renderRestaurantEstablishmentEditor(est){
   const form=q('restaurant-establishment-form');
   if(!form) return;
+  form.hidden=!est;
+  if(!est) return;
   const editable=['pending','approved'].includes(est?.status);
   q('restaurant-est-name').value=est?.name||'';
   q('restaurant-est-phone').value=est?.phone_contact||'';
