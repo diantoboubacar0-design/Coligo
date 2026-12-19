@@ -9,7 +9,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
   root.innerHTML = `
     <div class="panel-h"><div><h2>Messagerie ColiGo</h2><p>${isRestaurantChat ? 'Échangez avec vos clients et vos livreurs privés, commande par commande.' : 'Échange privé lié à une commande ou une livraison.'}</p></div><button class="btn btn-outline btn-sm" type="button" id="coligo-chat-refresh">Actualiser</button></div>
     <p id="coligo-chat-status" class="muted" role="status">Chargement de vos conversations…</p>
-    ${isRestaurantChat ? '<input id="coligo-chat-search" type="search" aria-label="Rechercher une conversation" placeholder="Rechercher une commande…" style="width:100%;margin:8px 0;padding:10px;border:1px solid #dbe2ea;border-radius:10px">' : ''}
+    ${isRestaurantChat ? '<input id="coligo-chat-search" type="search" aria-label="Rechercher une conversation" placeholder="Rechercher une commande…" style="width:100%;margin:8px 0;padding:10px;border:1px solid #dbe2ea;border-radius:10px"><div id="coligo-chat-courier-shortcuts" style="display:grid;gap:8px;margin:8px 0"></div>' : ''}
     <div id="coligo-chat-conversations" aria-label="Mes conversations" style="display:grid;gap:8px;margin:10px 0">Chargement des conversations…</div>
     <div id="coligo-chat-messages" aria-live="polite" style="max-height:360px;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin:10px 0">Sélectionnez une conversation.</div>
     <div id="coligo-chat-compose-hint" class="muted" style="font-size:12px;margin:4px 0">Sélectionnez une conversation pour écrire.</div>
@@ -51,26 +51,29 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       conversations.textContent = 'Conversations indisponibles : ' + error.message;
       return;
     }
-    if (!rows?.length) {
-      conversations.textContent = 'Aucune conversation pour le moment. Utilisez « Contacter » depuis une commande ou une livraison pour démarrer un échange.';
-      return;
-    }
-    conversationRows = rows;
+    conversationRows = rows || [];
     const orderIds = [...new Set(rows.map(row => row.order_id).filter(Boolean))];
     const missionIds = [...new Set(rows.map(row => row.delivery_mission_id).filter(Boolean))];
-    const [ordersResult, missionsResult, unreadResult, latestResult] = await Promise.all([
+    const [ordersResult, missionsResult, unreadResult, latestResult, courierMissionsResult] = await Promise.all([
       orderIds.length
         ? supabase.from('orders').select('id,reference').in('id', orderIds)
         : Promise.resolve({ data: [], error: null }),
       missionIds.length
         ? supabase.from('delivery_missions').select('id,order_id,created_at').in('id', missionIds)
         : Promise.resolve({ data: [], error: null }),
-      supabase.from('coligo_messages').select('conversation_id')
-        .in('conversation_id', rows.map(row => row.id))
-        .neq('sender_user_id', user.id).is('read_at', null).limit(1000),
-      supabase.from('coligo_messages').select('conversation_id,body,sender_user_id,created_at')
-        .in('conversation_id', rows.map(row => row.id))
-        .order('created_at', { ascending: false }).limit(1000)
+      rows.length
+        ? supabase.from('coligo_messages').select('conversation_id')
+          .in('conversation_id', rows.map(row => row.id))
+          .neq('sender_user_id', user.id).is('read_at', null).limit(1000)
+        : Promise.resolve({ data: [], error: null }),
+      rows.length
+        ? supabase.from('coligo_messages').select('conversation_id,body,sender_user_id,created_at')
+          .in('conversation_id', rows.map(row => row.id))
+          .order('created_at', { ascending: false }).limit(1000)
+        : Promise.resolve({ data: [], error: null }),
+      isRestaurantChat
+        ? supabase.rpc('restaurant_list_chat_missions')
+        : Promise.resolve({ data: [], error: null })
     ]);
     if (ordersResult.error || missionsResult.error) {
       conversations.textContent = 'Détails des conversations indisponibles.';
@@ -91,6 +94,28 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       }
     }
     conversations.replaceChildren();
+    const courierShortcuts = document.getElementById('coligo-chat-courier-shortcuts');
+    if (courierShortcuts) {
+      courierShortcuts.replaceChildren();
+      if (courierMissionsResult.error) {
+        const note = document.createElement('small');
+        note.className = 'muted';
+        note.textContent = 'Les livreurs en livraison active ne sont pas disponibles pour le moment.';
+        courierShortcuts.append(note);
+      } else {
+        for (const mission of courierMissionsResult.data || []) {
+          const action = document.createElement('button');
+          action.type = 'button';
+          action.className = 'btn btn-outline btn-sm';
+          action.textContent = 'Contacter le livreur privé · ' + (mission.order_reference || 'Commande') + ' · ' + mission.status;
+          action.addEventListener('click', () => openConversation('courier', mission.mission_id, 'Livreur privé · ' + (mission.order_reference || 'Livraison')));
+          courierShortcuts.append(action);
+        }
+      }
+    }
+    if (!rows.length) {
+      conversations.textContent = 'Aucune conversation pour le moment. Utilisez « Contacter le client » depuis une commande pour démarrer un échange.';
+    }
     for (const row of rows) {
       const targetId = row.kind === 'shop' ? row.order_id : row.delivery_mission_id;
       const order = row.kind === 'shop'
