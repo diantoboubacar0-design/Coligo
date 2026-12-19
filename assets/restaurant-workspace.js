@@ -25,6 +25,9 @@
   // workspace-pages.js normalise certains libellés partagés avant ce script dédié.
   if (page === 'produits') page = 'menus';
   if (page === 'messagerie') page = 'messages';
+  // Le menu partagé peut convertir « Finances et retraits » en page=retraits.
+  // Dans l’espace Restaurant, les deux routes ouvrent la même page complète.
+  if (page === 'retraits') page = 'finance';
   if (!Object.prototype.hasOwnProperty.call(pages, page)) page = 'accueil';
 
   const allSelectors = [...new Set(Object.values(pages).flatMap(item => item.selectors))];
@@ -48,10 +51,14 @@
     const href = link.getAttribute('href') || '';
     const match = href.match(/[?&]page=([^&]+)/);
     if (!match) return;
-    const key = decodeURIComponent(match[1]);
+    let key = decodeURIComponent(match[1]);
+    if (key === 'retraits') {
+      key = 'finance';
+      link.setAttribute('href', '?page=finance');
+    }
     link.classList.toggle('active', key === page);
     if (key === page) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
+    else link.removeAttribute('aria-current', 'page');
   });
 
   // Les éléments communs restent visibles uniquement sur l’accueil.
