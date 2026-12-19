@@ -128,9 +128,17 @@
   <div id="orders-box" class="muted">Chargement...</div>
 </section>
 <section class="panel" id="restaurant-couriers" style="margin-top:22px">
-  <div class="panel-h"><div><h2>Livreurs affectés à mes commandes</h2><p>Suivi des livreurs ayant une livraison active pour votre restaurant. Les données affichées proviennent du suivi autorisé ColiGo.</p></div><button class="btn btn-outline btn-sm" type="button" id="restaurant-couriers-refresh">Actualiser</button></div>
-  <div id="restaurant-couriers-list" class="restaurant-couriers-list"><p class="muted">Chargement…</p></div>
-  <p class="muted" style="font-size:12px;margin:12px 16px 16px">La gestion d’un répertoire de livreurs privés (ajout, retrait et affectation manuelle) nécessite un registre dédié. Cette page ne prétend pas gérer des livreurs qui ne sont pas enregistrés dans ColiGo.</p>
+  <div class="panel-h"><div><h2>Mon équipe de livreurs privés</h2><p>Votre restaurant peut avoir 5 livreurs ou davantage. Il n’y a pas de plafond de livreurs rattachés à votre établissement.</p></div><button class="btn btn-outline btn-sm" type="button" id="restaurant-couriers-refresh">Actualiser</button></div>
+  <div id="restaurant-couriers-summary" class="kpi-grid" style="margin:12px 16px">
+    <div class="kpi-card"><div class="kpi-label">Livreurs rattachés</div><div class="kpi-value" id="restaurant-couriers-total">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Validés</div><div class="kpi-value" id="restaurant-couriers-approved">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">En attente</div><div class="kpi-value" id="restaurant-couriers-pending">—</div></div>
+  </div>
+  <div id="restaurant-couriers-list" class="restaurant-couriers-list"><p class="muted">Chargement de votre équipe…</p></div>
+  <div style="padding:12px 16px 16px">
+    <p class="muted" style="font-size:13px">Pour ajouter un livreur : la personne crée son propre compte ColiGo, demande le rôle « Livreur », puis choisit « Livreur privé (restaurant partenaire) » et votre restaurant. Son profil reste en attente jusqu’à validation par ColiGo. Répétez cette démarche pour chaque membre de l’équipe.</p>
+    <a class="btn btn-primary btn-sm" href="../inscription/">Créer un compte livreur</a>
+  </div>
 </section>
 <section class="panel-grid" style="margin-top:22px">
   <div class="panel" id="livraisons"><div class="panel-h"><div><h2>Livraisons</h2><p>Suivi opérationnel (phase suivante). Pas de statut fictif.</p></div></div><div class="empty-state" style="text-align:left"><p>La carte GPS et les livraisons actives de votre établissement sont accessibles dans cette rubrique.</p></div></div>
@@ -186,6 +194,6 @@ if(g) bindLogout('#logout-btn');
 </script>
 <script type="module" src="../assets/merchant-withdrawals.js"></script>
 <script type="module" src="../assets/merchant-app.js?v=restaurant-create-verify-20261219-2"></script>
-<script type="module" src="../assets/restaurant-operations.js?v=20261218-2"></script>
+<script type="module" src="../assets/restaurant-operations.js?v=20261219-team-1"></script>
 <script type="module" src="../assets/chat.js"></script>
 <script type="module" src="../assets/space-live-map.js?v=20261218-2"></script></body></html>
