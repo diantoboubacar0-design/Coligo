@@ -22,6 +22,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&
 const money = (n) => new Intl.NumberFormat('fr-FR').format(Number(n||0)) + ' FCFA';
 const fmt = (d) => d ? new Date(d).toLocaleString('fr-FR') : '-';
 function setMsg(t, kind='info'){ const el=q('m-msg'); if(!el) return; el.style.color = kind==='err'?'#b91c1c':(kind==='ok'?'#166534':'#475569'); el.textContent=t||''; }
+function setProductMsg(t, kind='info'){ const el=q('product-form-message'); if(el){ el.style.color=kind==='err'?'#b91c1c':(kind==='ok'?'#166534':'#475569'); el.textContent=t||''; } setMsg(t,kind); }
 function productErrorMessage(error){ const parts=[error?.message||String(error||'')]; if(error?.code) parts.push('Code: '+error.code); if(error?.details) parts.push('Détails: '+error.details); if(error?.hint) parts.push('Indication: '+error.hint); return parts.filter(Boolean).join(' — '); }
 function withMerchantTimeout(promise,ms,message){ return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),ms))]); }
 
@@ -353,23 +354,23 @@ async function toggleProduct(id){
 
 async function saveProduct(ev){
   ev.preventDefault();
-  if(!currentEst){ setMsg('Aucun établissement Restaurant chargé. Actualisez la page puis réessayez.','err'); return; }
-  if(space === 'restaurant' && currentEst.kind !== 'restaurant'){ setMsg('Le formulaire n’est pas relié à un établissement Restaurant.','err'); return; }
+  if(!currentEst){ setProductMsg('Aucun établissement Restaurant chargé. Actualisez la page puis réessayez.','err'); return; }
+  if(space === 'restaurant' && currentEst.kind !== 'restaurant'){ setProductMsg('Le formulaire n’est pas relié à un établissement Restaurant.','err'); return; }
   const id = q('p-id').value.trim();
   const payload = readProductForm();
-  if(!payload.name){ setMsg('Nom produit requis.', 'err'); return; }
-  if(payload.price_xof <= 0){ setMsg('Le prix au détail doit être supérieur à zéro.', 'err'); return; }
+  if(!payload.name){ setProductMsg('Nom produit requis.', 'err'); return; }
+  if(payload.price_xof <= 0){ setProductMsg('Le prix au détail doit être supérieur à zéro.', 'err'); return; }
   const hasWholesale=payload.wholesale_min_qty!==null || payload.wholesale_price_xof!==null;
-  if(hasWholesale && (payload.wholesale_min_qty===null || payload.wholesale_price_xof===null || payload.wholesale_min_qty<2 || payload.wholesale_price_xof<0 || payload.wholesale_price_xof>=payload.price_xof)){ setMsg('Pour le gros, indiquez un minimum (2+) et un prix unitaire inférieur au prix au détail.', 'err'); return; }
+  if(hasWholesale && (payload.wholesale_min_qty===null || payload.wholesale_price_xof===null || payload.wholesale_min_qty<2 || payload.wholesale_price_xof<0 || payload.wholesale_price_xof>=payload.price_xof)){ setProductMsg('Pour le gros, indiquez un minimum (2+) et un prix unitaire inférieur au prix au détail.', 'err'); return; }
   const selectedPhotoCount=q('p-photo-file')?.files?.length||0;
-  if(selectedPhotoCount>5){ setMsg('Vous pouvez ajouter 5 photos maximum par produit.','err'); return; }
-  setMsg(selectedPhotoCount ? 'Envoi des photos et enregistrement...' : 'Enregistrement...', 'info');
+  if(selectedPhotoCount>5){ setProductMsg('Vous pouvez ajouter 5 photos maximum par produit.','err'); return; }
+  setProductMsg(selectedPhotoCount ? 'Envoi des photos et enregistrement...' : 'Enregistrement...', 'info');
   try {
     const uploadedUrls=await uploadProductPhotos();
     const finalImages=uploadedUrls.length?uploadedUrls:(removeExistingProductImages?[]:editingProductImages);
     payload.image_urls=finalImages.slice(0,5);
     payload.image_url=payload.image_urls[0]||null;
-  } catch(error) { setMsg(error.message || String(error), 'err'); return; }
+  } catch(error) { setProductMsg(error.message || String(error), 'err'); return; }
   const saveButton=q('btn-save-product');
   const originalLabel=saveButton?.textContent||'Créer le produit';
   if(saveButton){ saveButton.disabled=true; saveButton.textContent='Enregistrement…'; }
@@ -393,12 +394,12 @@ async function saveProduct(ev){
     if(error) throw error;
   } catch(error) {
     console.error('ColiGo product save failed:',error);
-    setMsg(productErrorMessage(error)||'Création du produit impossible. Réessayez.','err');
+    setProductMsg(productErrorMessage(error)||'Création du produit impossible. Réessayez.','err');
     if(saveButton){ saveButton.disabled=false; saveButton.textContent=originalLabel; }
     return;
   }
   if(saveButton){ saveButton.disabled=false; saveButton.textContent=originalLabel; }
-  setMsg(id ? 'Produit modifié (stock inchangé via ce formulaire; utiliser Ajustement stock).' : 'Produit créé.', 'ok');
+  setProductMsg(id ? 'Produit modifié (stock inchangé via ce formulaire; utiliser Ajustement stock).' : 'Produit créé.', 'ok');
   fillProductForm(null);
   await loadProducts();
 }
