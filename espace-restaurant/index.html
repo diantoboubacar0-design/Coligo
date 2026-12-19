@@ -71,9 +71,23 @@
     <label class="field" style="min-width:280px"><span>Établissement</span><select id="est-select"><option>Chargement...</option></select></label>
     <div id="est-status" class="muted">-</div>
   </div>
+  <form id="restaurant-establishment-form" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;max-width:760px">
+    <label class="field"><span>Nom du restaurant</span><input id="restaurant-est-name" maxlength="120" required></label>
+    <label class="field"><span>Téléphone de contact</span><input id="restaurant-est-phone" type="tel" maxlength="40" placeholder="+226 ..."></label>
+    <label class="field" style="grid-column:1/-1"><span>Adresse / zone du restaurant</span><input id="restaurant-est-address" maxlength="240" placeholder="Quartier, secteur, repère..."></label>
+    <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" id="restaurant-est-save" type="submit">Enregistrer les informations</button>
+      <span id="restaurant-est-edit-status" class="muted" role="status"></span>
+    </div>
+  </form>
   <p id="m-msg" class="muted" style="margin-top:10px" role="status"></p>
 </section>
-<section class="panel" id="merchant-profile" style="margin-top:22px"><div class="panel-h"><div><h2>Profil responsable et validation</h2><p>La publication des articles est autorisée uniquement après validation des documents les plus récents.</p></div></div><div id="merchant-profile-check" style="padding:0 16px 16px" aria-live="polite"><p class="muted">Vérification du profil…</p></div></section>
+<section class="panel" id="merchant-profile" style="margin-top:22px"><div class="panel-h"><div><h2>Profil responsable et validation</h2><p>La publication des articles est autorisée uniquement après validation des documents les plus récents.</p></div></div><form id="restaurant-manager-profile-form" style="padding:0 16px 12px;display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+  <label class="field" style="flex:1;min-width:220px"><span>Nom du responsable</span><input id="restaurant-manager-name" maxlength="120" required></label>
+  <button class="btn btn-outline btn-sm" id="restaurant-manager-save" type="submit">Enregistrer le profil</button>
+  <span id="restaurant-manager-status" class="muted" role="status"></span>
+</form>
+<div id="merchant-profile-check" style="padding:0 16px 16px" aria-live="polite"><p class="muted">Vérification du profil…</p></div></section>
 <section class="panel-grid" style="margin-top:22px">
   <div class="panel" id="produits"><div class="panel-h"><div><h2>Produits / Menu</h2><p>Créer, modifier, activer/désactiver. Stock réel.</p></div><button class="btn btn-outline btn-sm" id="btn-new-product" type="button">Nouveau</button></div>
     <div class="restaurant-product-filters"><input id="product-search" type="search" placeholder="Rechercher un plat ou produit"><select id="product-filter"><option value="all">Tous</option><option value="active">Actifs</option><option value="inactive">Masqués</option><option value="low">Stock faible</option><option value="out">Rupture</option></select></div>
