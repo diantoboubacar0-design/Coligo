@@ -218,27 +218,54 @@ async function refreshKitchen() {
 }
 
 async function loadRestaurantCouriers() {
-  if (courierRefreshBusy) return;
+  if (courierRefreshBusy || !establishment) return;
   courierRefreshBusy = true;
   const root = $('restaurant-couriers-list');
-  if (root) root.innerHTML = '<p class="muted">Actualisation des livraisons actives…</p>';
+  if (root) root.innerHTML = '<p class="muted">Actualisation de votre équipe…</p>';
   try {
-    const { data, error } = await supabase.rpc('delivery_list_space_live_positions');
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) throw authError || new Error('Session non disponible.');
+    // driver_profiles.company_user_id rattache plusieurs livreurs privés au même propriétaire.
+    // La requête est limitée au compte du restaurant connecté et au type privé.
+    const { data, error } = await supabase.from('driver_profiles')
+      .select('user_id,status,zone,vehicle_type,created_at,updated_at')
+      .eq('company_user_id', user.id)
+      .eq('driver_type', 'private')
+      .order('created_at', { ascending: true });
     if (error) throw error;
-    const rows = Array.isArray(data) ? data : [];
+    const rows = data || [];
+    const ids = rows.map(row => row.user_id);
+    let names = new Map();
+    if (ids.length) {
+      const { data: profiles, error: profileError } = await supabase.from('profiles')
+        .select('id,display_name,avatar_path')
+        .in('id', ids);
+      if (profileError) throw profileError;
+      for (const profile of profiles || []) names.set(profile.id, profile);
+    }
+    const count = (status) => rows.filter(row => row.status === status).length;
+    if ($('restaurant-couriers-total')) $('restaurant-couriers-total').textContent = String(rows.length);
+    if ($('restaurant-couriers-approved')) $('restaurant-couriers-approved').textContent = String(count('approved'));
+    if ($('restaurant-couriers-pending')) $('restaurant-couriers-pending').textContent = String(count('pending'));
     if (!root) return;
     if (!rows.length) {
-      root.innerHTML = '<div class="restaurant-empty">Aucun livreur avec une livraison active et une position disponible pour votre établissement.</div>';
+      root.innerHTML = '<div class="restaurant-empty">Aucun livreur privé n’est encore rattaché à votre restaurant. Vous pouvez en accueillir 5 ou plus, sans limite fixe.</div>';
       return;
     }
-    root.innerHTML = rows.map(item => {
-      const status = statusLabels[item.status] || item.status || 'Livraison active';
-      const stamp = item.recorded_at || item.updated_at;
-      const time = stamp ? new Date(stamp).toLocaleString('fr-FR') : 'Date non disponible';
-      return `<article class="restaurant-courier-row"><span class="restaurant-courier-icon">↗</span><div><strong>Livraison #${esc(String(item.mission_id || '').slice(0, 8))}</strong><p>${esc(status)} · Position : ${esc(time)}</p></div><span class="restaurant-status-pill">Active</span></article>`;
+    const labels = { approved: 'Validé · peut recevoir des missions', pending: 'En attente de validation', rejected: 'Refusé', suspended: 'Suspendu' };
+    root.innerHTML = rows.map((row, index) => {
+      const profile = names.get(row.user_id);
+      const name = profile?.display_name?.trim() || 'Livreur ColiGo';
+      const state = labels[row.status] || row.status || 'Statut inconnu';
+      const tone = row.status === 'approved' ? 'ok' : (row.status === 'rejected' || row.status === 'suspended' ? 'bad' : 'warn');
+      return `<article class="restaurant-courier-row">
+        <span class="restaurant-courier-icon">${index + 1}</span>
+        <div style="min-width:0;flex:1"><strong>${esc(name)}</strong><p>${esc(row.zone || 'Zone non renseignée')} · ${esc(row.vehicle_type || 'Véhicule non renseigné')}</p></div>
+        <span class="pill ${tone}">${esc(state)}</span>
+      </article>`;
     }).join('');
   } catch (error) {
-    if (root) root.innerHTML = '<p class="restaurant-empty">Suivi indisponible : ' + esc(error.message || 'erreur de chargement') + '.</p>';
+    if (root) root.innerHTML = '<p class="restaurant-empty">Impossible de charger l’équipe : ' + esc(error.message || 'erreur de chargement') + '.</p>';
   } finally {
     courierRefreshBusy = false;
   }
