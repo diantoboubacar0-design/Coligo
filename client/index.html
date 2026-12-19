@@ -547,7 +547,23 @@ function shopAcceptsOrders(shop){
     return (shop.opening_hours?.[day]||[]).some(slot=>nowMinutes>=toMinutes(slot.open)&&nowMinutes<toMinutes(slot.close));
   }catch{return false;}
 }
-function shopAvailabilityLabel(shop){return shopAcceptsOrders(shop)?'Ouvert':'Fermé';}
+function shopTodayHours(shop){
+  if(!shop || shop.kind!=='restaurant') return '';
+  if(!shop.hours_enabled) return 'Horaires non définis · disponibilité manuelle';
+  try{
+    const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Ouagadougou',weekday:'short'}).formatToParts(new Date());
+    const day=({Mon:'mon',Tue:'tue',Wed:'wed',Thu:'thu',Fri:'fri',Sat:'sat',Sun:'sun'})[parts.find(p=>p.type==='weekday')?.value];
+    const slots=shop.opening_hours?.[day]||[];
+    if(!slots.length) return 'Fermé aujourd’hui';
+    return 'Aujourd’hui : '+slots.map(slot=>String(slot.open||'').slice(0,5)+' – '+String(slot.close||'').slice(0,5)).join(' / ');
+  }catch{return 'Horaires indisponibles';}
+}
+function shopAvailabilityLabel(shop){
+  const open=shopAcceptsOrders(shop);
+  if(shop?.kind!=='restaurant') return open?'Ouvert':'Fermé';
+  const detail=shopTodayHours(shop);
+  return (open?'Ouvert aux commandes':'Fermé aux commandes')+(detail?' · '+detail:'');
+}
 
 async function loadShops(){
   const sel = q('shop-select');
@@ -572,7 +588,7 @@ async function loadProducts(shopId){
   const { data, error } = await supabase.from('products').select('id,name,description,price_xof,wholesale_min_qty,wholesale_price_xof,stock_qty,track_stock,is_active').eq('establishment_id', shopId).eq('is_active', true).order('name');
   if(error){ box.innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
   if(!data || !data.length){ box.textContent = 'Aucun produit actif.'; return; }
-  box.innerHTML = '<p class="muted" style="margin-bottom:10px"><strong>' + (shopOpen ? 'Ouvert aux commandes' : 'Fermé actuellement — commandes indisponibles') + '</strong></p><table class="table"><thead><tr><th>Produit</th><th>Prix</th><th>Stock</th><th></th></tr></thead><tbody>' + data.map(p=>`
+  box.innerHTML = '<p class="muted" style="margin-bottom:10px"><strong>' + (shopOpen ? 'Ouvert aux commandes' : 'Fermé actuellement — commandes indisponibles') + '</strong>' + (shopInfo?.kind==='restaurant' ? '<br><span>'+esc(shopTodayHours(shopInfo))+'</span>' : '') + '</p><table class="table"><thead><tr><th>Produit</th><th>Prix</th><th>Stock</th><th></th></tr></thead><tbody>' + data.map(p=>`
     <tr>
       <td><strong>${esc(p.name)}</strong><div class="muted" style="font-size:12px">${esc(p.description||'')}</div></td>
       <td>${money(p.price_xof)}${p.wholesale_min_qty?`<div class="muted" style="font-size:12px">Gros dès ${Number(p.wholesale_min_qty)} : ${money(p.wholesale_price_xof)}/unité</div>`:''}</td>
