@@ -398,7 +398,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
     try {
       let attachment={};
       if(selectedFile){const safeName=selectedFile.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);const path=conversationId+'/'+currentUserId+'/'+crypto.randomUUID()+'-'+safeName;const {error:uploadError}=await supabase.storage.from('coligo-chat-attachments').upload(path,selectedFile,{contentType:selectedFile.type,upsert:false});if(uploadError)throw uploadError;attachment={attachment_path:path,attachment_name:selectedFile.name,attachment_mime:selectedFile.type};}
-      const payload={conversation_id:conversationId,sender_user_id:currentUserId,body:message||'Pièce jointe',...attachment};if(body.dataset.replyTo)payload.reply_to_message_id=body.dataset.replyTo;
+      const payload={conversation_id:conversationId,sender_user_id: currentUserId,body:message||'Pièce jointe',...attachment};if(body.dataset.replyTo)payload.reply_to_message_id=body.dataset.replyTo;
       const { error } = await supabase.from('coligo_messages').insert(payload);
       if (error) throw error;
       body.value = ''; delete body.dataset.replyTo; body.placeholder='Écrire un message…'; selectedFile=null; fileInput.value=''; filePreview.textContent='';
