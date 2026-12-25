@@ -43,6 +43,8 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
   let conversationRows = [];
   let activeFilter = 'all';
   let settingsByConversation = new Map();
+  let chatChannel = null;
+  let lastIncomingMessageId = null;
 
   const setStatus = (value, error=false) => {
     status.textContent = value;
@@ -131,7 +133,8 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
     if (!rows.length) {
       conversations.textContent = 'Aucune conversation pour le moment. Utilisez « Contacter le client » depuis une commande pour démarrer un échange.';
     }
-    for (const row of rows) {
+    const orderedRows = [...rows].sort((a,b) => Number(!!settingsByConversation.get(b.id)?.is_pinned)-Number(!!settingsByConversation.get(a.id)?.is_pinned));
+    for (const row of orderedRows) {
       const unreadCount = unreadByConversation.get(row.id) || 0;
       const settings = settingsByConversation.get(row.id) || {};
       if (activeFilter === 'shop' && row.kind !== 'shop') continue;
@@ -140,6 +143,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       if (activeFilter === 'read' && (unreadCount > 0 || settings.manual_unread_at)) continue;
       if (activeFilter === 'archived' && !settings.is_archived) continue;
       if (activeFilter !== 'archived' && settings.is_archived) continue;
+      if (activeFilter === 'recent' && new Date(latestByConversation.get(row.id)?.created_at || row.created_at) < new Date(Date.now()-7*86400000)) continue;
       const targetId = row.kind === 'shop' ? row.order_id : row.delivery_mission_id;
       const order = row.kind === 'shop'
         ? orderById.get(row.order_id)
@@ -235,6 +239,9 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       }
     }
     messages.scrollTop = messages.scrollHeight;
+    const newestIncoming=[...(data||[])].find(m=>m.sender_user_id!==currentUserId);
+    if(newestIncoming&&lastIncomingMessageId&&newestIncoming.id!==lastIncomingMessageId){if(soundToggle.checked){try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx){const ctx=new AudioCtx();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.connect(gain);gain.connect(ctx.destination);osc.frequency.value=880;gain.gain.value=0.035;osc.start();osc.stop(ctx.currentTime+0.12);}}catch(_){}}if('Notification'in window&&Notification.permission==='granted'&&!document.hasFocus())new Notification('Nouveau message ColiGo',{body:String(newestIncoming.body||'').slice(0,100)});}
+    if(newestIncoming)lastIncomingMessageId=newestIncoming.id;
     const visibleUnreadIds = (data || [])
       .filter(item => item.sender_user_id !== currentUserId)
       .map(item => item.id);
@@ -246,6 +253,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       if (readError) {
         console.warn('ColiGo: impossible de marquer les messages affichés comme lus.', readError);
       } else {
+        await supabase.from('coligo_conversation_settings').upsert({conversation_id:conversationId,user_id:currentUserId,manual_unread_at:null},{onConflict:'conversation_id,user_id'});
         window.dispatchEvent(new Event('coligo:stats-refresh'));
       }
     }
@@ -265,6 +273,11 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       const { data, error } = await supabase.rpc('get_or_create_coligo_conversation', args);
       if (error) throw error;
       conversationId = data;
+      if (chatChannel) await supabase.removeChannel(chatChannel);
+      chatChannel = supabase.channel('coligo-chat-presence-' + conversationId, { config: { presence: { key: currentUserId } } });
+      chatChannel.on('presence', { event: 'sync' }, () => { const peers=Object.keys(chatChannel.presenceState()).filter(id=>id!==currentUserId); if(peers.length)setStatus('Votre interlocuteur est en ligne.'); });
+      chatChannel.on('broadcast', { event: 'typing' }, () => { setStatus('Votre interlocuteur écrit…'); });
+      chatChannel.subscribe(async state => { if(state==='SUBSCRIBED') await chatChannel.track({online_at:new Date().toISOString()}); });
       send.disabled = false;
       body.disabled = false;
       fileInput.disabled = false; reportButton.disabled = false; noteWrap.style.display='block';
@@ -329,17 +342,17 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
   if (searchInput) {
     searchInput.addEventListener('input', () => {
       const term = searchInput.value.trim().toLocaleLowerCase('fr');
-      [...conversations.children].forEach(item => {
-        if (item.tagName === 'BUTTON') item.hidden = !!term && !(item.dataset.searchText || '').includes(term);
-      });
+      [...conversations.children].forEach(item => { if (item.tagName === 'BUTTON') item.hidden = !!term && !(item.dataset.searchText || '').includes(term); });
+      if(term.length>=2){supabase.from('coligo_messages').select('conversation_id').ilike('body','%'+term+'%').limit(500).then(({data})=>{const matches=new Set((data||[]).map(x=>x.conversation_id));[...conversations.children].forEach(item=>{if(item.tagName==='BUTTON'&&!item.hidden){const row=conversationRows.find(r=>item.dataset.searchText===((r.kind==='shop'?'Client · ':'Livreur · ')+(r.order_id||r.delivery_mission_id||'')).toLocaleLowerCase('fr')); if(row&&matches.has(row.id))item.hidden=false;}});});}
     });
   }
   fileInput.addEventListener('change',()=>{selectedFile=fileInput.files?.[0]||null;if(selectedFile&&(selectedFile.size>5*1024*1024||!['image/jpeg','image/png','image/webp','application/pdf'].includes(selectedFile.type))){setStatus('Fichier refusé : image JPG/PNG/WebP ou PDF de 5 Mo maximum.',true);fileInput.value='';selectedFile=null;filePreview.textContent='';return;}filePreview.textContent=selectedFile?'Fichier prêt : '+selectedFile.name:'';});
-  soundToggle.addEventListener('change',()=>localStorage.setItem('coligo-chat-sound',soundToggle.checked?'on':'off'));
+  soundToggle.addEventListener('change',()=>{localStorage.setItem('coligo-chat-sound',soundToggle.checked?'on':'off');if(soundToggle.checked&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission();});
   document.getElementById('coligo-chat-note-save').addEventListener('click',async()=>{if(!conversationId)return;const {error}=await supabase.from('coligo_conversation_settings').upsert({conversation_id:conversationId,user_id:currentUserId,private_note:privateNote.value.trim()},{onConflict:'conversation_id,user_id'});setStatus(error?'Note non enregistrée : '+error.message:'Note privée enregistrée.',!!error);});
   reportButton.addEventListener('click',async()=>{if(!conversationId||!confirm('Signaler cette conversation à ColiGo ?'))return;const reason=prompt('Motif du signalement');if(!reason||reason.trim().length<3)return;const {error}=await supabase.from('coligo_conversation_reports').insert({conversation_id:conversationId,reporter_user_id:currentUserId,reason:reason.trim().slice(0,500)});setStatus(error?'Signalement impossible : '+error.message:'Signalement envoyé.',!!error);});
   body.addEventListener('input', () => {
     if (counter) counter.textContent = body.value.length + ' / 2 000';
+    if(chatChannel) chatChannel.send({type:'broadcast',event:'typing',payload:{user_id:currentUserId}});
   });
   body.addEventListener('keydown', event => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
