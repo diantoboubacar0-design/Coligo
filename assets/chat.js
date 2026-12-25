@@ -9,10 +9,11 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
   root.innerHTML = `
     <div class="panel-h"><div><h2>Messagerie ColiGo</h2><p>${isRestaurantChat ? 'Échangez avec vos clients et vos livreurs privés, commande par commande.' : 'Échange privé lié à une commande ou une livraison.'}</p></div><button class="btn btn-outline btn-sm" type="button" id="coligo-chat-refresh">Actualiser</button></div>
     <p id="coligo-chat-status" class="muted" role="status">Chargement de vos conversations…</p>
-    ${isRestaurantChat ? '<input id="coligo-chat-search" type="search" aria-label="Rechercher une conversation" placeholder="Rechercher une commande…" style="width:100%;margin:8px 0;padding:10px;border:1px solid #dbe2ea;border-radius:10px"><div id="coligo-chat-courier-shortcuts" style="display:grid;gap:8px;margin:8px 0"></div>' : ''}
+    ${isRestaurantChat ? '<input id="coligo-chat-search" type="search" aria-label="Rechercher une conversation" placeholder="Rechercher un client, livreur ou commande…" style="width:100%;margin:8px 0;padding:10px;border:1px solid #dbe2ea;border-radius:10px"><div id="coligo-chat-filters" role="group" aria-label="Filtrer les conversations" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-primary btn-sm" data-chat-filter="all">Toutes</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="shop">Clients</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="courier">Livreurs</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="unread">Non lus</button></div><div id="coligo-chat-courier-shortcuts" style="display:grid;gap:8px;margin:8px 0"></div>' : ''}
     <div id="coligo-chat-conversations" aria-label="Mes conversations" style="display:grid;gap:8px;margin:10px 0">Chargement des conversations…</div>
     <div id="coligo-chat-messages" aria-live="polite" style="max-height:360px;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin:10px 0">Sélectionnez une conversation.</div>
     <div id="coligo-chat-compose-hint" class="muted" style="font-size:12px;margin:4px 0">Sélectionnez une conversation pour écrire.</div>
+    ${isRestaurantChat ? '<div id="coligo-chat-quick-replies" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Bonjour, nous avons bien reçu votre message.">Accueil</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Votre commande est en préparation.">En préparation</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Votre commande est prête.">Commande prête</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Le livreur est en route.">Livreur en route</button></div>' : ''}
     <form id="coligo-chat-form" style="display:flex;gap:8px;flex-wrap:wrap">
       <textarea id="coligo-chat-body" rows="2" maxlength="2000" required placeholder="Écrire un message…" aria-label="Votre message" style="flex:1;min-width:220px" disabled></textarea>
       <button class="btn btn-primary" id="coligo-chat-send" type="submit" disabled>Envoyer</button>
@@ -30,6 +31,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
   const composeHint = document.getElementById('coligo-chat-compose-hint');
   const counter = document.getElementById('coligo-chat-counter');
   let conversationRows = [];
+  let activeFilter = 'all';
 
   const setStatus = (value, error=false) => {
     status.textContent = value;
@@ -117,6 +119,10 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       conversations.textContent = 'Aucune conversation pour le moment. Utilisez « Contacter le client » depuis une commande pour démarrer un échange.';
     }
     for (const row of rows) {
+      const unreadCount = unreadByConversation.get(row.id) || 0;
+      if (isRestaurantChat && activeFilter === 'shop' && row.kind !== 'shop') continue;
+      if (isRestaurantChat && activeFilter === 'courier' && row.kind !== 'courier') continue;
+      if (isRestaurantChat && activeFilter === 'unread' && unreadCount === 0) continue;
       const targetId = row.kind === 'shop' ? row.order_id : row.delivery_mission_id;
       const order = row.kind === 'shop'
         ? orderById.get(row.order_id)
@@ -146,7 +152,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
         titleWrap.append(preview);
       }
       button.append(titleWrap);
-      const unread = unreadByConversation.get(row.id) || 0;
+      const unread = unreadCount;
       if (unread > 0) {
         const badge = document.createElement('span');
         badge.className = 'pill warn';
@@ -189,6 +195,12 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
         content.style.cssText = 'margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere';
         content.textContent = item.body;
         card.append(who, date, content);
+        const tools = document.createElement('div');
+        tools.style.cssText = 'display:flex;gap:6px;justify-content:flex-end;margin-top:6px';
+        const copy = document.createElement('button');
+        copy.type = 'button'; copy.className = 'btn btn-outline btn-sm'; copy.textContent = 'Copier';
+        copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(item.body || ''); setStatus('Message copié.'); } catch (_) { setStatus('Copie non disponible sur cet appareil.', true); } });
+        tools.append(copy); card.append(tools);
         messages.append(card);
       }
     }
@@ -259,6 +271,28 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       refresh.disabled = false;
     }
   });
+  if (isRestaurantChat) {
+    const filters = document.getElementById('coligo-chat-filters');
+    filters?.addEventListener('click', event => {
+      const button = event.target.closest('[data-chat-filter]');
+      if (!button) return;
+      activeFilter = button.dataset.chatFilter || 'all';
+      filters.querySelectorAll('[data-chat-filter]').forEach(item => {
+        const active = item === button;
+        item.classList.toggle('btn-primary', active);
+        item.classList.toggle('btn-outline', !active);
+        item.setAttribute('aria-pressed', String(active));
+      });
+      renderConversationList();
+    });
+    document.getElementById('coligo-chat-quick-replies')?.addEventListener('click', event => {
+      const button = event.target.closest('[data-quick-reply]');
+      if (!button || !conversationId) return;
+      body.value = button.dataset.quickReply || '';
+      body.dispatchEvent(new Event('input', { bubbles: true }));
+      body.focus();
+    });
+  }
   if (searchInput) {
     searchInput.addEventListener('input', () => {
       const term = searchInput.value.trim().toLocaleLowerCase('fr');
