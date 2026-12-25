@@ -181,6 +181,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
         button.append(badge);
       }
       button.dataset.searchText = (label + ' ' + (latest?.body || '')).toLocaleLowerCase('fr');
+      button.dataset.conversationId = row.id;
       button.addEventListener('click', () => openConversation(row.kind, targetId, label));
       const actions = document.createElement('div'); actions.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin:3px 0 8px';
       const addAction = (caption, key, value) => { const b=document.createElement('button'); b.type='button'; b.className='btn btn-outline btn-sm'; b.textContent=caption; b.addEventListener('click',async ev=>{ev.stopPropagation();const {error:e}=await supabase.from('coligo_conversation_settings').upsert({conversation_id:row.id,user_id:user.id,[key]:value},{onConflict:'conversation_id,user_id'});if(e)setStatus('Action impossible : '+e.message,true);else renderConversationList();}); actions.append(b); };
@@ -343,7 +344,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
     searchInput.addEventListener('input', () => {
       const term = searchInput.value.trim().toLocaleLowerCase('fr');
       [...conversations.children].forEach(item => { if (item.tagName === 'BUTTON') item.hidden = !!term && !(item.dataset.searchText || '').includes(term); });
-      if(term.length>=2){supabase.from('coligo_messages').select('conversation_id').ilike('body','%'+term+'%').limit(500).then(({data})=>{const matches=new Set((data||[]).map(x=>x.conversation_id));[...conversations.children].forEach(item=>{if(item.tagName==='BUTTON'&&!item.hidden){const row=conversationRows.find(r=>item.dataset.searchText===((r.kind==='shop'?'Client · ':'Livreur · ')+(r.order_id||r.delivery_mission_id||'')).toLocaleLowerCase('fr')); if(row&&matches.has(row.id))item.hidden=false;}});});}
+      if(term.length>=2){supabase.from('coligo_messages').select('conversation_id').ilike('body','%'+term+'%').limit(500).then(({data})=>{const matches=new Set((data||[]).map(x=>x.conversation_id));[...conversations.children].forEach(item=>{if(item.tagName==='BUTTON'&&matches.has(item.dataset.conversationId))item.hidden=false;});});}
     });
   }
   fileInput.addEventListener('change',()=>{selectedFile=fileInput.files?.[0]||null;if(selectedFile&&(selectedFile.size>5*1024*1024||!['image/jpeg','image/png','image/webp','application/pdf'].includes(selectedFile.type))){setStatus('Fichier refusé : image JPG/PNG/WebP ou PDF de 5 Mo maximum.',true);fileInput.value='';selectedFile=null;filePreview.textContent='';return;}filePreview.textContent=selectedFile?'Fichier prêt : '+selectedFile.name:'';});
