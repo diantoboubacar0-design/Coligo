@@ -110,6 +110,8 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
         unreadByConversation.set(item.conversation_id, (unreadByConversation.get(item.conversation_id) || 0) + 1);
       }
     }
+    const totalUnread = [...unreadByConversation.values()].reduce((sum, value) => sum + value, 0);
+    document.querySelectorAll('.side-link').forEach(link => { if (/messages|messagerie/i.test(link.textContent || '')) { let badge=link.querySelector('[data-chat-unread-badge]'); if(!badge){badge=document.createElement('span');badge.dataset.chatUnreadBadge='true';badge.style.cssText='margin-left:8px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 7px;background:#ff6b00;color:#fff';link.append(badge);} badge.textContent=totalUnread>0?String(totalUnread):''; badge.hidden=totalUnread===0; } });
     conversations.replaceChildren();
     const courierShortcuts = document.getElementById('coligo-chat-courier-shortcuts');
     if (courierShortcuts) {
