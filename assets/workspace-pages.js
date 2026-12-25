@@ -58,6 +58,13 @@
     missions:'Missions'
   };
   const routes = maps[kind];
+  // L’espace Restaurant utilise « horaires » comme route canonique, sans changer Boutique.
+  if (merchant === 'restaurant') {
+    routes.horaires = routes.disponibilite;
+    delete routes.disponibilite;
+    labels.horaires = labels.disponibilite;
+    delete labels.disponibilite;
+  }
   const valid = Object.keys(routes);
   let page = params.get('page') || 'accueil';
   if (!valid.includes(page)) page = 'accueil';
@@ -121,7 +128,7 @@
         else if (/livraisons/.test(text)) target = 'livraisons';
         else if (/finance/.test(text)) target = 'finance';
         else if (/vitrine/.test(text)) target = 'vitrine';
-        else if (/disponibilité|horaires/.test(text)) target = 'disponibilite';
+        else if (/disponibilité|horaires/.test(text)) target = merchant === 'restaurant' ? 'horaires' : 'disponibilite';
         else if (/profil|établissement/.test(text)) target = 'profil';
         else if (/notifications/.test(text)) target = 'notifications';
         else if (/messagerie|messages/.test(text)) target = 'messagerie';
