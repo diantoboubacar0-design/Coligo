@@ -13,9 +13,11 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
     <div id="coligo-chat-conversations" aria-label="Mes conversations" style="display:grid;gap:8px;margin:10px 0">Chargement des conversations…</div>
     <div id="coligo-chat-messages" aria-live="polite" style="max-height:360px;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin:10px 0">Sélectionnez une conversation.</div>
     <div id="coligo-chat-compose-hint" class="muted" style="font-size:12px;margin:4px 0">Sélectionnez une conversation pour écrire.</div>
+    <div id="coligo-chat-private-note-wrap" style="display:none;margin:8px 0"><label for="coligo-chat-private-note">Note privée (visible uniquement par vous)</label><textarea id="coligo-chat-private-note" rows="2" maxlength="2000" style="width:100%" placeholder="Ajouter une note privée…"></textarea><button type="button" class="btn btn-outline btn-sm" id="coligo-chat-note-save">Enregistrer la note</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><label class="btn btn-outline btn-sm" for="coligo-chat-file">Joindre photo/PDF</label><input id="coligo-chat-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden disabled><label style="font-size:12px"><input id="coligo-chat-sound" type="checkbox"> Son des nouveaux messages</label><button type="button" class="btn btn-outline btn-sm" id="coligo-chat-report" disabled>Signaler</button></div><div id="coligo-chat-attachment-preview" class="muted" style="font-size:12px"></div>
     ${isRestaurantChat ? '<div id="coligo-chat-quick-replies" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Bonjour, nous avons bien reçu votre message.">Accueil</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Votre commande est en préparation.">En préparation</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Votre commande est prête.">Commande prête</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Le livreur est en route.">Livreur en route</button></div>' : ''}
     <form id="coligo-chat-form" style="display:flex;gap:8px;flex-wrap:wrap">
-      <textarea id="coligo-chat-body" rows="2" maxlength="2000" required placeholder="Écrire un message…" aria-label="Votre message" style="flex:1;min-width:220px" disabled></textarea>
+      <textarea id="coligo-chat-body" rows="2" maxlength="2000" placeholder="Écrire un message…" aria-label="Votre message" style="flex:1;min-width:220px" disabled></textarea>
       <button class="btn btn-primary" id="coligo-chat-send" type="submit" disabled>Envoyer</button>
     </form>
     <small id="coligo-chat-counter" class="muted">0 / 2 000</small>`;
@@ -30,6 +32,14 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
   const searchInput = document.getElementById('coligo-chat-search');
   const composeHint = document.getElementById('coligo-chat-compose-hint');
   const counter = document.getElementById('coligo-chat-counter');
+  const fileInput = document.getElementById('coligo-chat-file');
+  const filePreview = document.getElementById('coligo-chat-attachment-preview');
+  const privateNote = document.getElementById('coligo-chat-private-note');
+  const noteWrap = document.getElementById('coligo-chat-private-note-wrap');
+  const soundToggle = document.getElementById('coligo-chat-sound');
+  const reportButton = document.getElementById('coligo-chat-report');
+  let selectedFile = null;
+  soundToggle.checked = localStorage.getItem('coligo-chat-sound') === 'on';
   let conversationRows = [];
   let activeFilter = 'all';
   let settingsByConversation = new Map();
@@ -188,7 +198,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
   async function loadMessages() {
     if (!conversationId) return;
     const { data, error } = await supabase.from('coligo_messages')
-      .select('id,sender_user_id,body,created_at')
+      .select('id,sender_user_id,body,created_at,read_at,edited_at,deleted_at,reply_to_message_id,attachment_path,attachment_name,attachment_mime')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: false })
       .limit(100);
@@ -207,12 +217,19 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
         const content = document.createElement('p');
         content.style.cssText = 'margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere';
         content.textContent = item.body;
+        if (item.edited_at && !item.deleted_at) date.append(document.createTextNode(' · modifié'));
+        if (item.deleted_at) content.style.fontStyle = 'italic';
         card.append(who, date, content);
+        if (item.attachment_path) { const {data:signed}=await supabase.storage.from('coligo-chat-attachments').createSignedUrl(item.attachment_path,300); if(signed?.signedUrl){const link=document.createElement('a');link.href=signed.signedUrl;link.target='_blank';link.rel='noopener';link.textContent=item.attachment_name||'Ouvrir la pièce jointe';link.className='btn btn-outline btn-sm';card.append(link);if((item.attachment_mime||'').startsWith('image/')){const img=document.createElement('img');img.src=signed.signedUrl;img.alt='Image jointe';img.style.cssText='display:block;max-width:180px;max-height:160px;border-radius:8px;margin-top:6px';card.append(img);}}}
         const tools = document.createElement('div');
         tools.style.cssText = 'display:flex;gap:6px;justify-content:flex-end;margin-top:6px';
         const copy = document.createElement('button');
         copy.type = 'button'; copy.className = 'btn btn-outline btn-sm'; copy.textContent = 'Copier';
         copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(item.body || ''); setStatus('Message copié.'); } catch (_) { setStatus('Copie non disponible sur cet appareil.', true); } });
+        const replyBtn=document.createElement('button');replyBtn.type='button';replyBtn.className='btn btn-outline btn-sm';replyBtn.textContent='Répondre';replyBtn.addEventListener('click',()=>{body.dataset.replyTo=item.id;body.placeholder='Répondre à ce message…';body.focus();});tools.append(replyBtn);
+        for(const emoji of ['👍','❤️','😂','✅']){const react=document.createElement('button');react.type='button';react.className='btn btn-outline btn-sm';react.textContent=emoji;react.addEventListener('click',async()=>{const {error:e}=await supabase.from('coligo_message_reactions').insert({message_id:item.id,conversation_id:conversationId,user_id:currentUserId,reaction:emoji});if(e && e.code!=='23505')setStatus('Réaction impossible : '+e.message,true);});tools.append(react);}
+        if(item.sender_user_id===currentUserId&&!item.deleted_at&&Date.now()-new Date(item.created_at).getTime()<15*60*1000){const edit=document.createElement('button');edit.type='button';edit.className='btn btn-outline btn-sm';edit.textContent='Modifier';edit.addEventListener('click',async()=>{const next=prompt('Modifier votre message',item.body);if(next===null||!next.trim())return;const {error:e}=await supabase.from('coligo_messages').update({body:next.trim()}).eq('id',item.id);if(e)setStatus('Modification impossible : '+e.message,true);else loadMessages();});const del=document.createElement('button');del.type='button';del.className='btn btn-outline btn-sm';del.textContent='Supprimer';del.addEventListener('click',async()=>{if(!confirm('Supprimer ce message ?'))return;const {error:e}=await supabase.rpc('delete_coligo_message',{p_message_id:item.id});if(e)setStatus('Suppression impossible : '+e.message,true);else loadMessages();});tools.append(edit,del);}
+        if(item.sender_user_id===currentUserId&&item.read_at)date.append(document.createTextNode(' · Lu'));
         tools.append(copy); card.append(tools);
         messages.append(card);
       }
@@ -250,6 +267,8 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       conversationId = data;
       send.disabled = false;
       body.disabled = false;
+      fileInput.disabled = false; reportButton.disabled = false; noteWrap.style.display='block';
+      const {data:noteData}=await supabase.from('coligo_conversation_settings').select('private_note').eq('conversation_id',conversationId).eq('user_id',currentUserId).maybeSingle(); privateNote.value=noteData?.private_note||'';
       if (composeHint) composeHint.textContent = label || 'Conversation ouverte';
       root.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       await loadMessages();
@@ -259,6 +278,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       conversationId = null;
       send.disabled = true;
       body.disabled = true;
+      fileInput.disabled = true; reportButton.disabled = true; noteWrap.style.display='none';
       if (composeHint) composeHint.textContent = 'Sélectionnez une conversation pour écrire.';
       setStatus(error.message || 'Ouverture impossible.', true);
     }
@@ -314,6 +334,10 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       });
     });
   }
+  fileInput.addEventListener('change',()=>{selectedFile=fileInput.files?.[0]||null;if(selectedFile&&(selectedFile.size>5*1024*1024||!['image/jpeg','image/png','image/webp','application/pdf'].includes(selectedFile.type))){setStatus('Fichier refusé : image JPG/PNG/WebP ou PDF de 5 Mo maximum.',true);fileInput.value='';selectedFile=null;filePreview.textContent='';return;}filePreview.textContent=selectedFile?'Fichier prêt : '+selectedFile.name:'';});
+  soundToggle.addEventListener('change',()=>localStorage.setItem('coligo-chat-sound',soundToggle.checked?'on':'off'));
+  document.getElementById('coligo-chat-note-save').addEventListener('click',async()=>{if(!conversationId)return;const {error}=await supabase.from('coligo_conversation_settings').upsert({conversation_id:conversationId,user_id:currentUserId,private_note:privateNote.value.trim()},{onConflict:'conversation_id,user_id'});setStatus(error?'Note non enregistrée : '+error.message:'Note privée enregistrée.',!!error);});
+  reportButton.addEventListener('click',async()=>{if(!conversationId||!confirm('Signaler cette conversation à ColiGo ?'))return;const reason=prompt('Motif du signalement');if(!reason||reason.trim().length<3)return;const {error}=await supabase.from('coligo_conversation_reports').insert({conversation_id:conversationId,reporter_user_id:currentUserId,reason:reason.trim().slice(0,500)});setStatus(error?'Signalement impossible : '+error.message:'Signalement envoyé.',!!error);});
   body.addEventListener('input', () => {
     if (counter) counter.textContent = body.value.length + ' / 2 000';
   });
@@ -353,16 +377,15 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
   document.getElementById('coligo-chat-form').addEventListener('submit', async event => {
     event.preventDefault();
     const message = body.value.trim();
-    if (!conversationId || !message || message.length > 2000) return;
+    if (!conversationId || (!message && !selectedFile) || message.length > 2000) return;
     send.disabled = true;
     try {
-      const { error } = await supabase.from('coligo_messages').insert({
-        conversation_id: conversationId,
-        sender_user_id: currentUserId,
-        body: message
-      });
+      let attachment={};
+      if(selectedFile){const safeName=selectedFile.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);const path=conversationId+'/'+currentUserId+'/'+crypto.randomUUID()+'-'+safeName;const {error:uploadError}=await supabase.storage.from('coligo-chat-attachments').upload(path,selectedFile,{contentType:selectedFile.type,upsert:false});if(uploadError)throw uploadError;attachment={attachment_path:path,attachment_name:selectedFile.name,attachment_mime:selectedFile.type};}
+      const payload={conversation_id:conversationId,sender_user_id:currentUserId,body:message||'Pièce jointe',...attachment};if(body.dataset.replyTo)payload.reply_to_message_id=body.dataset.replyTo;
+      const { error } = await supabase.from('coligo_messages').insert(payload);
       if (error) throw error;
-      body.value = '';
+      body.value = ''; delete body.dataset.replyTo; body.placeholder='Écrire un message…'; selectedFile=null; fileInput.value=''; filePreview.textContent='';
       if (counter) counter.textContent = '0 / 2 000';
       await loadMessages();
       await renderConversationList();
