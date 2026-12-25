@@ -25,6 +25,8 @@
   // workspace-pages.js normalise certains libellés partagés avant ce script dédié.
   if (page === 'produits') page = 'menus';
   if (page === 'messagerie') page = 'messages';
+  // workspace-pages.js utilise « disponibilite » ; la navigation Restaurant utilise « horaires ».
+  if (page === 'disponibilite') page = 'horaires';
   // Le menu partagé peut convertir « Finances et retraits » en page=retraits.
   // Dans l’espace Restaurant, les deux routes ouvrent la même page complète.
   if (page === 'retraits') page = 'finance';
@@ -55,6 +57,10 @@
     if (key === 'retraits') {
       key = 'finance';
       link.setAttribute('href', '?page=finance');
+    }
+    if (key === 'disponibilite') {
+      key = 'horaires';
+      link.setAttribute('href', '?page=horaires');
     }
     link.classList.toggle('active', key === page);
     if (key === page) link.setAttribute('aria-current', 'page');
