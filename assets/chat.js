@@ -9,7 +9,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
   root.innerHTML = `
     <div class="panel-h"><div><h2>Messagerie ColiGo</h2><p>${isRestaurantChat ? 'Échangez avec vos clients et vos livreurs privés, commande par commande.' : 'Échange privé lié à une commande ou une livraison.'}</p></div><button class="btn btn-outline btn-sm" type="button" id="coligo-chat-refresh">Actualiser</button></div>
     <p id="coligo-chat-status" class="muted" role="status">Chargement de vos conversations…</p>
-    ${isRestaurantChat ? '<input id="coligo-chat-search" type="search" aria-label="Rechercher une conversation" placeholder="Rechercher un client, livreur ou commande…" style="width:100%;margin:8px 0;padding:10px;border:1px solid #dbe2ea;border-radius:10px"><div id="coligo-chat-filters" role="group" aria-label="Filtrer les conversations" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-primary btn-sm" data-chat-filter="all">Toutes</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="shop">Clients</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="courier">Livreurs</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="unread">Non lus</button></div><div id="coligo-chat-courier-shortcuts" style="display:grid;gap:8px;margin:8px 0"></div>' : ''}
+    <input id="coligo-chat-search" type="search" aria-label="Rechercher une conversation" placeholder="Rechercher un nom, une commande ou un message…" style="width:100%;margin:8px 0;padding:10px;border:1px solid #dbe2ea;border-radius:10px"><div id="coligo-chat-filters" role="group" aria-label="Filtrer les conversations" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-primary btn-sm" data-chat-filter="all">Toutes</button>${isRestaurantChat ? '<button type="button" class="btn btn-outline btn-sm" data-chat-filter="shop">Clients</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="courier">Livreurs</button>' : ''}<button type="button" class="btn btn-outline btn-sm" data-chat-filter="unread">Non lus</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="read">Lus</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="recent">Récents</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="archived">Archivés</button></div>${isRestaurantChat ? '<div id="coligo-chat-courier-shortcuts" style="display:grid;gap:8px;margin:8px 0"></div>' : ''}
     <div id="coligo-chat-conversations" aria-label="Mes conversations" style="display:grid;gap:8px;margin:10px 0">Chargement des conversations…</div>
     <div id="coligo-chat-messages" aria-live="polite" style="max-height:360px;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin:10px 0">Sélectionnez une conversation.</div>
     <div id="coligo-chat-compose-hint" class="muted" style="font-size:12px;margin:4px 0">Sélectionnez une conversation pour écrire.</div>
@@ -32,6 +32,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
   const counter = document.getElementById('coligo-chat-counter');
   let conversationRows = [];
   let activeFilter = 'all';
+  let settingsByConversation = new Map();
 
   const setStatus = (value, error=false) => {
     status.textContent = value;
@@ -56,7 +57,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
     conversationRows = rows || [];
     const orderIds = [...new Set(rows.map(row => row.order_id).filter(Boolean))];
     const missionIds = [...new Set(rows.map(row => row.delivery_mission_id).filter(Boolean))];
-    const [ordersResult, missionsResult, unreadResult, latestResult, courierMissionsResult] = await Promise.all([
+    const [ordersResult, missionsResult, unreadResult, latestResult, courierMissionsResult, settingsResult] = await Promise.all([
       orderIds.length
         ? supabase.from('orders').select('id,reference').in('id', orderIds)
         : Promise.resolve({ data: [], error: null }),
@@ -75,7 +76,8 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
         : Promise.resolve({ data: [], error: null }),
       isRestaurantChat
         ? supabase.rpc('restaurant_list_chat_missions')
-        : Promise.resolve({ data: [], error: null })
+        : Promise.resolve({ data: [], error: null }),
+      rows.length ? supabase.from('coligo_conversation_settings').select('conversation_id,is_pinned,is_archived,is_muted,manual_unread_at,private_note').eq('user_id', user.id).in('conversation_id', rows.map(row => row.id)) : Promise.resolve({ data: [], error: null })
     ]);
     if (ordersResult.error || missionsResult.error) {
       conversations.textContent = 'Détails des conversations indisponibles.';
@@ -85,6 +87,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
     const missionById = new Map((missionsResult.data || []).map(mission => [mission.id, mission]));
     const unreadByConversation = new Map();
     const latestByConversation = new Map();
+    settingsByConversation = new Map((settingsResult.data || []).map(item => [item.conversation_id, item]));
     if (!latestResult.error) {
       for (const item of latestResult.data || []) {
         if (!latestByConversation.has(item.conversation_id)) latestByConversation.set(item.conversation_id, item);
@@ -120,9 +123,13 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
     }
     for (const row of rows) {
       const unreadCount = unreadByConversation.get(row.id) || 0;
-      if (isRestaurantChat && activeFilter === 'shop' && row.kind !== 'shop') continue;
-      if (isRestaurantChat && activeFilter === 'courier' && row.kind !== 'courier') continue;
-      if (isRestaurantChat && activeFilter === 'unread' && unreadCount === 0) continue;
+      const settings = settingsByConversation.get(row.id) || {};
+      if (activeFilter === 'shop' && row.kind !== 'shop') continue;
+      if (activeFilter === 'courier' && row.kind !== 'courier') continue;
+      if (activeFilter === 'unread' && unreadCount === 0 && !settings.manual_unread_at) continue;
+      if (activeFilter === 'read' && (unreadCount > 0 || settings.manual_unread_at)) continue;
+      if (activeFilter === 'archived' && !settings.is_archived) continue;
+      if (activeFilter !== 'archived' && settings.is_archived) continue;
       const targetId = row.kind === 'shop' ? row.order_id : row.delivery_mission_id;
       const order = row.kind === 'shop'
         ? orderById.get(row.order_id)
@@ -161,7 +168,13 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       }
       button.dataset.searchText = (label + ' ' + (latest?.body || '')).toLocaleLowerCase('fr');
       button.addEventListener('click', () => openConversation(row.kind, targetId, label));
-      conversations.append(button);
+      const actions = document.createElement('div'); actions.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin:3px 0 8px';
+      const addAction = (caption, key, value) => { const b=document.createElement('button'); b.type='button'; b.className='btn btn-outline btn-sm'; b.textContent=caption; b.addEventListener('click',async ev=>{ev.stopPropagation();const {error:e}=await supabase.from('coligo_conversation_settings').upsert({conversation_id:row.id,user_id:user.id,[key]:value},{onConflict:'conversation_id,user_id'});if(e)setStatus('Action impossible : '+e.message,true);else renderConversationList();}); actions.append(b); };
+      addAction(settings.is_pinned ? 'Désépingler' : 'Épingler','is_pinned',!settings.is_pinned);
+      addAction(settings.is_muted ? 'Réactiver' : 'Sourdine','is_muted',!settings.is_muted);
+      addAction(settings.is_archived ? 'Désarchiver' : 'Archiver','is_archived',!settings.is_archived);
+      addAction('Marquer non lu','manual_unread_at',new Date().toISOString());
+      conversations.append(button,actions);
     }
     if (unreadResult.error) {
       const note = document.createElement('small');
@@ -271,7 +284,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || document.bod
       refresh.disabled = false;
     }
   });
-  if (isRestaurantChat) {
+  {
     const filters = document.getElementById('coligo-chat-filters');
     filters?.addEventListener('click', event => {
       const button = event.target.closest('[data-chat-filter]');
