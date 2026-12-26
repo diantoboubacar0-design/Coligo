@@ -212,13 +212,16 @@ async function refresh(){
     const metaKind = user.user_metadata && user.user_metadata.requested_establishment_kind;
     const metaRole = user.user_metadata && user.user_metadata.requested_role;
     const roleSel = q('roleReq');
-    const approvedProfessionalRole=(roles||[]).some(r=>['livreur','commerce','entreprise'].includes(r.role)&&r.status==='approved');
+    const professionalRoles=(roles||[]).filter(r=>['livreur','commerce','entreprise'].includes(r.role));
+    const approvedProfessionalRole=professionalRoles.some(r=>r.status==='approved');
+    const hasProfessionalRole=professionalRoles.some(r=>['pending','approved'].includes(r.status));
     const identitySection=q('identity-verification');
-    // Un rôle professionnel approuvé ne signifie pas que les justificatifs sont tous approuvés.
-    // Pour un livreur déjà autorisé, garder la rubrique visible tant que le selfie manque.
-    const approvedCourier=(roles||[]).some(r=>r.role==='livreur'&&r.status==='approved');
+    // La rubrique reste visible tant que TOUS les contrôles ne sont pas validés :
+    // documents requis + validation du rôle professionnel.
+    const allVerificationsApproved=identityDocumentsApproved && approvedProfessionalRole;
+    const approvedCourier=professionalRoles.some(r=>r.role==='livreur'&&r.status==='approved');
     if(approvedCourier && roleSel) roleSel.value='livreur';
-    if(identitySection) identitySection.style.display=(identityDocumentsApproved)?'none':'';
+    if(identitySection) identitySection.style.display=(allVerificationsApproved)?'none':(hasProfessionalRole?'':'none');
     const roleRequestSection=q('role-request-section');
     if(roleRequestSection) roleRequestSection.style.display=approvedProfessionalRole?'none':'';
     const savedProfessionalRole=(roles||[]).find(r=>['livreur','commerce','entreprise'].includes(r.role)&&['pending','approved'].includes(r.status));
@@ -702,11 +705,14 @@ function hasApprovedIdentityDocuments(){
 }
 function updateIdentityOptions(){
   const section=q('identity-verification');
-  if(currentAccountIsAdmin || hasApprovedIdentityDocuments()){ section.style.display='none'; return; }
+  if(currentAccountIsAdmin){ section.style.display='none'; return; }
   const kind=selectedProfessionalKind();
   const roleValue=q('roleReq')?.value||'';
-  const shouldShow=['livreur','commerce:boutique','commerce:restaurant'].includes(roleValue);
-  section.style.display=shouldShow?'block':'none';
+  const hasProfessionalRole=(currentLoadedRoles||[]).some(r=>['livreur','commerce','entreprise'].includes(r.role)&&['pending','approved'].includes(r.status));
+  const roleApproved=(currentLoadedRoles||[]).some(r=>['livreur','commerce','entreprise'].includes(r.role)&&r.status==='approved');
+  const allVerificationsApproved=hasApprovedIdentityDocuments()&&roleApproved;
+  const shouldShow=['livreur','commerce:boutique','commerce:restaurant'].includes(roleValue)||hasProfessionalRole;
+  section.style.display=allVerificationsApproved?'none':(shouldShow?'block':'none');
   if(!shouldShow) return;
   // Les trois champs sont toujours affichés : aucun sélecteur ne peut masquer les faces.
   q('identity-selfie-upload').style.display='block';
