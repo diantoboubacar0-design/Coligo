@@ -561,7 +561,10 @@ async function verifyMissionProof(missionId,photoRequired){
 await loadDriverWallet();
   }catch(e){
     if(photoPath) await supabase.storage.from('delivery-proofs').remove([photoPath]);
-    setMsg(e.message||String(e),'err');
+    const message=String(e?.message||e||'');
+    setMsg(message.includes('delivery_issue_must_be_resolved_first')
+      ? 'Un problème a été signalé par le client. La livraison reste en attente du traitement par ColiGo avant validation.'
+      : message,'err');
     if(btn)btn.disabled=false;
   }
 }
