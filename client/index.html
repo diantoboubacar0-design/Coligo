@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/styles.css">
-<link rel="stylesheet" href="../assets/admin.css?v=client-personal-delivery-desktop-20261226-1">
+<link rel="stylesheet" href="../assets/admin.css?v=client-personal-delivery-desktop-20261226-1">\n<style id="personal-delivery-form-visibility">\nbody.client-space #envoi-personnel #personal-delivery-form{display:grid!important;visibility:visible!important;opacity:1!important;height:auto!important;max-height:none!important;overflow:visible!important;position:relative!important}\nbody.client-space #envoi-personnel #personal-delivery-form>*{display:block!important;visibility:visible!important;opacity:1!important}\n@media(max-width:700px){body.client-space #envoi-personnel #personal-delivery-form{grid-template-columns:minmax(0,1fr)!important}}\n</style>\n
 
 </head>
 <body class="admin-body client-space">
@@ -107,7 +107,7 @@
 </section>
  <section class="panel" id="envoi-personnel" style="margin-top:18px">
   <div class="panel-h"><div><h2>Envoyer mon propre colis</h2><p>Vous n’avez pas besoin de commander dans une Boutique ou un Restaurant. Décrivez votre colis, indiquez le départ et l’arrivée, puis proposez vos frais de livraison.</p></div><span class="pill neutral">Livraison personnelle</span></div>
-  <form id="personal-delivery-form" class="panel-grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">
+  <form id="personal-delivery-form" class="personal-delivery-form-grid" style="display:grid!important;visibility:visible!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0 22px;padding:16px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px">
     <label class="field"><span>Adresse de récupération *</span><input id="personal-pickup" required maxlength="500" placeholder="Quartier, rue, repère..."></label>
     <label class="field"><span>Adresse de destination *</span><input id="personal-dropoff" required maxlength="500" placeholder="Quartier, rue, repère..."></label>
     <label class="field"><span>Type de colis *</span><select id="personal-package-type" required><option value="">Choisir le type...</option><option>Documents</option><option>Vêtements / chaussures</option><option>Aliments</option><option>Électronique</option><option>Colis fragile</option><option>Colis volumineux</option><option>Autre</option></select></label>
