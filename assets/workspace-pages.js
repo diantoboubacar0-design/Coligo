@@ -41,7 +41,7 @@
       accueil: ['.admin-main > .kpi-grid'],
       profil: ['#driver-profile-completion'],
       gps: ['#driver-public-gps', '.space-live-map-panel'],
-      missions: ['#missions', '#mission-negotiation-panel'],
+      missions: ['#missions', '#mission-negotiation-panel', '#mission-progress-panel'],
       suivi: ['#mission-progress-panel'],
       messagerie: ['#coligo-chat'],
       retraits: ['#retraits'],
