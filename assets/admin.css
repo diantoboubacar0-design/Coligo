@@ -659,3 +659,9 @@ html[data-client-page="accueil"] body.client-space .client-kpi-link:focus-visibl
   outline:3px solid rgba(255,107,0,.35);
   outline-offset:3px;
 }
+
+
+/* Client: afficher la page d'envoi personnel sur ordinateur comme sur mobile. */
+html[data-client-page="envoi"] body.client-space .admin-main>*{display:none!important}
+html[data-client-page="envoi"] body.client-space .admin-main>.admin-top{display:flex!important}
+html[data-client-page="envoi"] body.client-space .admin-main>#envoi-personnel{display:block!important}
