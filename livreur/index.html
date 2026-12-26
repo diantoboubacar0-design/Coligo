@@ -235,6 +235,7 @@ async function loadDetail(id){
     <div style="font-size:13px"><strong>Historique</strong></div>
     ${(offers&&offers.length)?`<ul style="margin:6px 0 0 18px;padding:0">${offers.map(o=>`<li style="margin:4px 0"><span class="muted">${fmtDate(o.created_at)}</span> ? <strong>${esc(o.actor_role)}</strong> ${esc(o.kind)} ${o.amount_xof!=null?`<strong>${money(o.amount_xof)}</strong>`:''} ${o.note?`<span class="muted">(${esc(o.note)})</span>`:''}</li>`).join('')}</ul>`:'<p class="muted" style="margin:6px 0 0">Aucune offre.</p>'}
   `;
+  q('mission-negotiation-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 async function acceptOffer(id){
