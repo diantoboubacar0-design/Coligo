@@ -5,9 +5,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="../assets/mobile-layout.js?v=account-chariow-20261217-1"></script>
 <link rel="stylesheet" href="../assets/styles.css">
-<link rel="stylesheet" href="../assets/admin.css?v=account-chariow-20261217-1">
+<link rel="stylesheet" href="../assets/admin.css?v=account-role-routing-20261226-2">
 </head><body class="admin-body account-page"><div class="admin-main account-main" style="max-width:900px;margin:24px auto;padding:0 16px">
-  <div class="panel account-shell"><div class="panel-h account-heading"><div><p class="eyebrow">ESPACE CLIENT COLIGO</p><h1>Mon compte</h1><p class="muted">Gérez votre profil, vos informations et la sécurité de votre compte.</p></div><div class="account-heading-actions"><a class="btn btn-outline btn-sm" href="../client/?page=accueil">Retour à mon espace</a></div></div>
+  <div class="panel account-shell"><div class="panel-h account-heading"><div><p class="eyebrow" id="account-space-label">ESPACE COLIGO</p><h1>Mon compte</h1><p class="muted">Gérez votre profil, vos informations et la sécurité de votre compte.</p></div><div class="account-heading-actions"><a class="btn btn-outline btn-sm" id="account-space-back" href="../client/?page=accueil">Retour à mon espace</a></div></div>
     <section class="account-welcome"><div class="account-welcome-avatar" aria-hidden="true">C</div><div class="account-welcome-copy"><span class="account-kicker">BIENVENUE SUR COLIGO</span><h2 id="account-welcome-name">Bonjour !</h2><p id="who" class="muted">Chargement...</p></div><span class="account-welcome-mark">Mon profil</span></section>
     <div class="account-section-label"><span>01</span><div><strong>Mon profil</strong><small>Photo, identité et coordonnées</small></div></div>
     <section class="commission-box" style="margin-bottom:16px">
@@ -265,7 +265,21 @@ async function refresh(){
     const list=(roles||[]).map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'warn':'neutral')}" style="margin-right:6px">${esc(roleDisplay(r))}: ${esc(r.status)}</span>`).join(' ');
     q('roles').innerHTML = list || '<span class="muted">Aucun rôle enregistré pour le moment.</span>';
     await refreshProfessionalProfiles(user, roles || []);
-    const approved=(roles||[]).find(r=>r.role==='admin' && r.status==='approved') || (roles||[]).find(r=>r.status==='approved');
+    const accountRolePriority=['admin','livreur','commerce','entreprise','client'];
+    const approved=(roles||[]).filter(r=>r.status==='approved').sort((a,b)=>accountRolePriority.indexOf(a.role)-accountRolePriority.indexOf(b.role))[0]||null;
+    const accountRoleLabels={admin:'ESPACE ADMINISTRATEUR COLIGO',livreur:'ESPACE LIVREUR COLIGO',commerce:'ESPACE PROFESSIONNEL COLIGO',entreprise:'ESPACE ENTREPRISE COLIGO',client:'ESPACE CLIENT COLIGO'};
+    const accountSpaceLabel=q('account-space-label');
+    const accountSpaceBack=q('account-space-back');
+    const accountBottomNav=document.querySelector('.account-bottom-nav');
+    if(approved){
+      if(accountSpaceLabel) accountSpaceLabel.textContent=accountRoleLabels[approved.role]||'ESPACE COLIGO';
+      let backKind=(user.user_metadata&&user.user_metadata.requested_establishment_kind)||approved.requested_establishment_kind||null;
+      if(approved.role==='commerce'){
+        try{const {data:est}=await withTimeout(supabase.from('establishments').select('kind').eq('owner_user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle(),8000);if(est?.kind)backKind=est.kind;}catch(_){}
+      }
+      if(accountSpaceBack){accountSpaceBack.href=roleHome(approved.role,backKind);accountSpaceBack.textContent=approved.role==='livreur'?'Retour à mon espace livreur':'Retour à mon espace';}
+      if(accountBottomNav) accountBottomNav.style.display=approved.role==='client'?'':'none';
+    }
     const existingLink = document.getElementById('space-link');
     if(approved && !existingLink){
       let kind = (user.user_metadata && user.user_metadata.requested_establishment_kind) || null;
