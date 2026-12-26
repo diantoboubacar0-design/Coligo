@@ -511,9 +511,11 @@ async function markDriverArrivedAtPickup(missionId){
   if(btn){btn.disabled=true;btn.textContent='Enregistrement...';}
   try{
     setMsg('Enregistrement de votre arrivée...');
-    const gps=await getFreshDriverPosition();
-    const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
-    if(saved.error)throw saved.error;
+    if(driverType==='private'){
+      const gps=await getFreshDriverPosition();
+      const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
+      if(saved.error)throw saved.error;
+    }
     const {data,error}=await supabase.rpc('delivery_mark_arrived_at_pickup',{p_mission_id:missionId});
     if(error)throw error;
     if(!data?.ok)throw new Error('Votre arrivée n’a pas pu être confirmée.');
@@ -539,10 +541,12 @@ async function advanceMission(missionId,nextStatus){
       if(r.error)throw r.error;
       destination=r.data;
     }
-    setMsg('Lecture de la position GPS...');
-    const gps=await getFreshDriverPosition();
-    const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
-    if(saved.error)throw saved.error;
+    if(driverType==='private'){
+      setMsg('Lecture de la position GPS...');
+      const gps=await getFreshDriverPosition();
+      const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
+      if(saved.error)throw saved.error;
+    }
     const {error}=await supabase.rpc('delivery_advance_mission',{p_mission_id:missionId,p_next_status:nextStatus});
     if(error)throw error;
     if(nextStatus==='picked_up' && destination?.dropoff_address){
