@@ -323,6 +323,50 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
     }
   }
 
+  async function routeToAddress(address, label = 'destination') {
+    const destination = String(address || '').trim();
+    if (!destination) {
+      setStatus('Adresse de destination manquante.', true);
+      return;
+    }
+    ensureMap();
+    if (!navigator.geolocation) {
+      setStatus('Activez la géolocalisation pour calculer le trajet.', true);
+      return;
+    }
+    setStatus('Recherche de votre position GPS…');
+    try {
+      const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: true, timeout: 15000, maximumAge: 5000
+      }));
+      localPosition = [position.coords.latitude, position.coords.longitude];
+      if (!localMarker) {
+        localMarker = L.circleMarker(localPosition, {
+          radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
+        }).bindTooltip('Votre position').addTo(map);
+      } else {
+        localMarker.setLatLng(localPosition);
+      }
+      setStatus('Recherche de l’adresse de ' + label + '…');
+      const geocodeUrl = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=bf&q=' + encodeURIComponent(destination);
+      const response = await fetch(geocodeUrl, { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('Recherche d’adresse temporairement indisponible.');
+      const places = await response.json();
+      if (!places.length) throw new Error('Adresse introuvable. Vérifiez l’adresse de la mission.');
+      const place = places[0];
+      const target = [Number(place.lat), Number(place.lon)];
+      await drawRoute(localPosition, target);
+      if (summary) summary.textContent = 'Itinéraire vers ' + label;
+      const destinationMarker = L.marker(target).addTo(map).bindPopup('Point de ' + label);
+      destinationMarker.openPopup();
+      setStatus((status?.textContent || 'Itinéraire calculé') + ' · ' + label + ' · ColiGo');
+    } catch (error) {
+      setStatus(error.code === 1
+        ? 'Autorisez la localisation pour afficher votre itinéraire dans ColiGo.'
+        : (error.message || 'Impossible de calculer cet itinéraire dans ColiGo.'), true);
+    }
+  }
+
   async function drawRoute(from, to) {
     if (!map || !from || !to) return;
     setStatus('Calcul de votre itinéraire…');
@@ -372,6 +416,16 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
     } catch {
       setStatus('Le plein écran n’est pas disponible sur ce navigateur.', true);
     }
+  }
+
+  window.addEventListener('coligo:driver-route', event => {
+    const detail = event.detail || {};
+    routeToAddress(detail.address, detail.label || 'destination');
+  });
+  const requestedRoute = new URLSearchParams(location.search).get('route');
+  if (space === 'driver' && requestedRoute) {
+    const routeLabel = new URLSearchParams(location.search).get('routeLabel') || 'destination';
+    setTimeout(() => routeToAddress(requestedRoute, routeLabel), 450);
   }
 
   refreshButton?.addEventListener('click', refresh);
