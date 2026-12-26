@@ -134,6 +134,7 @@ import { supabase, getProfile, roleHome } from '../assets/supabase-client.js';
 const q=(id)=>document.getElementById(id);
 const msg=q('msg');
 let currentIdentityDocuments=[];
+let currentLoadedRoles=[];
 let currentAccountIsAdmin=false;
 const phoneMsg=q('phone-msg');
 const params = new URLSearchParams(location.search);
@@ -178,6 +179,7 @@ async function refresh(){
     if(params.get('mfa')==='required'){ setMsg(q('mfa-msg'),'Action admin bloquée: session AAL2 requise. Validez votre code TOTP pour élever cette session.', 'err'); q('mfa-challenge-block').style.display='block'; }
 
     const { profile, roles } = await withTimeout(getProfile());
+    currentLoadedRoles=roles||[];
     const hasApprovedAdminRole = (roles || []).some(role => role.role === 'admin' && role.status === 'approved');
     currentAccountIsAdmin = hasApprovedAdminRole;
     if (currentAccountIsAdmin) {
