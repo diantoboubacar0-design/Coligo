@@ -132,7 +132,6 @@ async function loadDriverProfileCompletion(){
     if(!user||!driver||!profile) throw new Error('Profil livreur introuvable.');
     const approved=(type)=>docs.some(d=>d.document_type===type&&d.status==='approved');
     const checks=[
-      ['Nom complet',!!profile.display_name?.trim()],
       ['Zone d’activité',!!driver.zone?.trim()],
       ['Type de véhicule',!!driver.vehicle_type?.trim()],
       ['Selfie vérifié par ColiGo',approved('selfie')],
