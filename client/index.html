@@ -110,6 +110,8 @@
   <form id="personal-delivery-form" class="personal-delivery-form-grid" style="display:grid!important;visibility:visible!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0 22px;padding:16px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px">
     <label class="field"><span>Adresse de récupération *</span><input id="personal-pickup" required maxlength="500" placeholder="Quartier, rue, repère..."></label>
     <label class="field"><span>Adresse de destination *</span><input id="personal-dropoff" required maxlength="500" placeholder="Quartier, rue, repère..."></label>
+    <label class="field"><span>Nom du destinataire *</span><input id="personal-recipient-name" required maxlength="120" autocomplete="name" placeholder="Nom complet de la personne qui reçoit le colis"></label>
+    <label class="field"><span>Numéro du destinataire *</span><input id="personal-recipient-phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" placeholder="Ex. +226 70 00 00 00"></label>
     <label class="field"><span>Type de colis *</span><select id="personal-package-type" required><option value="">Choisir le type...</option><option>Documents</option><option>Vêtements / chaussures</option><option>Aliments</option><option>Électronique</option><option>Colis fragile</option><option>Colis volumineux</option><option>Autre</option></select></label>
     <label class="field"><span>Photo du colis (facultatif, JPG/PNG/WebP, 5 Mo max.)</span><input id="personal-package-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
     <label class="field"><span>Prix de livraison proposé (FCFA) *</span><input id="personal-delivery-fee" type="number" min="1" step="1" required placeholder="Ex. 1000"></label>
@@ -889,12 +891,17 @@ async function createPersonalDeliveryRequest(event){
   const button=q('personal-delivery-submit');
   const pickup=String(q('personal-pickup').value||'').trim();
   const dropoff=String(q('personal-dropoff').value||'').trim();
+  const recipientName=String(q('personal-recipient-name').value||'').trim();
+  const recipientPhone=String(q('personal-recipient-phone').value||'').trim();
   const type=String(q('personal-package-type').value||'').trim();
   const details=String(q('personal-package-details').value||'').trim();
   const file=q('personal-package-photo').files?.[0]||null;
   const amount=Number(q('personal-delivery-fee').value);
-  if(!pickup||!dropoff||!type||!Number.isSafeInteger(amount)||amount<=0){
-    setMsg(q('personal-delivery-msg'),'Renseignez les adresses, le type de colis et un prix supérieur à 0 FCFA.','err');return;
+  if(!pickup||!dropoff||!recipientName||!recipientPhone||!type||!Number.isSafeInteger(amount)||amount<=0){
+    setMsg(q('personal-delivery-msg'),'Renseignez les adresses, le nom et le numéro du destinataire, le type de colis et un prix supérieur à 0 FCFA.','err');return;
+  }
+  if(!/^[+0-9][0-9 ()-]{5,29}$/.test(recipientPhone)){
+    setMsg(q('personal-delivery-msg'),'Vérifiez le numéro de téléphone du destinataire.','err');return;
   }
   if(pickup.length>500||dropoff.length>500){setMsg(q('personal-delivery-msg'),'Chaque adresse doit contenir 500 caractères maximum.','err');return;}
   button.disabled=true;button.textContent='Publication...';
@@ -910,6 +917,10 @@ async function createPersonalDeliveryRequest(event){
     requestId=data?.request_id||data?.[0]?.request_id||null;
     if(!requestId) throw new Error('La demande a été créée sans identifiant. Actualisez la page.');
     await savePackageDetails(requestId,{type,details,file});
+    const {error:recipientError}=await supabase.rpc('delivery_update_recipient_details',{
+      p_request_id:requestId,p_recipient_name:recipientName,p_recipient_phone:recipientPhone
+    });
+    if(recipientError) throw recipientError;
     form.reset();
     setMsg(q('personal-delivery-msg'),'Votre demande est publiée. Les livreurs pourront vous proposer ou accepter un prix.','ok');
     await loadPersonalDeliveryRequests();
@@ -925,7 +936,7 @@ async function loadPersonalDeliveryRequests(){
   const {data:{user}}=await supabase.auth.getUser();
   if(!user){box.textContent='Session expirée.';return;}
   const {data,error}=await supabase.from('delivery_requests')
-    .select('id,pickup_address,dropoff_address,package_description,package_photo_path,status,current_offer_xof,current_offer_by,proposed_fee_xof,accepted_fee_xof,fee_locked,assigned_driver_user_id,created_at,updated_at')
+    .select('id,pickup_address,dropoff_address,recipient_name,recipient_phone,package_description,package_photo_path,status,current_offer_xof,current_offer_by,proposed_fee_xof,accepted_fee_xof,fee_locked,assigned_driver_user_id,created_at,updated_at')
     .eq('client_user_id',user.id).eq('request_type','personal').is('order_id',null)
     .order('created_at',{ascending:false}).limit(20);
   if(error){box.textContent='Demandes indisponibles : '+error.message;return;}
@@ -943,6 +954,7 @@ async function loadPersonalDeliveryRequests(){
     cards.push(`<article style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:10px 0">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><strong>Envoi #${esc(request.id.slice(0,8))}</strong><span class="pill ${locked?'ok':editable?'warn':'neutral'}">${statusLabel}</span></div>
       <p class="muted" style="font-size:13px;margin:7px 0">Départ : ${esc(request.pickup_address||'-')}<br>Arrivée : ${esc(request.dropoff_address||'-')}</p>
+      <p style="font-size:13px;margin:6px 0">Destinataire : <strong>${esc(request.recipient_name||'-')}</strong> · <a href="tel:${esc(request.recipient_phone||'')}">${esc(request.recipient_phone||'-')}</a></p>
       <p style="font-size:13px;margin:6px 0">${esc(request.package_description||'Type de colis non renseigné')}</p>
       <p style="font-size:13px;margin:6px 0">Offre actuelle : <strong>${fmtMoney(request.current_offer_xof)}</strong> · ${request.current_offer_by==='driver'?'Proposition du livreur':'Votre proposition'}</p>
       ${locked?'<p class="muted" style="font-size:12px">Le prix est accepté. La livraison apparaîtra dans le suivi.</p>':''}
