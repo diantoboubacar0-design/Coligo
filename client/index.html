@@ -41,6 +41,20 @@
 .coligo-address-pin span{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border:3px solid #fff;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#ff6b00;color:#fff;font-weight:900;font-size:13px;box-shadow:0 4px 12px rgba(11,18,32,.28)}
 .coligo-address-pin span::first-letter{transform:rotate(45deg)}
 @media(max-width:680px){.personal-address-step #pickup-map,.personal-address-step #dropoff-map{height:300px!important;min-height:300px!important}}
+</style><style id="coligo-address-map-premium">
+.personal-address-step{box-shadow:0 8px 24px rgba(11,18,32,.045);transition:border-color .2s ease,box-shadow .2s ease}
+.personal-address-step:focus-within{border-color:#ffb477!important;box-shadow:0 10px 28px rgba(255,107,0,.08)}
+.personal-address-step h3{display:flex;align-items:center;gap:9px;color:#0b1220;letter-spacing:-.025em}
+.personal-address-step h3::before{content:"";width:5px;height:22px;border-radius:9px;background:#ff6b00;flex:none}
+.coligo-address-map-tools{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+.coligo-address-map-tools button{min-height:38px;padding:8px 11px;border:1px solid #e2e8f0;border-radius:11px;background:#fff;color:#0b1220;font:700 11px 'Plus Jakarta Sans',sans-serif;box-shadow:0 2px 7px rgba(11,18,32,.05);cursor:pointer}
+.coligo-address-map-tools button:hover{border-color:#ff6b00;background:#fffaf6}
+.coligo-address-map-tools button:focus-visible{outline:3px solid rgba(255,107,0,.25);outline-offset:2px}
+.coligo-address-map-tools button:disabled{opacity:.55;cursor:wait}
+.personal-address-step .leaflet-container{border-radius:13px}
+.personal-address-step:fullscreen{overflow:auto;background:#fff;padding:18px;border-radius:0}
+.personal-address-step:fullscreen #pickup-map,.personal-address-step:fullscreen #dropoff-map{height:65vh!important;min-height:360px!important}
+@media(max-width:680px){.coligo-address-map-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.coligo-address-map-tools button{min-height:42px}.personal-address-step:fullscreen{padding:10px}.personal-address-step:fullscreen #pickup-map,.personal-address-step:fullscreen #dropoff-map{height:68vh!important}}
 </style></head>
 <body class="admin-body client-space">
 <div class="admin-app">
@@ -287,32 +301,62 @@ async function reverseGeocodePersonalPoint(kind,point){
 function initializePersonalAddressMaps(){
   for(const kind of ['pickup','dropoff']){
     const element=q(kind+'-map');if(!element||personalAddressMaps[kind])continue;
-    const map=L.map(element,{zoomControl:false,scrollWheelZoom:false,tap:true}).setView([11.177,-4.297],12);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    const step=element.closest('.personal-address-step');
+    const map=L.map(element,{zoomControl:false,scrollWheelZoom:true,tap:true,preferCanvas:true}).setView([11.177,-4.297],12);
+    const streets=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
     L.control.zoom({position:'bottomright'}).addTo(map);
     L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);
-    map.on('click',event=>setPersonalAddressPoint(kind,event.latlng));
-    personalAddressMaps[kind]={map,marker:null};
-    q(kind+'-use-gps')?.addEventListener('click',()=>{
-      if(!navigator.geolocation){setAddressMapStatus(kind,'La géolocalisation n’est pas disponible.',true);return;}
-      setAddressMapStatus(kind,'Recherche de la position GPS…');
-      navigator.geolocation.getCurrentPosition(({coords})=>setPersonalAddressPoint(kind,[coords.latitude,coords.longitude]),error=>setAddressMapStatus(kind,error.code===1?'Autorisez la géolocalisation dans le navigateur.':'Position GPS indisponible. Réessayez.',true),{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+    const tools=document.createElement('div');
+    tools.className='coligo-address-map-tools';
+    tools.innerHTML='<button type="button" data-action="locate">◎ Ma position</button><button type="button" data-action="layer">▧ Satellite</button><button type="button" data-action="reset">⌖ Recentrer</button><button type="button" data-action="fullscreen">⛶ Agrandir</button>';
+    element.insertAdjacentElement('beforebegin',tools);
+    let satelliteMode=false,accuracyCircle=null,myLocation=null;
+    tools.querySelector('[data-action="locate"]').addEventListener('click',()=>{
+      if(!navigator.geolocation){setAddressMapStatus(kind,'La géolocalisation n’est pas disponible sur cet appareil.',true);return;}
+      setAddressMapStatus(kind,'Recherche de votre position GPS précise…');
+      navigator.geolocation.getCurrentPosition(({coords})=>{
+        const point=[coords.latitude,coords.longitude];
+        if(!myLocation)myLocation=L.circleMarker(point,{radius:8,color:'#fff',weight:3,fillColor:'#2563eb',fillOpacity:1}).addTo(map);
+        else myLocation.setLatLng(point);
+        const accuracy=Number(coords.accuracy)||0;
+        if(accuracy>0&&accuracy<3000){if(!accuracyCircle)accuracyCircle=L.circle(point,{radius:accuracy,color:'#2563eb',weight:1,opacity:.45,fillColor:'#3b82f6',fillOpacity:.08}).addTo(map);else accuracyCircle.setLatLng(point).setRadius(accuracy);}
+        setPersonalAddressPoint(kind,point,17);
+        setAddressMapStatus(kind,'Position GPS trouvée · précision estimée ±'+Math.round(accuracy)+' m. Vérifiez l’épingle avant de confirmer.');
+      },error=>setAddressMapStatus(kind,error.code===1?'Autorisez la localisation dans les paramètres du navigateur.':'Position GPS indisponible. Activez le GPS et réessayez.',true),{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
     });
+    tools.querySelector('[data-action="layer"]').addEventListener('click',event=>{
+      satelliteMode=!satelliteMode;
+      if(satelliteMode){map.removeLayer(streets);satellite.addTo(map);event.currentTarget.textContent='▤ Plan';}
+      else{map.removeLayer(satellite);streets.addTo(map);event.currentTarget.textContent='▧ Satellite';}
+    });
+    tools.querySelector('[data-action="reset"]').addEventListener('click',()=>personalAddressPoints[kind]?map.setView(personalAddressPoints[kind],17,{animate:true}):map.setView([11.177,-4.297],12,{animate:true}));
+    tools.querySelector('[data-action="fullscreen"]').addEventListener('click',async event=>{
+      try{if(!document.fullscreenElement){await (step||element).requestFullscreen?.();event.currentTarget.textContent='⛶ Réduire';}else{await document.exitFullscreen();event.currentTarget.textContent='⛶ Agrandir';}setTimeout(()=>map.invalidateSize(),180);}
+      catch(error){setAddressMapStatus(kind,'Le plein écran n’est pas disponible dans ce navigateur.',true);}
+    });
+    document.addEventListener('fullscreenchange',()=>setTimeout(()=>map.invalidateSize(),180));
+    map.on('click',event=>setPersonalAddressPoint(kind,event.latlng));
+    personalAddressMaps[kind]={map,marker:null,streets,satellite};
+    q(kind+'-use-gps')?.addEventListener('click',()=>tools.querySelector('[data-action="locate"]').click());
     const search=async()=>{
       const query=String(q(kind+'-map-search')?.value||'').trim();
       if(!query){setAddressMapStatus(kind,'Saisissez un quartier ou une adresse.',true);return;}
-      setAddressMapStatus(kind,'Recherche du lieu…');
+      const button=q(kind+'-search-btn');if(button)button.disabled=true;
+      setAddressMapStatus(kind,'Recherche du lieu au Burkina Faso…');
       try{
-        const response=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=bf&q='+encodeURIComponent(query),{headers:{Accept:'application/json'}});
+        const response=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=bf&q='+encodeURIComponent(query),{headers:{Accept:'application/json'}});
         if(!response.ok)throw new Error('Recherche momentanément indisponible.');
         const results=await response.json();if(!results.length)throw new Error('Lieu introuvable. Essayez un autre nom ou placez le point sur la carte.');
         const place=results[0];if(q('personal-'+kind))q('personal-'+kind).value=(place.display_name||query).slice(0,500);
         setPersonalAddressPoint(kind,[Number(place.lat),Number(place.lon)],17);
+        if(results.length>1)setAddressMapStatus(kind,'Lieu trouvé. Si le résultat n’est pas exact, déplacez l’épingle sur la carte.');
       }catch(error){setAddressMapStatus(kind,error.message||'Recherche impossible.',true);}
+      finally{if(button)button.disabled=false;}
     };
     q(kind+'-search-btn')?.addEventListener('click',search);
     q(kind+'-map-search')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();search();}});
-    setTimeout(()=>map.invalidateSize(),250);
+    setTimeout(()=>map.invalidateSize(),300);
   }
 }
 if(new URLSearchParams(location.search).get('page')==='envoi')initializePersonalAddressMaps();
