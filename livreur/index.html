@@ -178,7 +178,7 @@ function renderMissions(){
     return true;
   });
   if(!visible.length){ box.innerHTML = '<div class="empty-state" style="text-align:left"><h3 style="margin-top:0">Aucune mission disponible</h3><p>Les demandes r?elles appara?tront ici. Aucun tarif fixe impos?.</p></div>'; return; }
-  box.innerHTML = '<table class="table"><thead><tr><th>Mission</th><th>Statut</th><th>Offre actuelle</th><th>Par</th><th>Action</th></tr></thead><tbody>' + visible.map(m=>{
+  box.innerHTML = '<div class="table-wrap" role="region" aria-label="Liste des missions" tabindex="0"><table class="table"><thead><tr><th>Mission</th><th>Statut</th><th>Offre actuelle</th><th>Par</th><th>Action</th></tr></thead><tbody>' + visible.map(m=>{
     const mine = m.assigned_driver_user_id===currentUserId;
     const locked = !!m.fee_locked || m.status==='locked';
     const canAct = !locked && ['proposed','countered','accepted'].includes(m.status);
@@ -201,7 +201,7 @@ function renderMissions(){
         </div>
       </td>
     </tr>`;
-  }).join('') + '</tbody></table>';
+  }).join('') + '</tbody></table></div>';
 
   box.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>loadDetail(b.getAttribute('data-view')));
   box.querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>acceptOffer(b.getAttribute('data-accept')));
