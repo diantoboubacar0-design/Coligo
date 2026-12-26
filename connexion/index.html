@@ -21,7 +21,7 @@
 </div>
 <script src="../assets/config.js"></script>
 <script type="module">
-import { supabase, q, setMsg, getProfile, roleHome } from '../assets/supabase-client.js?v=20261217-role-routing-4';
+import { supabase, q, setMsg, getProfile, roleHome } from '../assets/supabase-client.js?v=20261226-role-routing-5';
 const form=q('login-form'), msg=q('msg'), btn=q('login-btn'), googleBtn=q('google-login');
 googleBtn.addEventListener('click', async ()=>{
   googleBtn.disabled=true;
@@ -38,12 +38,23 @@ async function routeAuthenticatedUser(user, roles, profile) {
     setMsg(msg,'Compte suspendu. Contactez le support.','err');
     return true;
   }
+  const canonicalRole = value => {
+    const role=String(value||'').trim().toLowerCase();
+    if(['driver','courier','delivery_driver','delivery-driver'].includes(role)) return 'livreur';
+    if(['merchant','shop','store','restaurant'].includes(role)) return 'commerce';
+    return role;
+  };
   const rolePriority=['admin','livreur','commerce','entreprise','client'];
-  const approvedRoles=(roles||[]).filter(r=>r.status==='approved');
+  const normalizedRoles=(roles||[]).map(r=>({...r,role:canonicalRole(r.role)}));
+  const approvedRoles=normalizedRoles.filter(r=>r.status==='approved');
   const approved=rolePriority.map(role=>approvedRoles.find(r=>r.role===role)).find(Boolean)||null;
-  const pending=(roles||[]).find(r=>r.status==='pending');
-  if(!approved){
-    setMsg(msg,pending
+  const requestedRole=canonicalRole(user.user_metadata?.requested_role);
+  const pendingRequestedRole=normalizedRoles.find(r=>r.status==='pending'&&r.role===requestedRole);
+  const pending=normalizedRoles.find(r=>r.status==='pending');
+  // Ne jamais envoyer vers l'espace client si le compte a demandé un rôle métier
+  // encore en attente : afficher son état de validation à la place.
+  if(!approved || (pendingRequestedRole && approved.role==='client')){
+    setMsg(msg,pendingRequestedRole || pending
       ? 'Vous êtes déjà connecté. Votre demande de rôle est en attente de validation administrateur.'
       : 'Vous êtes connecté, mais aucun espace n’est encore approuvé pour ce compte.','info');
     return true;
