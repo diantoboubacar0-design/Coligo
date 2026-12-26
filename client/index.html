@@ -108,8 +108,20 @@
  <section class="panel" id="envoi-personnel" style="margin-top:18px">
   <div class="panel-h"><div><h2>Envoyer mon propre colis</h2><p>Vous n’avez pas besoin de commander dans une Boutique ou un Restaurant. Décrivez votre colis, indiquez le départ et l’arrivée, puis proposez vos frais de livraison.</p></div><span class="pill neutral">Livraison personnelle</span></div>
   <form id="personal-delivery-form" class="personal-delivery-form-grid" style="display:grid!important;visibility:visible!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0 22px;padding:16px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px">
-    <label class="field"><span>Adresse de récupération *</span><input id="personal-pickup" required maxlength="500" placeholder="Quartier, rue, repère..."></label>
-    <label class="field"><span>Adresse de destination *</span><input id="personal-dropoff" required maxlength="500" placeholder="Quartier, rue, repère..."></label>
+    <section class="personal-address-step" style="grid-column:1/-1;border:1px solid #dbe3ed;border-radius:14px;padding:14px;background:#fff">
+      <h3 style="margin:0 0 6px">1. Lieu de récupération</h3><p class="muted" style="margin:0 0 12px;font-size:13px">Indiquez où le livreur doit venir chercher votre colis. Choisissez une position GPS ou recherchez le lieu sur la carte.</p>
+      <label class="field"><span>Adresse de récupération *</span><input id="personal-pickup" required maxlength="500" placeholder="Quartier, rue, repère..." autocomplete="street-address"></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:9px 0"><button class="btn btn-outline btn-sm" type="button" id="pickup-use-gps">◎ Utiliser ma position GPS</button><label class="field" style="flex:1;min-width:190px"><span>Rechercher un lieu</span><input id="pickup-map-search" type="search" placeholder="Quartier, rue, lieu connu"></label><button class="btn btn-outline btn-sm" type="button" id="pickup-search-btn" style="align-self:end">Rechercher</button></div>
+      <div id="pickup-map" style="height:240px;min-height:240px;border-radius:12px;overflow:hidden;background:#e2e8f0"></div><p id="pickup-map-status" class="muted" role="status" style="font-size:12px;margin:7px 0">Touchez la carte pour placer le point ou déplacez l’épingle.</p>
+      <label class="field"><span>Repère / instructions (facultatif)</span><textarea id="pickup-instructions" rows="2" maxlength="500" placeholder="Ex. près de la pharmacie, appeler en arrivant..."></textarea></label>
+    </section>
+    <section class="personal-address-step" style="grid-column:1/-1;border:1px solid #dbe3ed;border-radius:14px;padding:14px;background:#fff">
+      <h3 style="margin:0 0 6px">2. Adresse de livraison</h3><p class="muted" style="margin:0 0 12px;font-size:13px">Indiquez où le colis doit être remis au destinataire. Cette position sera le point d’arrivée du trajet.</p>
+      <label class="field"><span>Adresse de livraison *</span><input id="personal-dropoff" required maxlength="500" placeholder="Quartier, rue, repère..." autocomplete="street-address"></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:9px 0"><button class="btn btn-outline btn-sm" type="button" id="dropoff-use-gps">◎ Position GPS du destinataire</button><label class="field" style="flex:1;min-width:190px"><span>Rechercher un lieu</span><input id="dropoff-map-search" type="search" placeholder="Quartier, rue, lieu connu"></label><button class="btn btn-outline btn-sm" type="button" id="dropoff-search-btn" style="align-self:end">Rechercher</button></div>
+      <div id="dropoff-map" style="height:240px;min-height:240px;border-radius:12px;overflow:hidden;background:#e2e8f0"></div><p id="dropoff-map-status" class="muted" role="status" style="font-size:12px;margin:7px 0">Touchez la carte pour placer le point ou déplacez l’épingle.</p>
+      <label class="field"><span>Repère / instructions pour le livreur (facultatif)</span><textarea id="dropoff-instructions" rows="2" maxlength="500" placeholder="Ex. entrée côté marché, appeler le destinataire..."></textarea></label>
+    </section>
     <label class="field"><span>Nom du destinataire *</span><input id="personal-recipient-name" required maxlength="120" autocomplete="name" placeholder="Nom complet de la personne qui reçoit le colis"></label>
     <label class="field"><span>Numéro du destinataire *</span><input id="personal-recipient-phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" placeholder="Ex. +226 70 00 00 00"></label>
     <label class="field"><span>Type de colis *</span><select id="personal-package-type" required><option value="">Choisir le type...</option><option>Documents</option><option>Vêtements / chaussures</option><option>Aliments</option><option>Électronique</option><option>Colis fragile</option><option>Colis volumineux</option><option>Autre</option></select></label>
@@ -233,6 +245,60 @@ const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['client',
 if(g) bindLogout('#logout-btn');
 
 const q=(id)=>document.getElementById(id);
+const personalAddressPoints={pickup:null,dropoff:null};
+const personalAddressMaps={};
+function setAddressMapStatus(kind,message,isError=false){const el=q(kind+'-map-status');if(el){el.textContent=message;el.style.color=isError?'#b91c1c':'';}}
+function setPersonalAddressPoint(kind,latlng,zoom=16){
+  const map=personalAddressMaps[kind]; if(!map||!latlng)return;
+  const point=[Number(latlng.lat??latlng[0]),Number(latlng.lng??latlng[1])];
+  if(!point.every(Number.isFinite))return;
+  personalAddressPoints[kind]=point;
+  if(!map.marker){map.marker=L.marker(point,{draggable:true}).addTo(map.map);map.marker.on('dragend',()=>setPersonalAddressPoint(kind,map.marker.getLatLng(),map.map.getZoom()));}
+  else map.marker.setLatLng(point);
+  map.map.setView(point,zoom,{animate:true});
+  setAddressMapStatus(kind,'Position GPS sélectionnée : '+point[0].toFixed(6)+', '+point[1].toFixed(6));
+  reverseGeocodePersonalPoint(kind,point);
+}
+async function reverseGeocodePersonalPoint(kind,point){
+  try{
+    const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+point[0]+'&lon='+point[1]+'&zoom=18&addressdetails=1';
+    const response=await fetch(url,{headers:{Accept:'application/json'}});
+    if(!response.ok)return;
+    const data=await response.json();
+    const address=data.display_name||'';
+    if(address&&q('personal-'+kind)&&!q('personal-'+kind).value.trim())q('personal-'+kind).value=address.slice(0,500);
+  }catch(error){console.warn('Reverse geocoding ColiGo:',error);}
+}
+function initializePersonalAddressMaps(){
+  for(const kind of ['pickup','dropoff']){
+    const element=q(kind+'-map');if(!element||personalAddressMaps[kind])continue;
+    const map=L.map(element,{zoomControl:true,scrollWheelZoom:false}).setView([11.177,-4.297],12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    map.on('click',event=>setPersonalAddressPoint(kind,event.latlng));
+    personalAddressMaps[kind]={map,marker:null};
+    q(kind+'-use-gps')?.addEventListener('click',()=>{
+      if(!navigator.geolocation){setAddressMapStatus(kind,'La géolocalisation n’est pas disponible.',true);return;}
+      setAddressMapStatus(kind,'Recherche de la position GPS…');
+      navigator.geolocation.getCurrentPosition(({coords})=>setPersonalAddressPoint(kind,[coords.latitude,coords.longitude]),error=>setAddressMapStatus(kind,error.code===1?'Autorisez la géolocalisation dans le navigateur.':'Position GPS indisponible. Réessayez.',true),{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+    });
+    const search=async()=>{
+      const query=String(q(kind+'-map-search')?.value||'').trim();
+      if(!query){setAddressMapStatus(kind,'Saisissez un quartier ou une adresse.',true);return;}
+      setAddressMapStatus(kind,'Recherche du lieu…');
+      try{
+        const response=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=bf&q='+encodeURIComponent(query),{headers:{Accept:'application/json'}});
+        if(!response.ok)throw new Error('Recherche momentanément indisponible.');
+        const results=await response.json();if(!results.length)throw new Error('Lieu introuvable. Essayez un autre nom ou placez le point sur la carte.');
+        const place=results[0];if(q('personal-'+kind))q('personal-'+kind).value=(place.display_name||query).slice(0,500);
+        setPersonalAddressPoint(kind,[Number(place.lat),Number(place.lon)],16);
+      }catch(error){setAddressMapStatus(kind,error.message||'Recherche impossible.',true);}
+    };
+    q(kind+'-search-btn')?.addEventListener('click',search);
+    q(kind+'-map-search')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();search();}});
+    setTimeout(()=>map.invalidateSize(),250);
+  }
+}
+if(new URLSearchParams(location.search).get('page')==='envoi')initializePersonalAddressMaps();
 function setMsg(el,t,type='info'){ if(!el) return; el.style.color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); el.textContent=t; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function fmtDate(s){ if(!s) return '-'; try{return new Date(s).toLocaleString('fr-FR');}catch{return String(s);} }
@@ -897,8 +963,9 @@ async function createPersonalDeliveryRequest(event){
   const details=String(q('personal-package-details').value||'').trim();
   const file=q('personal-package-photo').files?.[0]||null;
   const amount=Number(q('personal-delivery-fee').value);
-  if(!pickup||!dropoff||!recipientName||!recipientPhone||!type||!Number.isSafeInteger(amount)||amount<=0){
-    setMsg(q('personal-delivery-msg'),'Renseignez les adresses, le nom et le numéro du destinataire, le type de colis et un prix supérieur à 0 FCFA.','err');return;
+  const pickupPoint=personalAddressPoints.pickup,dropoffPoint=personalAddressPoints.dropoff;
+  if(!pickup||!dropoff||!pickupPoint||!dropoffPoint||!recipientName||!recipientPhone||!type||!Number.isSafeInteger(amount)||amount<=0){
+    setMsg(q('personal-delivery-msg'),'Renseignez les deux adresses, sélectionnez leur position GPS sur chaque carte, complétez le destinataire, le colis et le prix.','err');return;
   }
   if(!/^[+0-9][0-9 ()-]{5,29}$/.test(recipientPhone)){
     setMsg(q('personal-delivery-msg'),'Vérifiez le numéro de téléphone du destinataire.','err');return;
@@ -921,7 +988,21 @@ async function createPersonalDeliveryRequest(event){
       p_request_id:requestId,p_recipient_name:recipientName,p_recipient_phone:recipientPhone
     });
     if(recipientError) throw recipientError;
+    const {error:addressError}=await supabase.rpc('delivery_update_personal_addresses',{
+      p_request_id:requestId,
+      p_pickup_address:pickup,p_pickup_latitude:pickupPoint[0],p_pickup_longitude:pickupPoint[1],
+      p_pickup_instructions:String(q('pickup-instructions').value||'').trim(),
+      p_dropoff_address:dropoff,p_dropoff_latitude:dropoffPoint[0],p_dropoff_longitude:dropoffPoint[1],
+      p_dropoff_instructions:String(q('dropoff-instructions').value||'').trim()
+    });
+    if(addressError) throw addressError;
     form.reset();
+    for(const kind of ['pickup','dropoff']){
+      personalAddressPoints[kind]=null;
+      const entry=personalAddressMaps[kind];if(entry?.marker){entry.map.removeLayer(entry.marker);entry.marker=null;}
+      if(entry)entry.map.setView([11.177,-4.297],12);
+      setAddressMapStatus(kind,'Touchez la carte pour placer le point ou déplacez l’épingle.');
+    }
     setMsg(q('personal-delivery-msg'),'Votre demande est publiée. Les livreurs pourront vous proposer ou accepter un prix.','ok');
     await loadPersonalDeliveryRequests();
     await loadClientMissions();
@@ -936,7 +1017,7 @@ async function loadPersonalDeliveryRequests(){
   const {data:{user}}=await supabase.auth.getUser();
   if(!user){box.textContent='Session expirée.';return;}
   const {data,error}=await supabase.from('delivery_requests')
-    .select('id,pickup_address,dropoff_address,recipient_name,recipient_phone,package_description,package_photo_path,status,current_offer_xof,current_offer_by,proposed_fee_xof,accepted_fee_xof,fee_locked,assigned_driver_user_id,created_at,updated_at')
+    .select('id,pickup_address,dropoff_address,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,pickup_instructions,dropoff_instructions,recipient_name,recipient_phone,package_description,package_photo_path,status,current_offer_xof,current_offer_by,proposed_fee_xof,accepted_fee_xof,fee_locked,assigned_driver_user_id,created_at,updated_at')
     .eq('client_user_id',user.id).eq('request_type','personal').is('order_id',null)
     .order('created_at',{ascending:false}).limit(20);
   if(error){box.textContent='Demandes indisponibles : '+error.message;return;}
@@ -953,7 +1034,7 @@ async function loadPersonalDeliveryRequests(){
     const statusLabel=locked?'Accord confirmé':request.status==='cancelled'?'Annulée':request.status==='expired'?'Expirée':'En attente d’accord';
     cards.push(`<article style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:10px 0">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><strong>Envoi #${esc(request.id.slice(0,8))}</strong><span class="pill ${locked?'ok':editable?'warn':'neutral'}">${statusLabel}</span></div>
-      <p class="muted" style="font-size:13px;margin:7px 0">Départ : ${esc(request.pickup_address||'-')}<br>Arrivée : ${esc(request.dropoff_address||'-')}</p>
+      <p class="muted" style="font-size:13px;margin:7px 0">Départ : ${esc(request.pickup_address||'-')}${request.pickup_latitude!=null?' · GPS confirmé':''}${request.pickup_instructions?'<br>Repère départ : '+esc(request.pickup_instructions):''}<br>Arrivée : ${esc(request.dropoff_address||'-')}${request.dropoff_latitude!=null?' · GPS confirmé':''}${request.dropoff_instructions?'<br>Repère arrivée : '+esc(request.dropoff_instructions):''}</p>
       <p style="font-size:13px;margin:6px 0">Destinataire : <strong>${esc(request.recipient_name||'-')}</strong> · <a href="tel:${esc(request.recipient_phone||'')}">${esc(request.recipient_phone||'-')}</a></p>
       <p style="font-size:13px;margin:6px 0">${esc(request.package_description||'Type de colis non renseigné')}</p>
       <p style="font-size:13px;margin:6px 0">Offre actuelle : <strong>${fmtMoney(request.current_offer_xof)}</strong> · ${request.current_offer_by==='driver'?'Proposition du livreur':'Votre proposition'}</p>
