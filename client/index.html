@@ -1333,6 +1333,16 @@ async function loadClientMissions(){
     (requests||[]).forEach(r=>requestById.set(r.id,r));
   }
 
+  const issueByMission=new Map();
+  const missionIds=data.map(m=>m.id);
+  if(missionIds.length){
+    const {data:issues,error:issuesError}=await supabase.from('delivery_mission_issues')
+      .select('id,mission_id,category,description,status,resolution_note,created_at,resolved_at')
+      .in('mission_id',missionIds);
+    if(issuesError) console.warn('Chargement des signalements indisponible',issuesError);
+    else (issues||[]).forEach(issue=>issueByMission.set(issue.mission_id,issue));
+  }
+
   // Verify each linked personal payment server-side before showing another payment action.
   const paymentStateByRequest=new Map();
   const personalToCheck=[...new Set(data.filter(m=>['assigned','picked_up','in_transit'].includes(m.status))
@@ -1353,6 +1363,9 @@ async function loadClientMissions(){
     const request=requestById.get(m.request_id);
     const paymentState=request?paymentStateByRequest.get(request.id):null;
     const canCode=['picked_up','in_transit'].includes(m.status);
+    const issue=issueByMission.get(m.id);
+    const canReportIssue=m.status==='in_transit'&&!issue;
+    const issueCategoryLabels={damaged:'Colis endommagé',wrong_item:'Mauvais colis / article',missing_item:'Colis incomplet',recipient_mismatch:'Mauvais destinataire',other:'Autre problème'};
     const canPayPersonal=request?.request_type==='personal'
       && request.status==='locked'
       && request.fee_locked===true
@@ -1370,7 +1383,9 @@ async function loadClientMissions(){
       ${['assigned','pickup_started','picked_up','in_transit'].includes(m.status)?'<div id="live-gps-status-'+m.id+'" class="muted" style="font-size:12px;margin:10px 0">Connexion au GPS du livreur…</div><div id="live-gps-map-'+m.id+'" role="img" aria-label="Position GPS du livreur" style="height:260px;width:100%;border-radius:12px;overflow:hidden;background:#e5e7eb"></div>':''}
       ${paymentState==='paid'?'<span class="pill ok">Paiement confirmé</span>':paymentState==='unknown'?'<span class="pill warn">Vérification du paiement en cours</span>':''}
       ${canPayPersonal?`<button class="btn btn-primary btn-sm" data-pay-personal="${m.id}">Payer cette livraison</button>`:''}
-      ${canCode?`<button class="btn btn-outline btn-sm" data-issue-code="${m.id}">Afficher / renouveler le code destinataire</button><div id="recipient-code-${m.id}" style="margin-top:8px">${recipientCodeMarkup(recipientCodeByMission.get(m.id))}</div>`:''}
+      ${canCode?`<div style="margin-top:12px;padding:12px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa"><strong>À la remise du colis</strong><p class="muted" style="font-size:12px;margin:5px 0">Vérifiez le colis. Si tout est correct, affichez votre code et communiquez-le au livreur uniquement lorsque vous avez le colis en main.</p><button class="btn btn-primary btn-sm" data-issue-code="${m.id}">Afficher mon code de réception</button><div id="recipient-code-${m.id}" style="margin-top:8px">${recipientCodeMarkup(recipientCodeByMission.get(m.id))}</div></div>`:''}
+      ${canReportIssue?`<details style="margin-top:12px;border:1px solid #fecaca;border-radius:12px;padding:11px"><summary style="cursor:pointer;font-weight:700;color:#991b1b">Signaler un problème avant de confirmer</summary><p class="muted" style="font-size:12px;margin:7px 0">Si le colis est endommagé, incomplet ou ne correspond pas, décrivez le problème ici. La livraison restera en attente du traitement par ColiGo.</p><label class="field"><span>Nature du problème</span><select id="delivery-issue-category-${m.id}"><option value="damaged">Colis endommagé</option><option value="wrong_item">Mauvais colis / article</option><option value="missing_item">Colis incomplet</option><option value="recipient_mismatch">Mauvais destinataire</option><option value="other">Autre problème</option></select></label><label class="field" style="margin-top:8px"><span>Description (10 à 1 000 caractères)</span><textarea id="delivery-issue-description-${m.id}" rows="3" maxlength="1000" minlength="10" placeholder="Décrivez précisément le problème..."></textarea></label><button class="btn btn-danger btn-sm" type="button" data-report-issue="${m.id}">Envoyer le signalement</button><p id="delivery-issue-msg-${m.id}" class="muted" role="status" style="font-size:12px;margin:7px 0 0"></p></details>`:''}
+      ${issue?`<div style="margin-top:12px;padding:12px;border:1px solid ${issue.status==='open'?'#f59e0b':'#86efac'};border-radius:12px;background:${issue.status==='open'?'#fffbeb':'#f0fdf4'}"><strong>${issue.status==='open'?'Signalement en cours de traitement':'Signalement traité'}</strong><p style="font-size:12px;margin:5px 0">${esc(issueCategoryLabels[issue.category]||'Problème signalé')} · ${fmtDate(issue.created_at)}</p><p style="font-size:13px;margin:5px 0">${esc(issue.description)}</p>${issue.status==='open'?'<p class="muted" style="font-size:12px;margin:5px 0">La confirmation de livraison est suspendue jusqu’à la résolution du signalement par ColiGo.</p>':'<p class="muted" style="font-size:12px;margin:5px 0">Réponse ColiGo : '+esc(issue.resolution_note||'Traitement terminé')+'</p>'}</div>`:''}
       ${m.status==='completed'&&m.photo_required?`<button class="btn btn-outline btn-sm" data-view-proof="${m.id}">Voir la photo de remise</button><div id="delivery-proof-${m.id}" style="margin-top:8px"></div>`:''}
     </div>`;
   }).join('');
@@ -1379,6 +1394,7 @@ async function loadClientMissions(){
   box.querySelectorAll('[data-pay-personal]').forEach(b=>b.onclick=()=>payPersonalDelivery(b.getAttribute('data-pay-personal')));
   box.querySelectorAll('[data-issue-code]').forEach(b=>b.onclick=()=>issueRecipientCode(b.getAttribute('data-issue-code')));
   box.querySelectorAll('[data-view-proof]').forEach(b=>b.onclick=()=>loadClientProofPhoto(b.getAttribute('data-view-proof')));
+  box.querySelectorAll('[data-report-issue]').forEach(b=>b.onclick=()=>reportDeliveryIssue(b.getAttribute('data-report-issue')));
 
   // Poll server verification briefly while a personal-delivery payment is pending.
   // The signed SasPay webhook remains the primary instant path; polling recovers missed/delayed callbacks.
@@ -1451,6 +1467,28 @@ async function loadClientProofPhoto(missionId){
   }catch(e){target.textContent=e.message||String(e);}
   finally{if(btn){btn.disabled=false;btn.textContent='Voir la photo de remise';}}
 }
+async function reportDeliveryIssue(missionId){
+  const category=q('delivery-issue-category-'+missionId)?.value||'other';
+  const description=q('delivery-issue-description-'+missionId)?.value?.trim()||'';
+  const button=document.querySelector('[data-report-issue="'+missionId+'"]');
+  const status=q('delivery-issue-msg-'+missionId);
+  if(description.length<10){if(status)status.textContent='Décrivez le problème en au moins 10 caractères.';return;}
+  if(!confirm('Envoyer ce signalement à ColiGo ? La confirmation de livraison sera suspendue jusqu’à son traitement.'))return;
+  if(button){button.disabled=true;button.textContent='Envoi...';}
+  try{
+    const {data,error}=await supabase.rpc('delivery_report_handoff_issue',{
+      p_mission_id:missionId,p_category:category,p_description:description
+    });
+    if(error)throw error;
+    if(!data?.ok)throw new Error('Le signalement n’a pas été enregistré.');
+    setMsg(q('delivery-client-msg'),'Signalement transmis à ColiGo. Ne communiquez pas le code de réception tant que le problème n’est pas traité.','ok');
+    await loadClientMissions();
+  }catch(error){
+    if(status)status.textContent=error.message||String(error);
+    if(button){button.disabled=false;button.textContent='Envoyer le signalement';}
+  }
+}
+
 async function issueRecipientCode(missionId){
   const btn=document.querySelector('[data-issue-code="'+missionId+'"]');
   if(btn){btn.disabled=true;btn.textContent='Génération...';}
