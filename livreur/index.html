@@ -224,17 +224,71 @@ async function loadDetail(id){
     if(!signedError) packagePhotoUrl=signed?.signedUrl||null;
   }
   if(error){ q('mission-detail').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
+  const statusLabels={proposed:'Nouvelle demande',countered:'Contre-proposition en cours',accepted:'Acceptée',locked:'Accord confirmé',cancelled:'Annulée'};
+  const statusLabel=statusLabels[m.status]||m.status||'Non précisé';
+  const feeDisplay=locked?(m.accepted_fee_xof??m.current_offer_xof):m.current_offer_xof;
+  const infoRow=(label,value)=>`<div style="padding:9px 10px;border:1px solid #e5e7eb;border-radius:10px;min-width:0"><div class="muted" style="font-size:11px;margin-bottom:4px">${label}</div><div style="font-weight:600;overflow-wrap:anywhere">${value||'Non renseigné'}</div></div>`;
   q('mission-detail').innerHTML = `
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <span class="pill neutral">Mission #${esc(m.id.slice(0,8))}</span>
-      <span class="pill ${locked?'ok':'warn'}">${locked?'Accord mutuel verrouill?':'N?gociation en cours'}</span>
-      <span class="pill neutral">Offre actuelle: ${money(m.current_offer_xof||0)} (${esc(m.current_offer_by||'-')})</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <span class="pill neutral">Mission #${esc(m.id)}</span>
+      <span class="pill ${locked?'ok':(m.status==='cancelled'?'bad':'warn')}">${esc(statusLabel)}</span>
+      <span class="pill neutral">Offre actuelle : ${money(m.current_offer_xof||0)} (${esc(m.current_offer_by||'non précisé')})</span>
     </div>
-    <p class="muted" style="font-size:12px;margin:0 0 8px">Cr??e: ${fmtDate(m.created_at)} ? Maj: ${fmtDate(m.updated_at)} ${m.locked_at?`? Verrouill?e: ${fmtDate(m.locked_at)}`:''}</p>
-    ${m.package_description?`<div style="margin:10px 0;padding:10px;border:1px solid #e5e7eb;border-radius:10px"><strong>Type et description du colis</strong><p style="margin:5px 0 0">${esc(m.package_description)}</p>${packagePhotoUrl?packagePhotoAttachment(packagePhotoUrl,m.package_photo_path,m.updated_at||m.created_at):'<p class="muted" style="font-size:12px;margin:5px 0 0">Aucune photo jointe.</p>'}</div>`:''}
-    <div style="font-size:13px"><strong>Historique</strong></div>
-    ${(offers&&offers.length)?`<ul style="margin:6px 0 0 18px;padding:0">${offers.map(o=>`<li style="margin:4px 0"><span class="muted">${fmtDate(o.created_at)}</span> ? <strong>${esc(o.actor_role)}</strong> ${esc(o.kind)} ${o.amount_xof!=null?`<strong>${money(o.amount_xof)}</strong>`:''} ${o.note?`<span class="muted">(${esc(o.note)})</span>`:''}</li>`).join('')}</ul>`:'<p class="muted" style="margin:6px 0 0">Aucune offre.</p>'}
+
+    <section style="margin:12px 0">
+      <h3 style="margin:0 0 8px;font-size:15px">Trajet de la mission</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">
+        ${infoRow('Adresse de récupération',esc(m.pickup_address))}
+        ${infoRow('Adresse de livraison',esc(m.dropoff_address))}
+      </div>
+    </section>
+
+    <section style="margin:12px 0">
+      <h3 style="margin:0 0 8px;font-size:15px">Destinataire</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+        ${infoRow('Nom du destinataire',esc(m.recipient_name))}
+        ${infoRow('Téléphone du destinataire',m.recipient_phone?'<a href="tel:'+esc(m.recipient_phone)+'">'+esc(m.recipient_phone)+'</a>': 'Non renseigné')}
+      </div>
+    </section>
+
+    <section style="margin:12px 0">
+      <h3 style="margin:0 0 8px;font-size:15px">Colis et commande</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+        ${infoRow('Référence de commande',esc(m.order_id))}
+        ${infoRow('Description / type du colis',esc(m.package_description))}
+      </div>
+      <div style="margin-top:8px;padding:10px;border:1px solid #e5e7eb;border-radius:10px">
+        <strong style="font-size:13px">Photo du colis</strong>
+        ${packagePhotoUrl?packagePhotoAttachment(packagePhotoUrl,m.package_photo_path,m.updated_at||m.created_at):'<p class="muted" style="font-size:12px;margin:6px 0 0">Aucune photo jointe à cette mission.</p>'}
+      </div>
+    </section>
+
+    <section style="margin:12px 0">
+      <h3 style="margin:0 0 8px;font-size:15px">Prix et négociation</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+        ${infoRow('Prix proposé au départ',money(m.proposed_fee_xof||0))}
+        ${infoRow('Offre actuelle',money(m.current_offer_xof||0))}
+        ${infoRow('Montant convenu',locked?money(feeDisplay):'Pas encore convenu')}
+        ${infoRow('Dernière offre faite par',esc(m.current_offer_by))}
+      </div>
+    </section>
+
+    <section style="margin:12px 0">
+      <h3 style="margin:0 0 8px;font-size:15px">Suivi de la mission</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+        ${infoRow('Créée le',fmtDate(m.created_at))}
+        ${infoRow('Dernière mise à jour',fmtDate(m.updated_at))}
+        ${infoRow('Accord verrouillé le',m.locked_at?fmtDate(m.locked_at):'Pas encore verrouillé')}
+      </div>
+      ${m.cancel_reason?'<div style="margin-top:8px;padding:10px;border:1px solid #fecaca;border-radius:10px"><strong>Motif d’annulation</strong><p style="margin:5px 0 0">'+esc(m.cancel_reason)+'</p></div>':''}
+    </section>
+
+    <section style="margin:14px 0 4px">
+      <h3 style="margin:0 0 8px;font-size:15px">Historique des offres</h3>
+      ${(offers&&offers.length)?'<ol style="margin:6px 0 0 18px;padding:0">'+offers.map(o=>'<li style="margin:7px 0"><span class="muted">'+fmtDate(o.created_at)+'</span> — <strong>'+esc(o.actor_role)+'</strong> : '+esc(o.kind)+' '+(o.amount_xof!=null?'<strong>'+money(o.amount_xof)+'</strong>':'')+(o.note?'<div class="muted" style="font-size:12px">'+esc(o.note)+'</div>':'')+'</li>').join('')+'</ol>':'<p class="muted" style="margin:6px 0 0">Aucune offre enregistrée.</p>'}
+    </section>
   `;
+
   q('mission-negotiation-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
