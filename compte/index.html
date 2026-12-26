@@ -5,7 +5,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="../assets/mobile-layout.js?v=account-chariow-20261217-1"></script>
 <link rel="stylesheet" href="../assets/styles.css">
-<link rel="stylesheet" href="../assets/admin.css?v=account-role-routing-20261226-2">
+<link rel="stylesheet" href="../assets/admin.css?v=account-role-routing-20261226-3">
 </head><body class="admin-body account-page"><div class="admin-main account-main" style="max-width:900px;margin:24px auto;padding:0 16px">
   <div class="panel account-shell"><div class="panel-h account-heading"><div><p class="eyebrow" id="account-space-label">ESPACE COLIGO</p><h1>Mon compte</h1><p class="muted">Gérez votre profil, vos informations et la sécurité de votre compte.</p></div><div class="account-heading-actions"><a class="btn btn-outline btn-sm" id="account-space-back" href="../client/?page=accueil">Retour à mon espace</a></div></div>
     <section class="account-welcome"><div class="account-welcome-avatar" aria-hidden="true">C</div><div class="account-welcome-copy"><span class="account-kicker">BIENVENUE SUR COLIGO</span><h2 id="account-welcome-name">Bonjour !</h2><p id="who" class="muted">Chargement...</p></div><span class="account-welcome-mark">Mon profil</span></section>
@@ -214,8 +214,11 @@ async function refresh(){
     const roleSel = q('roleReq');
     const approvedProfessionalRole=(roles||[]).some(r=>['livreur','commerce','entreprise'].includes(r.role)&&r.status==='approved');
     const identitySection=q('identity-verification');
-    // Ne jamais réafficher le suivi si les trois justificatifs sont déjà approuvés.
-    if(identitySection) identitySection.style.display=(approvedProfessionalRole || identityDocumentsApproved)?'none':'';
+    // Un rôle professionnel approuvé ne signifie pas que les justificatifs sont tous approuvés.
+    // Pour un livreur déjà autorisé, garder la rubrique visible tant que le selfie manque.
+    const approvedCourier=(roles||[]).some(r=>r.role==='livreur'&&r.status==='approved');
+    if(approvedCourier && roleSel) roleSel.value='livreur';
+    if(identitySection) identitySection.style.display=(identityDocumentsApproved)?'none':'';
     const roleRequestSection=q('role-request-section');
     if(roleRequestSection) roleRequestSection.style.display=approvedProfessionalRole?'none':'';
     const savedProfessionalRole=(roles||[]).find(r=>['livreur','commerce','entreprise'].includes(r.role)&&['pending','approved'].includes(r.status));
