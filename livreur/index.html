@@ -292,40 +292,19 @@ async function loadDetail(id){
   q('mission-negotiation-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
-function openDriverNavigation(address, popupWindow){
-  const destination=String(address||'').trim();
-  if(!destination){
-    if(popupWindow&&!popupWindow.closed) popupWindow.close();
-    setMsg('Adresse de récupération manquante : impossible de calculer l’itinéraire GPS.','err');
-    return false;
-  }
-  const url='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination)+'&travelmode=driving';
-  if(popupWindow&&!popupWindow.closed){
-    popupWindow.location.href=url;
-  }else{
-    window.location.href=url;
-  }
-  return true;
-}
-
 async function acceptOffer(id){
   const m = missions.find(x=>x.id===id);
   if(!m) return;
   if(m.current_offer_by !== 'client'){ setMsg("Vous ne pouvez accepter que l'offre actuelle du client.", 'err'); return; }
-  if(!confirm(`Accepter l'offre client de ${money(m.current_offer_xof||0)} ? Le montant sera verrouillé et l’itinéraire GPS vers le retrait va s’ouvrir.`)) return;
-  // Open a blank tab synchronously during the user click so mobile browsers do not block Maps after the RPC returns.
-  const mapsWindow=window.open('about:blank','_blank');
+  if(!confirm(`Accepter l'offre client de ${money(m.current_offer_xof||0)} ? Le montant sera verrouillé et l’itinéraire sera calculé directement dans la carte GPS ColiGo.`)) return;
   try{
     setMsg('Validation de l’accord et attribution de la mission...');
     const { error } = await supabase.rpc('delivery_accept_offer', { p_request_id: id });
     if(error) throw error;
-    setMsg('Mission acceptée. Ouverture de l’itinéraire vers le point de récupération...', 'ok');
-    openDriverNavigation(m.pickup_address,mapsWindow);
-    await loadMissions();
-    await loadDetail(id);
-    await loadMissionProgress();
+    setMsg('Mission acceptée. Ouverture de la carte GPS ColiGo...', 'ok');
+    const routeQuery=m.pickup_address?'&route='+encodeURIComponent(m.pickup_address)+'&routeLabel='+encodeURIComponent('point de récupération'):'';
+    window.location.href='?page=gps'+routeQuery;
   }catch(e){
-    if(mapsWindow&&!mapsWindow.closed) mapsWindow.close();
     setMsg(e.message||String(e), 'err');
   }
 }
@@ -512,8 +491,8 @@ async function loadMissionProgress(){
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><strong>Mission #${esc(m.id.slice(0,8))}</strong><span class="pill warn">${esc(m.status)}</span><span class="pill neutral">${m.driver_type==='private'?'Livreur privé':(m.driver_type==='enterprise'?'Livreur d’entreprise':'Livreur public')}</span>${m.photo_required?'<span class="pill neutral">Photo requise</span>':''}</div>
       <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)} · Commande : ${esc((m.order_id||'-').slice(0,8))}</p>
       <div style="font-size:13px;margin:8px 0"><strong>Récupération :</strong> ${esc(request.pickup_address||'Adresse non renseignée')}<br><strong>Destination :</strong> ${esc(request.dropoff_address||'Adresse non renseignée')}${request.recipient_name?'<br><strong>Destinataire :</strong> '+esc(request.recipient_name):''}${request.recipient_phone?'<br><strong>Téléphone :</strong> <a href="tel:'+esc(request.recipient_phone)+'">'+esc(request.recipient_phone)+'</a>':''}</div>
-      ${request.pickup_address?'<a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(request.pickup_address)+'&travelmode=driving">Itinéraire GPS vers le retrait</a> ':''}
-      ${m.status==='picked_up'&&request.dropoff_address?'<a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(request.dropoff_address)+'&travelmode=driving">Itinéraire GPS vers le destinataire</a>':''}
+      ${request.pickup_address?'<a class="btn btn-outline btn-sm" href="?page=gps&route='+encodeURIComponent(request.pickup_address)+'&routeLabel='+encodeURIComponent('point de récupération')+'">Voir le trajet dans la carte ColiGo</a> ':''}
+      ${['picked_up','in_transit'].includes(m.status)&&request.dropoff_address?'<a class="btn btn-outline btn-sm" href="?page=gps&route='+encodeURIComponent(request.dropoff_address)+'&routeLabel='+encodeURIComponent('destinataire')+'">Itinéraire vers le destinataire</a>':''}
       <button class="btn btn-outline btn-sm" data-coligo-chat-kind="courier" data-coligo-chat-target="${m.id}">Contacter le client</button>
       ${['pickup_started','picked_up','in_transit'].includes(m.status)?'<p id="gps-status-'+m.id+'" class="muted" style="font-size:12px;margin:8px 0">Activation du partage GPS…</p>':''}
       ${action}
