@@ -100,7 +100,13 @@ export async function guardPage({ rolesAllowed = null, requireApprovedRole = fal
     return null;
   }
 
-  const approved = roles.filter(r => r.status === 'approved').map(r => r.role);
+  const canonicalRole = value => {
+    const role=String(value||'').trim().toLowerCase();
+    if(['driver','courier','delivery_driver','delivery-driver'].includes(role)) return 'livreur';
+    if(['merchant','shop','store','restaurant'].includes(role)) return 'commerce';
+    return role;
+  };
+  const approved = roles.filter(r => r.status === 'approved').map(r => canonicalRole(r.role));
   const aal = aalRes?.data?.currentLevel || null;
 
   if (requireApprovedRole && !approved.length) {
