@@ -482,10 +482,10 @@ async function loadMissionProgress(){
   box.innerHTML=data.map(m=>{
     const request=requestById.get(m.request_id)||{};
     let action='';
-    if(m.status==='assigned') action=`<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="pickup_started">Démarrer la livraison</button>`;
+    if(m.status==='assigned') action=`<button class="btn btn-primary btn-sm" style="display:block;width:100%;min-height:48px;margin-top:12px;font-size:15px" data-advance="${m.id}" data-next="pickup_started">Démarrer la livraison</button>`;
     if(m.status==='pickup_started') action=m.pickup_arrived_at
-      ? `<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="picked_up">Colis récupéré</button>`
-      : `<button class="btn btn-primary btn-sm" data-arrive-pickup="${m.id}">Je suis arrivé</button>`;
+      ? `<button class="btn btn-primary btn-sm" style="display:block;width:100%;min-height:52px;margin-top:12px;font-size:16px;font-weight:800" data-advance="${m.id}" data-next="picked_up">COLIS RÉCUPÉRÉ</button>`
+      : `<button class="btn btn-primary btn-sm" style="display:block;width:100%;min-height:52px;margin-top:12px;font-size:16px;font-weight:800" data-arrive-pickup="${m.id}">JE SUIS ARRIVÉ</button>`;
     if(m.status==='picked_up') action=`<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="in_transit">Démarrer le trajet vers le destinataire</button>`;
     if(m.status==='in_transit') action=`
       <label class="field" style="margin-top:8px"><span>Code communiqué par le destinataire</span><input id="proof-code-${m.id}" type="text" maxlength="32" autocomplete="off" placeholder="Saisir le code"></label>
