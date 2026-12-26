@@ -40,7 +40,7 @@
     driver: {
       accueil: ['.admin-main > .kpi-grid'],
       profil: ['#driver-profile-completion'],
-      gps: ['#driver-public-gps', '.space-live-map-panel'],
+      gps: ['#driver-public-gps', '.space-live-map-panel', '#mission-progress-panel'],
       missions: ['#missions', '#mission-negotiation-panel', '#mission-progress-panel'],
       suivi: ['#mission-progress-panel'],
       messagerie: ['#coligo-chat'],
@@ -146,6 +146,6 @@
     });
   }
   const style = document.createElement('style');
-  style.textContent = '[data-workspace-hidden="true"]{display:none!important} .admin-main>.panel-grid[data-workspace-hidden="true"]{display:none!important}';
+  style.textContent = '[data-workspace-hidden="true"]{display:none!important} .admin-main>.panel-grid[data-workspace-hidden="true"]{display:none!important}' + (kind === 'driver' && page === 'gps' ? ' .admin-main:has(.space-live-map-panel[data-workspace-hidden="false"]) {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,.85fr);gap:16px;align-items:start} .admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>.admin-top,.admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>footer{grid-column:1/-1} .admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>.space-live-map-panel{grid-column:1;grid-row:2 / span 2;margin:0!important;min-width:0} .admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>#mission-progress-panel{grid-column:2;grid-row:2 / span 2;margin:0!important;min-width:0} @media(max-width:900px){.admin-main:has(.space-live-map-panel[data-workspace-hidden="false"]){display:flex;flex-direction:column}.admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>.space-live-map-panel,.admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>#mission-progress-panel{width:100%;box-sizing:border-box}}' : '');
   document.head.append(style);
 })();
