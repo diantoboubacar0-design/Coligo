@@ -464,7 +464,7 @@ async function getFreshDriverPosition(){
 async function loadMissionProgress(){
   const box=q('active-missions-box');
   const {data,error}=await supabase.from('delivery_missions')
-    .select('id,request_id,order_id,driver_type,photo_required,status,created_at,updated_at')
+    .select('id,request_id,order_id,driver_type,photo_required,status,pickup_arrived_at,created_at,updated_at')
     .eq('driver_user_id',currentUserId)
     .in('status',['assigned','pickup_started','picked_up','in_transit'])
     .order('created_at',{ascending:false}).limit(20);
@@ -483,7 +483,9 @@ async function loadMissionProgress(){
     const request=requestById.get(m.request_id)||{};
     let action='';
     if(m.status==='assigned') action=`<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="pickup_started">Démarrer la livraison</button>`;
-    if(m.status==='pickup_started') action=`<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="picked_up">Confirmer le colis récupéré</button>`;
+    if(m.status==='pickup_started') action=m.pickup_arrived_at
+      ? `<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="picked_up">Colis récupéré</button>`
+      : `<button class="btn btn-primary btn-sm" data-arrive-pickup="${m.id}">Je suis arrivé</button>`;
     if(m.status==='picked_up') action=`<button class="btn btn-primary btn-sm" data-advance="${m.id}" data-next="in_transit">Démarrer le trajet vers le destinataire</button>`;
     if(m.status==='in_transit') action=`
       <label class="field" style="margin-top:8px"><span>Code communiqué par le destinataire</span><input id="proof-code-${m.id}" type="text" maxlength="32" autocomplete="off" placeholder="Saisir le code"></label>
@@ -500,22 +502,59 @@ async function loadMissionProgress(){
       ${action}
     </div>`;
   }).join('');
+  box.querySelectorAll('[data-arrive-pickup]').forEach(b=>b.onclick=()=>markDriverArrivedAtPickup(b.dataset.arrivePickup));
   box.querySelectorAll('[data-advance]').forEach(b=>b.onclick=()=>advanceMission(b.dataset.advance,b.dataset.next));
   box.querySelectorAll('[data-verify-proof]').forEach(b=>b.onclick=()=>verifyMissionProof(b.dataset.verifyProof,b.dataset.photo==='yes'));
+}
+async function markDriverArrivedAtPickup(missionId){
+  const btn=document.querySelector('[data-arrive-pickup="'+missionId+'"]');
+  if(btn){btn.disabled=true;btn.textContent='Enregistrement...';}
+  try{
+    setMsg('Enregistrement de votre arrivée...');
+    const gps=await getFreshDriverPosition();
+    const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
+    if(saved.error)throw saved.error;
+    const {data,error}=await supabase.rpc('delivery_mark_arrived_at_pickup',{p_mission_id:missionId});
+    if(error)throw error;
+    if(!data?.ok)throw new Error('Votre arrivée n’a pas pu être confirmée.');
+    setMsg('Arrivée enregistrée. Le client vient d’être notifié. Vous pouvez récupérer le colis.', 'ok');
+    await loadMissionProgress();
+    await loadDriverNotifications();
+  }catch(e){setMsg(e.message||String(e),'err');if(btn){btn.disabled=false;btn.textContent='Je suis arrivé';}}
 }
 async function advanceMission(missionId,nextStatus){
   const btn=document.querySelector('[data-advance="'+missionId+'"]');
   if(btn)btn.disabled=true;
   try{
     setMsg('Validation de l’étape...');
-    const mission=await supabase.from('delivery_missions').select('driver_type').eq('id',missionId).single();
-    if(mission.error)throw mission.error;
+    const request=nextStatus==='picked_up'
+      ? await supabase.from('delivery_missions').select('request_id').eq('id',missionId).single()
+      : null;
+    if(request?.error)throw request.error;
+    let destination=null;
+    if(request?.data?.request_id){
+      const r=await supabase.from('delivery_requests')
+        .select('dropoff_address,dropoff_latitude,dropoff_longitude')
+        .eq('id',request.data.request_id).single();
+      if(r.error)throw r.error;
+      destination=r.data;
+    }
     setMsg('Lecture de la position GPS...');
     const gps=await getFreshDriverPosition();
     const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
     if(saved.error)throw saved.error;
     const {error}=await supabase.rpc('delivery_advance_mission',{p_mission_id:missionId,p_next_status:nextStatus});
     if(error)throw error;
+    if(nextStatus==='picked_up' && destination?.dropoff_address){
+      const params=new URLSearchParams({page:'gps',route:destination.dropoff_address,routeLabel:'destinataire'});
+      if(destination.dropoff_latitude!=null&&destination.dropoff_longitude!=null){
+        params.set('routeLat',destination.dropoff_latitude);
+        params.set('routeLng',destination.dropoff_longitude);
+      }
+      setMsg('Colis récupéré. Ouverture de votre itinéraire vers le destinataire...', 'ok');
+      window.location.href='?'+params.toString();
+      return;
+    }
     setMsg('Étape enregistrée.', 'ok');
     await loadMissionProgress();
     await loadMissions();
