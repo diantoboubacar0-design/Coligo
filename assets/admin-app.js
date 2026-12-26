@@ -459,10 +459,38 @@ function bindSasPayWalletSnapshot(){
   if(reload)reload.addEventListener('click',()=>loadSasPayWalletSnapshot().catch(e=>setMsg('saspay-wallet-status',e.message,false)));
 }
 
+async function loadDeliveryIssues(){
+  const box=q('delivery-issues-admin'); if(!box) return;
+  const {data,error}=await supabase.from('delivery_mission_issues')
+    .select('id,mission_id,client_user_id,category,description,status,resolution_note,created_at,resolved_at')
+    .order('created_at',{ascending:false}).limit(100);
+  if(error){box.textContent='Signalements indisponibles : '+error.message;return;}
+  if(!data?.length){box.innerHTML='<p class="muted">Aucun signalement de remise.</p>';return;}
+  const ids=[...new Set(data.map(x=>x.client_user_id))];
+  const {data:profiles}=ids.length?await supabase.from('profiles').select('id,display_name').in('id',ids):{data:[]};
+  const names=new Map((profiles||[]).map(p=>[p.id,p.display_name]));
+  const labels={damaged:'Colis endommagé',wrong_item:'Mauvais colis / article',missing_item:'Colis incomplet',recipient_mismatch:'Mauvais destinataire',other:'Autre problème'};
+  box.innerHTML=data.map(issue=>`<article style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:9px 0">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>${esc(labels[issue.category]||issue.category)}</strong>${pill(issue.status)}<span class="cell-sub">Mission #${esc(issue.mission_id.slice(0,8))}</span></div>
+    <p style="margin:7px 0;font-size:13px">${esc(issue.description)}</p>
+    <p class="cell-sub">Client : ${esc(names.get(issue.client_user_id)||issue.client_user_id)} · ${esc(fmtDate(issue.created_at))}</p>
+    ${issue.status==='open'?'<button class="btn btn-primary btn-sm" data-resolve-delivery-issue="'+issue.id+'">Traiter et débloquer la livraison</button>':'<p class="muted" style="font-size:12px;margin:6px 0">Résolu : '+esc(issue.resolution_note||'-')+' · '+esc(fmtDate(issue.resolved_at))+'</p>'}
+  </article>`).join('');
+  box.querySelectorAll('[data-resolve-delivery-issue]').forEach(button=>button.addEventListener('click',()=>resolveDeliveryIssue(button.dataset.resolveDeliveryIssue)));
+}
+async function resolveDeliveryIssue(issueId){
+  const note=prompt('Expliquez la décision ou la solution apportée au client (3 à 1 000 caractères) :','');
+  if(!note||note.trim().length<3)return;
+  if(!confirm('Confirmer le traitement du signalement ? La mission pourra ensuite être confirmée avec le code destinataire.'))return;
+  const {error}=await supabase.rpc('admin_resolve_delivery_mission_issue',{p_issue_id:issueId,p_resolution_note:note.trim()});
+  if(error){alert('Impossible de traiter le signalement : '+error.message);return;}
+  await loadDeliveryIssues();
+}
+
 async function refreshCurrentPage(){
   const page = location.pathname.split('/').pop() || 'index.html';
   const loaders = {
-    'index.html': [loadOverview],
+    'index.html': [loadOverview, loadDeliveryIssues],
     'verifications.html': [loadRoleRequests],
     'users.html': [loadUsers],
     'establishments.html': [loadEstablishments],
@@ -486,6 +514,7 @@ async function main(){
   bindFinance();
   bindColigoCommissionWallet();
   bindSasPayWalletSnapshot();
+  const issueRefresh=q('delivery-issues-refresh'); if(issueRefresh) issueRefresh.addEventListener('click',()=>loadDeliveryIssues().catch(console.error));
   await refreshCurrentPage();
   const refresh = q('admin-refresh'); if(refresh) refresh.addEventListener('click', ()=>refreshCurrentPage().catch(console.error));
   const ordersRefresh=q('orders-refresh'); if(ordersRefresh) ordersRefresh.addEventListener('click', ()=>loadOrders().catch(console.error));
@@ -493,7 +522,7 @@ async function main(){
 
 let adminRealtimeRefreshTimer = null;
 let adminRealtimeRefreshBusy = false;
-const ADMIN_LIVE_TABLES = new Set(['user_roles','establishments','orders','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events','withdrawal_requests','driver_withdrawal_requests','driver_wallets','driver_wallet_transactions','merchant_wallets','merchant_wallet_transactions']);
+const ADMIN_LIVE_TABLES = new Set(['user_roles','establishments','orders','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events','withdrawal_requests','driver_withdrawal_requests','driver_wallets','driver_wallet_transactions','merchant_wallets','merchant_wallet_transactions','delivery_mission_issues']);
 async function refreshAdminLive() {
   if (document.hidden || adminRealtimeRefreshBusy) return;
   adminRealtimeRefreshBusy = true;
