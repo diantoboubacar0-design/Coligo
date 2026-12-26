@@ -7,6 +7,21 @@
   var page = new URLSearchParams(location.search).get('page') || 'accueil';
   if (['gps','acheter','panier','envoi','commandes','suivi','negociation','messagerie','notifications','paiement','securite'].indexOf(page) === -1) page = 'accueil';
   document.documentElement.setAttribute('data-client-page', page);
+  if (page === 'envoi') {
+    document.addEventListener('DOMContentLoaded', function () {
+      var main = document.querySelector('body.client-space .admin-main');
+      if (!main) return;
+      Array.prototype.forEach.call(main.children, function (el) {
+        if (el.classList.contains('admin-top')) {
+          el.style.setProperty('display', 'flex', 'important');
+        } else if (el.id === 'envoi-personnel') {
+          el.style.setProperty('display', 'block', 'important');
+        } else {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+    });
+  }
 })();
 </script>
 <title>Bonjour [Pr?nom] - ColiGo</title>
