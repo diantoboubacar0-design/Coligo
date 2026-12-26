@@ -304,14 +304,24 @@ function initializePersonalAddressMaps(){
     const step=element.closest('.personal-address-step');
     const map=L.map(element,{zoomControl:false,scrollWheelZoom:true,tap:true,preferCanvas:true}).setView([11.177,-4.297],12);
     const streets=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-    const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
+    const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:17,keepBuffer:3,updateWhenIdle:true,attribution:'Tiles © Esri'});
     L.control.zoom({position:'bottomright'}).addTo(map);
     L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);
     const tools=document.createElement('div');
     tools.className='coligo-address-map-tools';
     tools.innerHTML='<button type="button" data-action="locate">◎ Ma position</button><button type="button" data-action="layer">▧ Satellite</button><button type="button" data-action="reset">⌖ Recentrer</button><button type="button" data-action="fullscreen">⛶ Agrandir</button>';
     element.insertAdjacentElement('beforebegin',tools);
-    let satelliteMode=false,accuracyCircle=null,myLocation=null;
+    let satelliteMode=false,accuracyCircle=null,myLocation=null,satelliteTileErrors=0;
+    satellite.on('tileerror',()=>{
+      satelliteTileErrors++;
+      if(satelliteMode&&satelliteTileErrors>=4){
+        satelliteMode=false;map.removeLayer(satellite);if(!map.hasLayer(streets))streets.addTo(map);
+        const layerButton=tools.querySelector('[data-action="layer"]');if(layerButton)layerButton.textContent='▧ Satellite';
+        setAddressMapStatus(kind,'La vue satellite est indisponible à cet endroit ou momentanément. La carte standard reste affichée.',true);
+        satelliteTileErrors=0;
+      }
+    });
+    satellite.on('tileload',()=>{satelliteTileErrors=0;});
     tools.querySelector('[data-action="locate"]').addEventListener('click',()=>{
       if(!navigator.geolocation){setAddressMapStatus(kind,'La géolocalisation n’est pas disponible sur cet appareil.',true);return;}
       setAddressMapStatus(kind,'Recherche de votre position GPS précise…');
