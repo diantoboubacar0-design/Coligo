@@ -30,7 +30,18 @@
 <link rel="stylesheet" href="../assets/styles.css">
 <link rel="stylesheet" href="../assets/admin.css?v=client-personal-delivery-desktop-20261226-1">\n<style id="personal-delivery-form-visibility">\nbody.client-space #envoi-personnel #personal-delivery-form{display:grid!important;visibility:visible!important;opacity:1!important;height:auto!important;max-height:none!important;overflow:visible!important;position:relative!important}\nbody.client-space #envoi-personnel #personal-delivery-form>*{display:block!important;visibility:visible!important;opacity:1!important}\n@media(max-width:700px){body.client-space #envoi-personnel #personal-delivery-form{grid-template-columns:minmax(0,1fr)!important}}\n</style>\n
 
-</head>
+<style id="personal-address-map-polish">
+.personal-address-step #pickup-map,.personal-address-step #dropoff-map{height:clamp(250px,42vh,390px)!important;min-height:250px!important;border:1px solid #dbe3ed;box-shadow:inset 0 1px 3px rgba(11,18,32,.06)}
+.personal-address-step .leaflet-container{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#e9eff5}
+.personal-address-step .leaflet-control-zoom{border:0!important;box-shadow:0 4px 12px rgba(11,18,32,.15)!important}
+.personal-address-step .leaflet-control-zoom a{border:0!important;border-radius:9px!important;margin:3px 0!important;width:36px!important;height:36px!important;line-height:36px!important;font-weight:800}
+.personal-address-step .leaflet-control-scale-line{border-radius:4px;background:rgba(255,255,255,.9);font-size:9px}
+.personal-address-step .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.85)!important}
+.coligo-address-pin{background:transparent;border:0}
+.coligo-address-pin span{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border:3px solid #fff;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#ff6b00;color:#fff;font-weight:900;font-size:13px;box-shadow:0 4px 12px rgba(11,18,32,.28)}
+.coligo-address-pin span::first-letter{transform:rotate(45deg)}
+@media(max-width:680px){.personal-address-step #pickup-map,.personal-address-step #dropoff-map{height:300px!important;min-height:300px!important}}
+</style></head>
 <body class="admin-body client-space">
 <div class="admin-app">
   <aside class="sidebar">
@@ -253,10 +264,14 @@ function setPersonalAddressPoint(kind,latlng,zoom=16){
   const point=[Number(latlng.lat??latlng[0]),Number(latlng.lng??latlng[1])];
   if(!point.every(Number.isFinite))return;
   personalAddressPoints[kind]=point;
-  if(!map.marker){map.marker=L.marker(point,{draggable:true}).addTo(map.map);map.marker.on('dragend',()=>setPersonalAddressPoint(kind,map.marker.getLatLng(),map.map.getZoom()));}
-  else map.marker.setLatLng(point);
-  map.map.setView(point,zoom,{animate:true});
-  setAddressMapStatus(kind,'Position GPS sélectionnée : '+point[0].toFixed(6)+', '+point[1].toFixed(6));
+  if(!map.marker){
+    const icon=L.divIcon({className:'coligo-address-pin',html:'<span>'+(kind==='pickup'?'A':'B')+'</span>',iconSize:[38,46],iconAnchor:[19,42]});
+    map.marker=L.marker(point,{draggable:true,icon,keyboard:true,title:kind==='pickup'?'Lieu de récupération':'Adresse de livraison'}).addTo(map.map);
+    map.marker.on('dragend',()=>setPersonalAddressPoint(kind,map.marker.getLatLng(),map.map.getZoom()));
+  } else map.marker.setLatLng(point);
+  map.map.setView(point,Math.max(zoom,16),{animate:true});
+  const label=kind==='pickup'?'récupération':'livraison';
+  setAddressMapStatus(kind,'Point '+label+' sélectionné. Déplacez l’épingle pour ajuster précisément.');
   reverseGeocodePersonalPoint(kind,point);
 }
 async function reverseGeocodePersonalPoint(kind,point){
@@ -266,14 +281,16 @@ async function reverseGeocodePersonalPoint(kind,point){
     if(!response.ok)return;
     const data=await response.json();
     const address=data.display_name||'';
-    if(address&&q('personal-'+kind)&&!q('personal-'+kind).value.trim())q('personal-'+kind).value=address.slice(0,500);
+    if(address&&q('personal-'+kind))q('personal-'+kind).value=address.slice(0,500);
   }catch(error){console.warn('Reverse geocoding ColiGo:',error);}
 }
 function initializePersonalAddressMaps(){
   for(const kind of ['pickup','dropoff']){
     const element=q(kind+'-map');if(!element||personalAddressMaps[kind])continue;
-    const map=L.map(element,{zoomControl:true,scrollWheelZoom:false}).setView([11.177,-4.297],12);
+    const map=L.map(element,{zoomControl:false,scrollWheelZoom:false,tap:true}).setView([11.177,-4.297],12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    L.control.zoom({position:'bottomright'}).addTo(map);
+    L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);
     map.on('click',event=>setPersonalAddressPoint(kind,event.latlng));
     personalAddressMaps[kind]={map,marker:null};
     q(kind+'-use-gps')?.addEventListener('click',()=>{
@@ -290,7 +307,7 @@ function initializePersonalAddressMaps(){
         if(!response.ok)throw new Error('Recherche momentanément indisponible.');
         const results=await response.json();if(!results.length)throw new Error('Lieu introuvable. Essayez un autre nom ou placez le point sur la carte.');
         const place=results[0];if(q('personal-'+kind))q('personal-'+kind).value=(place.display_name||query).slice(0,500);
-        setPersonalAddressPoint(kind,[Number(place.lat),Number(place.lon)],16);
+        setPersonalAddressPoint(kind,[Number(place.lat),Number(place.lon)],17);
       }catch(error){setAddressMapStatus(kind,error.message||'Recherche impossible.',true);}
     };
     q(kind+'-search-btn')?.addEventListener('click',search);
