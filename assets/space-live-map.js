@@ -33,6 +33,14 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
   let satelliteLayer = null;
   let satelliteMode = false;
   let didFit = false;
+  let routeStartMarker = null;
+  let routeDestinationMarker = null;
+  let searchMarker = null;
+  let locationAccuracyCircle = null;
+  let liveWatchId = null;
+  let routeTarget = null;
+  let lastRouteRefreshAt = 0;
+  let refreshInFlight = false;
 
   const labels = {
     assigned: 'Livreur confirmé',
@@ -207,6 +215,8 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
   }
 
   async function refresh() {
+    if (refreshInFlight) return;
+    refreshInFlight = true;
     if (!map) ensureMap();
     if (!map) return;
     if (refreshButton) refreshButton.disabled = true;
@@ -259,6 +269,7 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
       setStatus('Carte indisponible : ' + (error?.message || 'réessayez dans un instant.'), true);
       if (summary) summary.textContent = 'Impossible de charger les positions autorisées';
     } finally {
+      refreshInFlight = false;
       if (refreshButton) refreshButton.disabled = false;
     }
   }
@@ -276,27 +287,50 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
     map.fitBounds(group.getBounds().pad(0.22), { maxZoom: 16, animate: true });
   }
 
+  function updateLocalPosition(coords, recenter = false) {
+    ensureMap();
+    localPosition = [coords.latitude, coords.longitude];
+    if (!localMarker) {
+      localMarker = L.circleMarker(localPosition, {
+        radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
+      }).bindTooltip('Votre position').addTo(map);
+    } else localMarker.setLatLng(localPosition);
+    const accuracy = Number(coords.accuracy);
+    if (Number.isFinite(accuracy) && accuracy > 0 && accuracy < 2000) {
+      if (!locationAccuracyCircle) locationAccuracyCircle = L.circle(localPosition, {
+        radius: accuracy, color: '#2563eb', weight: 1, opacity: .45, fillColor: '#3b82f6', fillOpacity: .08
+      }).addTo(map);
+      else locationAccuracyCircle.setLatLng(localPosition).setRadius(accuracy);
+    }
+    if (recenter) map.setView(localPosition, 17, { animate: true });
+  }
+
   function locateMe() {
     if (!navigator.geolocation) {
       setStatus('La géolocalisation n’est pas prise en charge sur cet appareil.', true);
       return;
     }
-    setStatus('Recherche de votre position…');
+    setStatus('Recherche de votre position GPS précise…');
     navigator.geolocation.getCurrentPosition(({ coords }) => {
-      ensureMap();
-      localPosition = [coords.latitude, coords.longitude];
-      if (!localMarker) {
-        localMarker = L.circleMarker(localPosition, {
-          radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
-        }).bindTooltip('Votre position').addTo(map);
-      } else {
-        localMarker.setLatLng(localPosition);
-      }
-      map.setView(localPosition, 16, { animate: true });
-      setStatus('Vous êtes ici. Votre position personnelle reste privée.');
+      updateLocalPosition(coords, true);
+      const accuracy = Math.round(coords.accuracy || 0);
+      setStatus('Position trouvée' + (accuracy ? ' · précision estimée ±' + accuracy + ' m' : '') + '. Votre position reste privée.');
     }, error => {
-      setStatus(error.code === 1 ? 'Autorisez la localisation dans les paramètres du navigateur.' : 'Position GPS indisponible. Réessayez.', true);
-    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 });
+      setStatus(error.code === 1 ? 'Autorisez la localisation dans les paramètres du navigateur.' : 'Position GPS indisponible. Vérifiez le GPS de votre téléphone et réessayez.', true);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+  }
+
+  function startNavigationWatch() {
+    if (!navigator.geolocation || liveWatchId !== null) return;
+    liveWatchId = navigator.geolocation.watchPosition(({ coords }) => {
+      updateLocalPosition(coords, false);
+      if (routeTarget && Date.now() - lastRouteRefreshAt > 60000) {
+        lastRouteRefreshAt = Date.now();
+        drawRoute(localPosition, routeTarget);
+      }
+    }, error => {
+      if (error.code === 1) setStatus('Autorisez la localisation pour actualiser votre position pendant le trajet.', true);
+    }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
   }
 
   async function searchPlace(event) {
@@ -308,13 +342,16 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
     submit.disabled = true;
     setStatus('Recherche du lieu…');
     try {
-      const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(query);
+      const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=bf&q=' + encodeURIComponent(query);
       const response = await fetch(url, { headers: { Accept: 'application/json' } });
       if (!response.ok) throw new Error('Recherche temporairement indisponible.');
       const results = await response.json();
       if (!results.length) throw new Error('Aucun lieu trouvé. Essayez une autre adresse.');
       const place = results[0];
-      map.setView([Number(place.lat), Number(place.lon)], 16, { animate: true });
+      const point = [Number(place.lat), Number(place.lon)];
+      map.setView(point, 17, { animate: true });
+      if (searchMarker) map.removeLayer(searchMarker);
+      searchMarker = L.marker(point).addTo(map).bindPopup(place.display_name || 'Lieu recherché').openPopup();
       setStatus('Lieu trouvé : ' + place.display_name);
     } catch (error) {
       setStatus(error.message || 'Recherche impossible.', true);
@@ -339,14 +376,7 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
       const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, {
         enableHighAccuracy: true, timeout: 15000, maximumAge: 5000
       }));
-      localPosition = [position.coords.latitude, position.coords.longitude];
-      if (!localMarker) {
-        localMarker = L.circleMarker(localPosition, {
-          radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
-        }).bindTooltip('Votre position').addTo(map);
-      } else {
-        localMarker.setLatLng(localPosition);
-      }
+      updateLocalPosition(position.coords, false);
       let target = null;
       if (Array.isArray(coordinates) && coordinates.length === 2 && coordinates.every(value => Number.isFinite(Number(value)))) {
         target = [Number(coordinates[0]), Number(coordinates[1])];
@@ -360,10 +390,15 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
         const place = places[0];
         target = [Number(place.lat), Number(place.lon)];
       }
+      routeTarget = target;
+      startNavigationWatch();
+      if (routeStartMarker) map.removeLayer(routeStartMarker);
+      if (routeDestinationMarker) map.removeLayer(routeDestinationMarker);
+      routeStartMarker = L.circleMarker(localPosition, {radius:8,color:'#fff',weight:3,fillColor:'#2563eb',fillOpacity:1}).addTo(map).bindTooltip('Départ · votre position');
+      routeDestinationMarker = L.marker(target).addTo(map).bindPopup('Arrivée · ' + label);
+      routeDestinationMarker.openPopup();
       await drawRoute(localPosition, target);
       if (summary) summary.textContent = 'Itinéraire vers ' + label;
-      const destinationMarker = L.marker(target).addTo(map).bindPopup('Point de ' + label);
-      destinationMarker.openPopup();
       setStatus((status?.textContent || 'Itinéraire calculé') + ' · ' + label + ' · ColiGo');
     } catch (error) {
       setStatus(error.code === 1
@@ -383,9 +418,10 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
       if (data.code !== 'Ok' || !data.routes?.length) throw new Error('Aucun itinéraire routier trouvé.');
       if (routeLine) map.removeLayer(routeLine);
       routeLine = L.geoJSON(data.routes[0].geometry, {
-        style: { color: '#ff6b00', weight: 6, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }
+        style: { color: '#ff6b00', weight: 7, opacity: 0.94, lineCap: 'round', lineJoin: 'round', dashArray: null }
       }).addTo(map);
-      map.fitBounds(routeLine.getBounds().pad(0.18), { animate: true });
+      routeLine.bringToFront();
+      map.fitBounds(routeLine.getBounds().pad(0.2), { animate: true, maxZoom: 17 });
       const km = (data.routes[0].distance / 1000).toFixed(1).replace('.', ',');
       const minutes = Math.max(1, Math.round(data.routes[0].duration / 60));
       setStatus('Itinéraire calculé : ' + km + ' km · environ ' + minutes + ' min en voiture.');
@@ -446,6 +482,7 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
   document.addEventListener('fullscreenchange', () => setTimeout(() => map?.invalidateSize(), 200));
   window.addEventListener('pagehide', () => {
     if (poll) window.clearInterval(poll);
+    if (liveWatchId !== null) navigator.geolocation?.clearWatch(liveWatchId);
     if (map) map.remove();
     map = null;
   }, { once: true });
