@@ -41,6 +41,11 @@
 .coligo-address-pin span{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border:3px solid #fff;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#ff6b00;color:#fff;font-weight:900;font-size:13px;box-shadow:0 4px 12px rgba(11,18,32,.28)}
 .coligo-address-pin span::first-letter{transform:rotate(45deg)}
 @media(max-width:680px){.personal-address-step #pickup-map,.personal-address-step #dropoff-map{height:300px!important;min-height:300px!important}}
+</style><style id="coligo-satellite-imagery-metadata">
+.coligo-imagery-info{display:flex;flex-direction:column;gap:4px;margin:8px 0 12px;padding:11px 13px;border:1px solid #dbe3ed;border-left:4px solid #16a34a;border-radius:11px;background:#f8fafc;color:#0b1220;font:500 12px/1.5 'Plus Jakarta Sans',sans-serif}
+.coligo-imagery-info strong{font-size:12px;font-weight:800}
+.coligo-imagery-info span{color:#475569}
+.coligo-imagery-info small{color:#64748b;font-size:10px}
 </style><style id="coligo-address-map-premium">
 .personal-address-step{box-shadow:0 8px 24px rgba(11,18,32,.045);transition:border-color .2s ease,box-shadow .2s ease}
 .personal-address-step:focus-within{border-color:#ffb477!important;box-shadow:0 10px 28px rgba(255,107,0,.08)}
@@ -311,7 +316,12 @@ function initializePersonalAddressMaps(){
     tools.className='coligo-address-map-tools';
     tools.innerHTML='<button type="button" data-action="locate">◎ Ma position</button><button type="button" data-action="layer">▧ Satellite</button><button type="button" data-action="reset">⌖ Recentrer</button><button type="button" data-action="fullscreen">⛶ Agrandir</button>';
     element.insertAdjacentElement('beforebegin',tools);
-    let satelliteMode=false,accuracyCircle=null,myLocation=null,satelliteTileErrors=0;
+    const imageryInfo=document.createElement('div');
+    imageryInfo.className='coligo-imagery-info';
+    imageryInfo.setAttribute('role','status');
+    imageryInfo.innerHTML='<strong>Informations satellite</strong><span>Activez Satellite puis touchez une zone pour connaître la date de prise de vue.</span>';
+    element.insertAdjacentElement('afterend',imageryInfo);
+    let satelliteMode=false,accuracyCircle=null,myLocation=null,satelliteTileErrors=0,imageryLookupToken=0;
     satellite.on('tileerror',()=>{
       satelliteTileErrors++;
       if(satelliteMode&&satelliteTileErrors>=4){
@@ -346,7 +356,55 @@ function initializePersonalAddressMaps(){
       catch(error){setAddressMapStatus(kind,'Le plein écran n’est pas disponible dans ce navigateur.',true);}
     });
     document.addEventListener('fullscreenchange',()=>setTimeout(()=>map.invalidateSize(),180));
-    map.on('click',event=>setPersonalAddressPoint(kind,event.latlng));
+    map.on('click',async event=>{
+      setPersonalAddressPoint(kind,event.latlng);
+      if(!satelliteMode){
+        imageryInfo.innerHTML='<strong>Informations satellite</strong><span>Activez la vue Satellite puis touchez la zone souhaitée.</span>';
+        return;
+      }
+      const lookup=++imageryLookupToken;
+      imageryInfo.innerHTML='<strong>Recherche des données de l’image…</strong><span>Interrogation des métadonnées Esri pour ce point.</span>';
+      try{
+        const params=new URLSearchParams({
+          geometry:JSON.stringify({x:event.latlng.lng,y:event.latlng.lat}),
+          geometryType:'esriGeometryPoint',
+          inSR:'4326',
+          spatialRel:'esriSpatialRelIntersects',
+          outFields:'*',
+          returnGeometry:'false',
+          returnDistinctValues:'false',
+          f:'json'
+        });
+        const response=await fetch('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/4/query?'+params.toString(),{headers:{Accept:'application/json'}});
+        if(!response.ok)throw new Error('Service de métadonnées momentanément indisponible.');
+        const result=await response.json();
+        if(lookup!==imageryLookupToken)return;
+        if(result.error)throw new Error(result.error.message||'Métadonnées indisponibles.');
+        const attrs=result.features?.[0]?.attributes;
+        if(!attrs)throw new Error('Aucune date de prise de vue publiée pour cette zone ou ce niveau de zoom.');
+        const entries=Object.entries(attrs);
+        const findValue=patterns=>{
+          const hit=entries.find(([key,value])=>value!==null&&value!==''&&patterns.some(p=>p.test(key)));
+          return hit?hit[1]:null;
+        };
+        const dateValue=findValue([/src_date2/i,/acq_date/i,/collection.?date/i,/capture.?date/i,/image.?date/i,/date/i]);
+        const source=findValue([/src_desc/i,/provider/i,/source/i,/contributor/i]);
+        const resolution=findValue([/resolution/i,/pixel.?size/i,/gsd/i]);
+        const accuracy=findValue([/accuracy/i,/horizontal.?accuracy/i]);
+        const formatDate=value=>{
+          if(value===null||value===undefined)return 'Non renseignée';
+          if(typeof value==='number'&&value>100000000000)return new Date(value).toLocaleDateString('fr-FR');
+          const raw=String(value);
+          const parsed=Date.parse(raw);
+          return Number.isNaN(parsed)?raw:new Date(parsed).toLocaleDateString('fr-FR');
+        };
+        const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        imageryInfo.innerHTML='<strong>Date de prise de vue : '+safe(formatDate(dateValue))+'</strong><span>'+(source?'Source : '+safe(source)+' · ':'')+(resolution?'Résolution : '+safe(resolution)+' · ':'')+(accuracy?'Précision : '+safe(accuracy):'')+'</span><small>Date de capture de l’image à ce point, pas date de rafraîchissement de l’application.</small>';
+      }catch(error){
+        if(lookup!==imageryLookupToken)return;
+        imageryInfo.innerHTML='<strong>Date satellite indisponible</strong><span>'+String(error.message||error).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</span>';
+      }
+    });
     personalAddressMaps[kind]={map,marker:null,streets,satellite};
     q(kind+'-use-gps')?.addEventListener('click',()=>tools.querySelector('[data-action="locate"]').click());
     const search=async()=>{
