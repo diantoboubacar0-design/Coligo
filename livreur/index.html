@@ -510,8 +510,13 @@ async function markDriverArrivedAtPickup(missionId){
   const btn=document.querySelector('[data-arrive-pickup="'+missionId+'"]');
   if(btn){btn.disabled=true;btn.textContent='Enregistrement...';}
   try{
+    setMsg('Vérification de la mission...');
+    const missionCheck=await supabase.from('delivery_missions')
+      .select('driver_type,status').eq('id',missionId).single();
+    if(missionCheck.error)throw missionCheck.error;
+    if(missionCheck.data.status!=='pickup_started')throw new Error('Cette mission n’est pas encore en route vers le point de récupération.');
     setMsg('Enregistrement de votre arrivée...');
-    if(driverType==='private'){
+    if(missionCheck.data.driver_type==='private'){
       const gps=await getFreshDriverPosition();
       const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
       if(saved.error)throw saved.error;
@@ -528,6 +533,12 @@ async function advanceMission(missionId,nextStatus){
   const btn=document.querySelector('[data-advance="'+missionId+'"]');
   if(btn)btn.disabled=true;
   try{
+    setMsg('Vérification de la mission...');
+    const missionCheck=await supabase.from('delivery_missions')
+      .select('driver_type,status').eq('id',missionId).single();
+    if(missionCheck.error)throw missionCheck.error;
+    const expectedStatus=nextStatus==='pickup_started'?'assigned':(nextStatus==='picked_up'?'pickup_started':'picked_up');
+    if(missionCheck.data.status!==expectedStatus)throw new Error('Le statut de la mission a changé. Actualisez la page puis réessayez.');
     setMsg('Validation de l’étape...');
     const request=nextStatus==='picked_up'
       ? await supabase.from('delivery_missions').select('request_id').eq('id',missionId).single()
@@ -541,7 +552,7 @@ async function advanceMission(missionId,nextStatus){
       if(r.error)throw r.error;
       destination=r.data;
     }
-    if(driverType==='private'){
+    if(missionCheck.data.driver_type==='private'){
       setMsg('Lecture de la position GPS...');
       const gps=await getFreshDriverPosition();
       const saved=await supabase.rpc('delivery_record_position',{p_mission_id:missionId,...gps});
