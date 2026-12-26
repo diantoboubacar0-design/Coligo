@@ -1612,7 +1612,7 @@ async function refreshClientLive(table = '*') {
   } catch (error) { console.warn('ColiGo client live refresh:', error); }
   finally { clientLiveRefreshBusy = false; }
 }
-const CLIENT_LIVE_TABLES = new Set(['establishments','products','orders','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events','user_notifications']);
+const CLIENT_LIVE_TABLES = new Set(['establishments','products','orders','delivery_requests','delivery_request_offers','delivery_missions','delivery_mission_events','delivery_mission_issues','user_notifications']);
 window.addEventListener('coligo:db-change', event => {
   const table = event.detail?.table;
   if (!CLIENT_LIVE_TABLES.has(table)) return;
