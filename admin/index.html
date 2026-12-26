@@ -24,6 +24,10 @@
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Retraits en attente</span><span class="kpi-ic ink"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value" id="kpi-withdrawals">-</div><div class="kpi-sub" id="kpi-withdrawals-sub">Autorisation admin obligatoire</div></div>
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Paiements</span><span class="kpi-ic muted"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></div><div class="kpi-value small muted">SasPay</div><div class="kpi-sub">Sandbox uniquement · aucune opération réelle</div></div>
     </section>
+    <section class="panel" style="margin:20px 0">
+      <div class="panel-h"><div><h2>Signalements de remise</h2><p>Problèmes signalés par les clients avant confirmation de réception. Une mission signalée ne peut pas être clôturée avant résolution.</p></div><button class="btn btn-outline btn-sm" id="delivery-issues-refresh" type="button">Actualiser</button></div>
+      <div id="delivery-issues-admin" class="muted">Chargement des signalements...</div>
+    </section>
     <section class="snap-map-panel space-live-map-panel" data-space="admin" aria-label="Carte de supervision des livraisons">
       <div class="snap-map-heading">
         <div><p class="eyebrow">COLIGO MAP · ADMINISTRATION</p><h2>Supervision GPS des livraisons</h2><p>Suivez les positions GPS récentes des livraisons actives, dans le respect des accès administrateur.</p></div>
