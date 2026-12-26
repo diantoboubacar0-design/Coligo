@@ -154,7 +154,7 @@ async function loadMissions(){
   setMsg('Chargement des missions...');
   // Visible rows are controlled by RLS (assigned to me, or open unassigned for approved driver, or admin)
   const { data, error } = await supabase.from('delivery_requests')
-    .select('id,order_id,client_user_id,assigned_driver_user_id,pickup_address,dropoff_address,recipient_name,recipient_phone,package_description,package_photo_path,status,proposed_fee_xof,current_offer_xof,current_offer_by,accepted_fee_xof,fee_locked,locked_at,created_at,updated_at,cancel_reason')
+    .select('id,order_id,client_user_id,assigned_driver_user_id,pickup_address,dropoff_address,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,pickup_instructions,dropoff_instructions,recipient_name,recipient_phone,package_description,package_photo_path,status,proposed_fee_xof,current_offer_xof,current_offer_by,accepted_fee_xof,fee_locked,locked_at,created_at,updated_at,cancel_reason')
     .in('status',['proposed','countered','accepted','locked','cancelled'])
     .order('created_at',{ascending:false}).limit(100);
   if(error){ q('missions-box').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); setMsg('Erreur de chargement.','err'); return; }
@@ -238,8 +238,10 @@ async function loadDetail(id){
     <section style="margin:12px 0">
       <h3 style="margin:0 0 8px;font-size:15px">Trajet de la mission</h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">
-        ${infoRow('Adresse de récupération',esc(m.pickup_address))}
-        ${infoRow('Adresse de livraison',esc(m.dropoff_address))}
+        ${infoRow('Adresse de récupération',esc(m.pickup_address)+(m.pickup_latitude!=null?' · Position GPS enregistrée':''))}
+        ${infoRow('Repère récupération',esc(m.pickup_instructions))}
+        ${infoRow('Adresse de livraison',esc(m.dropoff_address)+(m.dropoff_latitude!=null?' · Position GPS enregistrée':''))}
+        ${infoRow('Repère livraison',esc(m.dropoff_instructions))}
       </div>
     </section>
 
@@ -302,7 +304,7 @@ async function acceptOffer(id){
     const { error } = await supabase.rpc('delivery_accept_offer', { p_request_id: id });
     if(error) throw error;
     setMsg('Mission acceptée. Ouverture de la carte GPS ColiGo...', 'ok');
-    const routeQuery=m.pickup_address?'&route='+encodeURIComponent(m.pickup_address)+'&routeLabel='+encodeURIComponent('point de récupération'):'';
+    const routeQuery=m.pickup_address?'&route='+encodeURIComponent(m.pickup_address)+'&routeLabel='+encodeURIComponent('point de récupération')+(m.pickup_latitude!=null&&m.pickup_longitude!=null?'&routeLat='+encodeURIComponent(m.pickup_latitude)+'&routeLng='+encodeURIComponent(m.pickup_longitude):''):'';
     window.location.href='?page=gps'+routeQuery;
   }catch(e){
     setMsg(e.message||String(e), 'err');
@@ -473,7 +475,7 @@ async function loadMissionProgress(){
   const requestById=new Map();
   if(requestIds.length){
     const requests=await supabase.from('delivery_requests')
-      .select('id,pickup_address,dropoff_address,recipient_name,recipient_phone')
+      .select('id,pickup_address,dropoff_address,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,pickup_instructions,dropoff_instructions,recipient_name,recipient_phone')
       .in('id',requestIds);
     if(!requests.error)(requests.data||[]).forEach(r=>requestById.set(r.id,r));
   }
