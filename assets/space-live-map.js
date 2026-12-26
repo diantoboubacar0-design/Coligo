@@ -323,7 +323,7 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
     }
   }
 
-  async function routeToAddress(address, label = 'destination') {
+  async function routeToAddress(address, label = 'destination', coordinates = null) {
     const destination = String(address || '').trim();
     if (!destination) {
       setStatus('Adresse de destination manquante.', true);
@@ -347,14 +347,19 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
       } else {
         localMarker.setLatLng(localPosition);
       }
-      setStatus('Recherche de l’adresse de ' + label + '…');
-      const geocodeUrl = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=bf&q=' + encodeURIComponent(destination);
-      const response = await fetch(geocodeUrl, { headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error('Recherche d’adresse temporairement indisponible.');
-      const places = await response.json();
-      if (!places.length) throw new Error('Adresse introuvable. Vérifiez l’adresse de la mission.');
-      const place = places[0];
-      const target = [Number(place.lat), Number(place.lon)];
+      let target = null;
+      if (Array.isArray(coordinates) && coordinates.length === 2 && coordinates.every(value => Number.isFinite(Number(value)))) {
+        target = [Number(coordinates[0]), Number(coordinates[1])];
+      } else {
+        setStatus('Recherche de l’adresse de ' + label + '…');
+        const geocodeUrl = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=bf&q=' + encodeURIComponent(destination);
+        const response = await fetch(geocodeUrl, { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('Recherche d’adresse temporairement indisponible.');
+        const places = await response.json();
+        if (!places.length) throw new Error('Adresse introuvable. Vérifiez l’adresse de la mission.');
+        const place = places[0];
+        target = [Number(place.lat), Number(place.lon)];
+      }
       await drawRoute(localPosition, target);
       if (summary) summary.textContent = 'Itinéraire vers ' + label;
       const destinationMarker = L.marker(target).addTo(map).bindPopup('Point de ' + label);
@@ -420,12 +425,16 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
 
   window.addEventListener('coligo:driver-route', event => {
     const detail = event.detail || {};
-    routeToAddress(detail.address, detail.label || 'destination');
+    routeToAddress(detail.address, detail.label || 'destination', detail.coordinates || null);
   });
-  const requestedRoute = new URLSearchParams(location.search).get('route');
+  const routeParams = new URLSearchParams(location.search);
+  const requestedRoute = routeParams.get('route');
   if (space === 'driver' && requestedRoute) {
-    const routeLabel = new URLSearchParams(location.search).get('routeLabel') || 'destination';
-    setTimeout(() => routeToAddress(requestedRoute, routeLabel), 450);
+    const routeLabel = routeParams.get('routeLabel') || 'destination';
+    const routeLat = routeParams.get('routeLat');
+    const routeLng = routeParams.get('routeLng');
+    const routeCoordinates = routeLat !== null && routeLng !== null ? [Number(routeLat), Number(routeLng)] : null;
+    setTimeout(() => routeToAddress(requestedRoute, routeLabel, routeCoordinates), 450);
   }
 
   refreshButton?.addEventListener('click', refresh);
