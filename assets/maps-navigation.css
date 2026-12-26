@@ -158,3 +158,44 @@
  .admin-gps-stat,.admin-gps-row{transition:none}
  .admin-gps-stat:hover,.admin-gps-row:hover{transform:none}
 }
+
+
+/* ColiGo GPS navigation — improved touch-first map experience */
+.space-live-map-panel .snap-map-shell{position:relative;background:#eaf0f5;isolation:isolate}
+.space-live-map-panel #space-live-map{touch-action:pan-x pan-y;overscroll-behavior:contain}
+.space-live-map-panel .leaflet-container{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#e8eef3}
+.space-live-map-panel .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.86)!important}
+.space-live-map-panel .leaflet-control-zoom{border:0!important;box-shadow:0 4px 14px rgba(11,18,32,.16)!important}
+.space-live-map-panel .leaflet-control-zoom a{border:0!important;border-radius:10px!important;margin:4px 0!important;color:#0b1220!important;font-weight:800}
+.space-live-map-panel .leaflet-control-scale-line{border-radius:4px;font-weight:700}
+.space-live-map-panel .coligo-map-tools{max-width:calc(100% - 90px)}
+.space-live-map-panel .coligo-map-search{border:1px solid rgba(11,18,32,.12);min-height:52px}
+.space-live-map-panel .coligo-map-search input{font-family:inherit}
+.space-live-map-panel .coligo-map-action{min-height:42px;font-family:inherit}
+.space-live-map-panel .coligo-map-action.is-primary{box-shadow:0 5px 15px rgba(255,107,0,.24)}
+.space-live-map-panel .snap-map-top-controls{z-index:470;display:flex;flex-direction:column;gap:8px}
+.space-live-map-panel .snap-map-control{width:46px;height:46px;border:1px solid rgba(11,18,32,.1);border-radius:14px;background:rgba(255,255,255,.97);box-shadow:0 5px 16px rgba(11,18,32,.16);font-size:20px}
+.space-live-map-panel .snap-map-bottom-card{z-index:470;max-width:min(520px,calc(100% - 28px));padding:13px 15px}
+.space-live-map-panel .snap-map-bottom-card strong{display:block;font-size:13px;line-height:1.35}
+.space-live-map-panel .snap-map-bottom-card small{display:block;margin-top:3px;font-size:11px;line-height:1.5}
+.space-live-map-panel .leaflet-popup-content-wrapper{border-radius:13px;box-shadow:0 8px 24px rgba(11,18,32,.18)}
+.space-live-map-panel .leaflet-popup-content{margin:12px 14px}
+.space-live-map-panel .coligo-map-popup{font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+@media(max-width:680px){
+ .space-live-map-panel #space-live-map{height:calc(100svh - 215px);min-height:480px;max-height:780px}
+ .space-live-map-panel .coligo-map-tools{top:10px;left:10px;width:calc(100% - 82px);gap:8px}
+ .space-live-map-panel .coligo-map-search{min-height:48px;padding:4px 5px 4px 11px}
+ .space-live-map-panel .coligo-map-search input{min-height:38px;font-size:12px}
+ .space-live-map-panel .coligo-map-search button{min-height:38px;padding:8px 10px}
+ .space-live-map-panel .coligo-map-tool-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .space-live-map-panel .coligo-map-action{min-height:38px;padding:7px 8px;font-size:10px;white-space:nowrap}
+ .space-live-map-panel .snap-map-top-controls{top:10px;right:10px;gap:7px}
+ .space-live-map-panel .snap-map-control{width:42px;height:42px;border-radius:13px}
+ .space-live-map-panel .snap-map-bottom-card{left:10px;right:10px;bottom:10px;padding:10px 12px}
+ .space-live-map-panel .leaflet-bottom{bottom:78px}
+ .space-live-map-panel .leaflet-right{right:2px}
+}
+@media(max-width:380px){
+ .space-live-map-panel #space-live-map{min-height:450px}
+ .space-live-map-panel .coligo-map-action{font-size:9px}
+}
