@@ -1362,8 +1362,8 @@ async function loadClientMissions(){
   box.innerHTML=data.map(m=>{
     const request=requestById.get(m.request_id);
     const paymentState=request?paymentStateByRequest.get(request.id):null;
-    const canCode=['picked_up','in_transit'].includes(m.status);
     const issue=issueByMission.get(m.id);
+    const canCode=['picked_up','in_transit'].includes(m.status)&&issue?.status!=='open';
     const canReportIssue=m.status==='in_transit'&&!issue;
     const issueCategoryLabels={damaged:'Colis endommagé',wrong_item:'Mauvais colis / article',missing_item:'Colis incomplet',recipient_mismatch:'Mauvais destinataire',other:'Autre problème'};
     const canPayPersonal=request?.request_type==='personal'
@@ -1375,7 +1375,7 @@ async function loadClientMissions(){
     return `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <strong>Mission #${esc(m.id.slice(0,8))}</strong>
-        <span class="pill ${m.status==='completed'?'ok':(m.status==='cancelled'?'bad':'warn')}">${esc(m.status)}</span>
+        <span class="pill ${m.status==='completed'?'ok':(m.status==='cancelled'?'bad':'warn')}">${esc(({assigned:'Livreur confirmé',pickup_started:'Vers le point de récupération',picked_up:'Colis récupéré',in_transit:'En route vers vous',completed:'Livré',cancelled:'Annulé'})[m.status]||m.status)}</span>
         ${m.photo_required?'<span class="pill neutral">Photo requise</span>':''}
       </div>
       <p class="muted" style="font-size:12px;margin:6px 0">Mise à jour : ${fmtDate(m.updated_at)}</p>
