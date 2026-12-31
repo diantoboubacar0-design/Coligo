@@ -19,12 +19,37 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
       #coligo-chat-conversations{display:grid;gap:8px;max-height:620px;overflow:auto}
       #coligo-chat-messages{height:420px;max-height:60vh;overflow:auto;display:flex;flex-direction:column;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0;background:var(--surface,#f8fafc)}
       #coligo-chat-conversations>button{min-height:64px}
-      @media(max-width:760px){#coligo-chat-workspace{grid-template-columns:minmax(0,1fr)}#coligo-chat-conversations{max-height:240px}#coligo-chat-messages{height:360px;max-height:52vh}}
+      #coligo-chat-thread-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      #coligo-chat-back{display:none}
+      @media(max-width:760px){
+        #coligo-chat-workspace{display:block;margin-top:8px}
+        #coligo-chat-list-panel,#coligo-chat-thread-panel{padding:10px;border-radius:12px}
+        #coligo-chat-conversations{max-height:none;overflow:visible;gap:7px}
+        #coligo-chat-conversations>button{min-height:58px;padding:10px!important;font-size:14px;white-space:normal}
+        #coligo-chat-filters{flex-wrap:nowrap!important;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
+        #coligo-chat-filters button{flex:0 0 auto;min-height:36px}
+        #coligo-chat-search{box-sizing:border-box;min-height:42px;font-size:16px}
+        #coligo-chat-thread-panel{display:none}
+        #coligo-chat-workspace.chat-thread-active #coligo-chat-list-panel{display:none}
+        #coligo-chat-workspace.chat-thread-active #coligo-chat-thread-panel{display:block}
+        #coligo-chat-back{display:inline-flex;min-height:38px}
+        #coligo-chat-messages{height:calc(100dvh - 330px);min-height:220px;max-height:52vh;padding:9px;margin:8px 0}
+        #coligo-chat-messages>div{max-width:92%!important;font-size:14px}
+        #coligo-chat-form{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px!important}
+        #coligo-chat-body{box-sizing:border-box;width:100%;min-width:0!important;min-height:44px;max-height:112px;font-size:16px;padding:10px}
+        #coligo-chat-send{min-height:44px;padding:0 14px}
+        #coligo-chat-thread-panel .btn{min-height:36px}
+        #coligo-chat-thread-panel label.btn{display:inline-flex;align-items:center}
+        #coligo-chat-thread-panel #coligo-chat-private-note-wrap textarea{box-sizing:border-box;width:100%;font-size:16px}
+        #coligo-chat-thread-panel #coligo-chat-quick-replies{overflow-x:auto;flex-wrap:nowrap!important;padding-bottom:4px}
+        #coligo-chat-thread-panel #coligo-chat-quick-replies button{flex:0 0 auto}
+        #coligo-chat-status{font-size:12px}
+      }
     </style>
     <div id="coligo-chat-workspace">
       <section id="coligo-chat-list-panel" aria-label="Liste des conversations"><h3 style="margin:0 0 8px">Conversations</h3><div id="coligo-chat-conversations">Chargement des conversations…</div></section>
       <section id="coligo-chat-thread-panel" aria-label="Discussion en cours">
-        <h3 style="margin:0 0 8px">Discussion</h3>
+        <div id="coligo-chat-thread-heading"><button type="button" class="btn btn-outline btn-sm" id="coligo-chat-back">← Conversations</button><h3 style="margin:0 0 8px">Discussion</h3></div>
         <div id="coligo-chat-compose-hint" class="muted" style="font-size:13px;margin:4px 0">Sélectionnez une conversation pour afficher les messages.</div>
         <div id="coligo-chat-messages" aria-live="polite">Aucune discussion sélectionnée.</div>
         <div id="coligo-chat-private-note-wrap" style="display:none;margin:8px 0"><label for="coligo-chat-private-note">Note privée (visible uniquement par vous)</label><textarea id="coligo-chat-private-note" rows="2" maxlength="2000" style="width:100%" placeholder="Ajouter une note privée…"></textarea><button type="button" class="btn btn-outline btn-sm" id="coligo-chat-note-save">Enregistrer la note</button></div>
@@ -295,6 +320,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
       const { data, error } = await supabase.rpc('get_or_create_coligo_conversation', args);
       if (error) throw error;
       conversationId = data;
+      document.getElementById('coligo-chat-workspace')?.classList.add('chat-thread-active');
       if (chatChannel) await supabase.removeChannel(chatChannel);
       chatChannel = supabase.channel('coligo-chat-presence-' + conversationId, { config: { presence: { key: currentUserId } } });
       chatChannel.on('presence', { event: 'sync' }, () => { const peers=Object.keys(chatChannel.presenceState()).filter(id=>id!==currentUserId); if(peers.length)setStatus('Votre interlocuteur est en ligne.'); });
@@ -335,6 +361,10 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
       return;
     }
     openConversation(button.dataset.coligoChatKind, button.dataset.coligoChatTarget);
+  });
+  document.getElementById('coligo-chat-back')?.addEventListener('click', () => {
+    document.getElementById('coligo-chat-workspace')?.classList.remove('chat-thread-active');
+    root.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   refresh.addEventListener('click', async () => {
     refresh.disabled = true;
