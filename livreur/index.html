@@ -502,6 +502,22 @@ async function loadMissionProgress(){
       ${action}
     </div>`;
   }).join('');
+  box.querySelectorAll('[data-coligo-chat-kind][data-coligo-chat-target]').forEach(button=>{
+    button.addEventListener('click',event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      button.disabled=true;
+      button.textContent='Ouverture de la conversation…';
+      window.dispatchEvent(new CustomEvent('coligo:open-chat',{detail:{
+        kind:button.dataset.coligoChatKind,
+        targetId:button.dataset.coligoChatTarget,
+        label:'Client · Mission de livraison'
+      }}));
+      window.setTimeout(()=>{
+        if(button.isConnected){button.disabled=false;button.textContent='Contacter le client';}
+      },1800);
+    });
+  });
   box.querySelectorAll('[data-arrive-pickup]').forEach(b=>b.onclick=()=>markDriverArrivedAtPickup(b.dataset.arrivePickup));
   box.querySelectorAll('[data-advance]').forEach(b=>b.onclick=()=>advanceMission(b.dataset.advance,b.dataset.next));
   box.querySelectorAll('[data-verify-proof]').forEach(b=>b.onclick=()=>verifyMissionProof(b.dataset.verifyProof,b.dataset.photo==='yes'));
