@@ -6,6 +6,7 @@ const isWorkspaceRoute = document.body.classList.contains('client-space') || !!d
 const isRestaurantMessagesPage = document.body.dataset.merchantSpace === 'restaurant' && workspacePage === 'messages';
 if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pathname.indexOf('/livreur/') !== -1 || document.body.dataset.merchantSpace === 'restaurant')) {
   const isRestaurantChat = document.body.dataset.merchantSpace === 'restaurant';
+  const isDriverChat = location.pathname.indexOf('/livreur/') !== -1;
   root.innerHTML = `
     <div class="panel-h"><div><h2>Messagerie ColiGo</h2><p>${isRestaurantChat ? 'Échangez avec vos clients et vos livreurs privés, commande par commande.' : 'Vos échanges privés avec les clients liés à vos livraisons.'}</p></div><button class="btn btn-outline btn-sm" type="button" id="coligo-chat-refresh">Actualiser</button></div>
     <p id="coligo-chat-status" class="muted" role="status">Chargement de vos conversations…</p>
@@ -234,7 +235,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
         const card = document.createElement('div');
         card.style.cssText = 'padding:8px 10px;margin:6px 0;border-radius:10px;background:' + (item.sender_user_id === currentUserId ? '#eef2ff' : '#f1f5f9');
         const who = document.createElement('strong');
-        who.textContent = item.sender_user_id === currentUserId ? 'Vous' : 'Votre interlocuteur';
+        who.textContent = item.sender_user_id === currentUserId ? 'Vous' : (isDriverChat ? 'Client' : 'Votre interlocuteur');
         const date = document.createElement('small');
         date.textContent = ' · ' + fmt(item.created_at);
         const content = document.createElement('p');
@@ -301,11 +302,11 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
       body.disabled = false;
       fileInput.disabled = false; reportButton.disabled = false; noteWrap.style.display='block';
       const {data:noteData}=await supabase.from('coligo_conversation_settings').select('private_note').eq('conversation_id',conversationId).eq('user_id',currentUserId).maybeSingle(); privateNote.value=noteData?.private_note||'';
-      if (composeHint) composeHint.textContent = label || 'Conversation ouverte';
+      if (composeHint) composeHint.textContent = isDriverChat ? 'Discussion avec le client · Livraison' : (label || 'Conversation ouverte');
       root.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       await loadMessages();
       await renderConversationList();
-      setStatus(kind === 'shop' ? 'Conversation avec la Boutique / le Restaurant ouverte.' : 'Conversation avec le livreur ouverte.');
+      setStatus(kind === 'shop' ? 'Conversation avec la Boutique / le Restaurant ouverte.' : (isDriverChat ? 'Conversation avec le client ouverte.' : 'Conversation avec le livreur ouverte.'));
     } catch (error) {
       conversationId = null;
       send.disabled = true;
