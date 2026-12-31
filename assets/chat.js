@@ -276,15 +276,47 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
         if (item.attachment_path) { const {data:signed}=await supabase.storage.from('coligo-chat-attachments').createSignedUrl(item.attachment_path,300); if(signed?.signedUrl){const link=document.createElement('a');link.href=signed.signedUrl;link.target='_blank';link.rel='noopener';link.textContent=item.attachment_name||'Ouvrir la pièce jointe';link.className='btn btn-outline btn-sm';card.append(link);if((item.attachment_mime||'').startsWith('image/')){const img=document.createElement('img');img.src=signed.signedUrl;img.alt='Image jointe';img.style.cssText='display:block;max-width:180px;max-height:160px;border-radius:8px;margin-top:6px';card.append(img);}}}
         const tools = document.createElement('div');
         tools.className = 'coligo-chat-message-actions';
-        tools.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;max-width:100%;min-width:0;margin-top:6px';
-        const copy = document.createElement('button');
-        copy.type = 'button'; copy.className = 'btn btn-outline btn-sm'; copy.textContent = 'Copier';
-        copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(item.body || ''); setStatus('Message copié.'); } catch (_) { setStatus('Copie non disponible sur cet appareil.', true); } });
-        const replyBtn=document.createElement('button');replyBtn.type='button';replyBtn.className='btn btn-outline btn-sm';replyBtn.textContent='Répondre';replyBtn.addEventListener('click',()=>{body.dataset.replyTo=item.id;body.placeholder='Répondre à ce message…';body.focus();});tools.append(replyBtn);
-        for(const emoji of ['👍','❤️','😂','✅']){const react=document.createElement('button');react.type='button';react.className='btn btn-outline btn-sm';react.textContent=emoji;react.addEventListener('click',async()=>{const {error:e}=await supabase.from('coligo_message_reactions').insert({message_id:item.id,conversation_id:conversationId,user_id:currentUserId,reaction:emoji});if(e && e.code!=='23505')setStatus('Réaction impossible : '+e.message,true);});tools.append(react);}
-        if(item.sender_user_id===currentUserId&&!item.deleted_at&&Date.now()-new Date(item.created_at).getTime()<15*60*1000){const edit=document.createElement('button');edit.type='button';edit.className='btn btn-outline btn-sm';edit.textContent='Modifier';edit.addEventListener('click',async()=>{const next=prompt('Modifier votre message',item.body);if(next===null||!next.trim())return;const {error:e}=await supabase.from('coligo_messages').update({body:next.trim()}).eq('id',item.id);if(e)setStatus('Modification impossible : '+e.message,true);else loadMessages();});const del=document.createElement('button');del.type='button';del.className='btn btn-outline btn-sm';del.textContent='Supprimer';del.addEventListener('click',async()=>{if(!confirm('Supprimer ce message ?'))return;const {error:e}=await supabase.rpc('delete_coligo_message',{p_message_id:item.id});if(e)setStatus('Suppression impossible : '+e.message,true);else loadMessages();});tools.append(edit,del);}
+        tools.style.cssText = 'display:flex;justify-content:flex-start;max-width:100%;min-width:0;margin-top:5px;position:relative';
+        const menu = document.createElement('details');
+        menu.className = 'coligo-chat-message-menu';
+        menu.style.cssText = 'position:relative';
+        const menuToggle = document.createElement('summary');
+        menuToggle.textContent = '⋮';
+        menuToggle.setAttribute('aria-label', 'Actions du message');
+        menuToggle.title = 'Actions du message';
+        menuToggle.style.cssText = 'list-style:none;cursor:pointer;display:grid;place-items:center;width:28px;height:25px;border:1px solid #dbe2ea;border-radius:8px;color:#64748b;background:transparent;font-size:20px;font-weight:700;line-height:1';
+        const menuPanel = document.createElement('div');
+        menuPanel.style.cssText = 'position:absolute;z-index:20;left:0;bottom:30px;display:grid;grid-template-columns:1fr;gap:5px;min-width:145px;padding:7px;background:var(--panel,#fff);border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.16)';
+        const addMenuAction = (label, handler) => {
+          const action = document.createElement('button');
+          action.type = 'button';
+          action.className = 'btn btn-outline btn-sm';
+          action.textContent = label;
+          action.style.cssText = 'width:100%;min-height:32px;text-align:left;justify-content:flex-start;white-space:nowrap';
+          action.addEventListener('click', async () => { menu.open = false; await handler(); });
+          menuPanel.append(action);
+          return action;
+        };
+        addMenuAction('Répondre', () => { body.dataset.replyTo=item.id; body.placeholder='Répondre à ce message…'; body.focus(); });
+        const stickers = document.createElement('div');
+        stickers.style.cssText = 'display:flex;justify-content:space-around;gap:4px;padding:3px 0';
+        for (const emoji of ['👍','❤️','😂','✅']) {
+          const react=document.createElement('button');
+          react.type='button'; react.textContent=emoji; react.title='Réagir '+emoji;
+          react.style.cssText='border:0;background:transparent;border-radius:7px;padding:5px;font-size:18px;cursor:pointer';
+          react.addEventListener('click',async()=>{menu.open=false;const {error:e}=await supabase.from('coligo_message_reactions').insert({message_id:item.id,conversation_id:conversationId,user_id:currentUserId,reaction:emoji});if(e && e.code!=='23505')setStatus('Réaction impossible : '+e.message,true);});
+          stickers.append(react);
+        }
+        menuPanel.append(stickers);
+        if(item.sender_user_id===currentUserId&&!item.deleted_at&&Date.now()-new Date(item.created_at).getTime()<15*60*1000){
+          addMenuAction('Modifier',async()=>{const next=prompt('Modifier votre message',item.body);if(next===null||!next.trim())return;const {error:e}=await supabase.from('coligo_messages').update({body:next.trim()}).eq('id',item.id);if(e)setStatus('Modification impossible : '+e.message,true);else loadMessages();});
+          addMenuAction('Supprimer',async()=>{if(!confirm('Supprimer ce message ?'))return;const {error:e}=await supabase.rpc('delete_coligo_message',{p_message_id:item.id});if(e)setStatus('Suppression impossible : '+e.message,true);else loadMessages();});
+        }
+        addMenuAction('Copier',async()=>{try{await navigator.clipboard.writeText(item.body||'');setStatus('Message copié.');}catch(_){setStatus('Copie non disponible sur cet appareil.',true);}});
+        menu.append(menuToggle,menuPanel);
+        tools.append(menu);
         if(item.sender_user_id===currentUserId&&item.read_at)date.append(document.createTextNode(' · Lu'));
-        tools.append(copy); card.append(tools);
+        card.append(tools);
         messages.append(card);
       }
     }
