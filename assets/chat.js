@@ -7,20 +7,36 @@ const isRestaurantMessagesPage = document.body.dataset.merchantSpace === 'restau
 if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pathname.indexOf('/livreur/') !== -1 || document.body.dataset.merchantSpace === 'restaurant')) {
   const isRestaurantChat = document.body.dataset.merchantSpace === 'restaurant';
   root.innerHTML = `
-    <div class="panel-h"><div><h2>Messagerie ColiGo</h2><p>${isRestaurantChat ? 'Échangez avec vos clients et vos livreurs privés, commande par commande.' : 'Échange privé lié à une commande ou une livraison.'}</p></div><button class="btn btn-outline btn-sm" type="button" id="coligo-chat-refresh">Actualiser</button></div>
+    <div class="panel-h"><div><h2>Messagerie ColiGo</h2><p>${isRestaurantChat ? 'Échangez avec vos clients et vos livreurs privés, commande par commande.' : 'Vos échanges privés avec les clients liés à vos livraisons.'}</p></div><button class="btn btn-outline btn-sm" type="button" id="coligo-chat-refresh">Actualiser</button></div>
     <p id="coligo-chat-status" class="muted" role="status">Chargement de vos conversations…</p>
-    <input id="coligo-chat-search" type="search" aria-label="Rechercher une conversation" placeholder="Rechercher un nom, une commande ou un message…" style="width:100%;margin:8px 0;padding:10px;border:1px solid #dbe2ea;border-radius:10px"><div id="coligo-chat-filters" role="group" aria-label="Filtrer les conversations" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-primary btn-sm" data-chat-filter="all">Toutes</button>${isRestaurantChat ? '<button type="button" class="btn btn-outline btn-sm" data-chat-filter="shop">Clients</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="courier">Livreurs</button>' : ''}<button type="button" class="btn btn-outline btn-sm" data-chat-filter="unread">Non lus</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="read">Lus</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="recent">Récents</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="archived">Archivés</button></div>${isRestaurantChat ? '<div id="coligo-chat-courier-shortcuts" style="display:grid;gap:8px;margin:8px 0"></div>' : ''}
-    <div id="coligo-chat-conversations" aria-label="Mes conversations" style="display:grid;gap:8px;margin:10px 0">Chargement des conversations…</div>
-    <div id="coligo-chat-messages" aria-live="polite" style="max-height:360px;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin:10px 0">Sélectionnez une conversation.</div>
-    <div id="coligo-chat-compose-hint" class="muted" style="font-size:12px;margin:4px 0">Sélectionnez une conversation pour écrire.</div>
-    <div id="coligo-chat-private-note-wrap" style="display:none;margin:8px 0"><label for="coligo-chat-private-note">Note privée (visible uniquement par vous)</label><textarea id="coligo-chat-private-note" rows="2" maxlength="2000" style="width:100%" placeholder="Ajouter une note privée…"></textarea><button type="button" class="btn btn-outline btn-sm" id="coligo-chat-note-save">Enregistrer la note</button></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><label class="btn btn-outline btn-sm" for="coligo-chat-file">Joindre photo/PDF</label><input id="coligo-chat-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden disabled><label style="font-size:12px"><input id="coligo-chat-sound" type="checkbox"> Son des nouveaux messages</label><button type="button" class="btn btn-outline btn-sm" id="coligo-chat-report" disabled>Signaler</button></div><div id="coligo-chat-attachment-preview" class="muted" style="font-size:12px"></div>
-    ${isRestaurantChat ? '<div id="coligo-chat-quick-replies" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Bonjour, nous avons bien reçu votre message.">Accueil</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Votre commande est en préparation.">En préparation</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Votre commande est prête.">Commande prête</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Le livreur est en route.">Livreur en route</button></div>' : ''}
-    <form id="coligo-chat-form" style="display:flex;gap:8px;flex-wrap:wrap">
-      <textarea id="coligo-chat-body" rows="2" maxlength="2000" placeholder="Écrire un message…" aria-label="Votre message" style="flex:1;min-width:220px" disabled></textarea>
-      <button class="btn btn-primary" id="coligo-chat-send" type="submit" disabled>Envoyer</button>
-    </form>
-    <small id="coligo-chat-counter" class="muted">0 / 2 000</small>`;
+    <input id="coligo-chat-search" type="search" aria-label="Rechercher une conversation" placeholder="Rechercher un client, une commande ou un message…" style="width:100%;margin:8px 0;padding:10px;border:1px solid #dbe2ea;border-radius:10px">
+    <div id="coligo-chat-filters" role="group" aria-label="Filtrer les conversations" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-primary btn-sm" data-chat-filter="all">Toutes</button>${isRestaurantChat ? '<button type="button" class="btn btn-outline btn-sm" data-chat-filter="shop">Clients</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="courier">Livreurs</button>' : ''}<button type="button" class="btn btn-outline btn-sm" data-chat-filter="unread">Non lus</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="read">Lus</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="recent">Récents</button><button type="button" class="btn btn-outline btn-sm" data-chat-filter="archived">Archivés</button></div>
+    ${isRestaurantChat ? '<div id="coligo-chat-courier-shortcuts" style="display:grid;gap:8px;margin:8px 0"></div>' : ''}
+    <style>
+      #coligo-chat-workspace{display:grid;grid-template-columns:minmax(250px,.85fr) minmax(0,1.6fr);gap:14px;align-items:start;margin-top:12px}
+      #coligo-chat-list-panel,#coligo-chat-thread-panel{border:1px solid #e2e8f0;border-radius:14px;padding:12px;min-width:0;background:var(--panel,#fff)}
+      #coligo-chat-conversations{display:grid;gap:8px;max-height:620px;overflow:auto}
+      #coligo-chat-messages{height:420px;max-height:60vh;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0;background:var(--surface,#f8fafc)}
+      #coligo-chat-conversations>button{min-height:64px}
+      @media(max-width:760px){#coligo-chat-workspace{grid-template-columns:minmax(0,1fr)}#coligo-chat-conversations{max-height:240px}#coligo-chat-messages{height:360px;max-height:52vh}}
+    </style>
+    <div id="coligo-chat-workspace">
+      <section id="coligo-chat-list-panel" aria-label="Liste des conversations"><h3 style="margin:0 0 8px">Conversations</h3><div id="coligo-chat-conversations">Chargement des conversations…</div></section>
+      <section id="coligo-chat-thread-panel" aria-label="Discussion en cours">
+        <h3 style="margin:0 0 8px">Discussion</h3>
+        <div id="coligo-chat-compose-hint" class="muted" style="font-size:13px;margin:4px 0">Sélectionnez une conversation pour afficher les messages.</div>
+        <div id="coligo-chat-messages" aria-live="polite">Aucune discussion sélectionnée.</div>
+        <div id="coligo-chat-private-note-wrap" style="display:none;margin:8px 0"><label for="coligo-chat-private-note">Note privée (visible uniquement par vous)</label><textarea id="coligo-chat-private-note" rows="2" maxlength="2000" style="width:100%" placeholder="Ajouter une note privée…"></textarea><button type="button" class="btn btn-outline btn-sm" id="coligo-chat-note-save">Enregistrer la note</button></div>
+        ${isRestaurantChat ? '<div id="coligo-chat-quick-replies" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Bonjour, nous avons bien reçu votre message.">Accueil</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Votre commande est en préparation.">En préparation</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Votre commande est prête.">Commande prête</button><button type="button" class="btn btn-outline btn-sm" data-quick-reply="Le livreur est en route.">Livreur en route</button></div>' : ''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><label class="btn btn-outline btn-sm" for="coligo-chat-file">Joindre photo/PDF</label><input id="coligo-chat-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden disabled><label style="font-size:12px"><input id="coligo-chat-sound" type="checkbox"> Son des nouveaux messages</label><button type="button" class="btn btn-outline btn-sm" id="coligo-chat-report" disabled>Signaler</button></div><div id="coligo-chat-attachment-preview" class="muted" style="font-size:12px"></div>
+        <form id="coligo-chat-form" style="display:flex;gap:8px;flex-wrap:wrap">
+          <textarea id="coligo-chat-body" rows="2" maxlength="2000" placeholder="Écrire un message…" aria-label="Votre message" style="flex:1;min-width:180px" disabled></textarea>
+          <button class="btn btn-primary" id="coligo-chat-send" type="submit" disabled>Envoyer</button>
+        </form>
+        <small id="coligo-chat-counter" class="muted">0 / 2 000</small>
+      </section>
+    </div>`;
+
   let conversationId = null;
   let currentUserId = null;
   const status = document.getElementById('coligo-chat-status');
