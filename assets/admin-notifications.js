@@ -13,29 +13,31 @@ if(guard){
   const recipient=$('notification-recipient');
   const {data:users,error}=await supabase.rpc('admin_list_users');
   if(error){
-    recipient.innerHTML='<option value="all">Tous les utilisateurs</option>';
+    recipient.innerHTML='<option value="all">Tous les utilisateurs</option><optgroup label="Espaces ColiGo"><option value="group:client">Tous les clients</option><option value="group:livreur">Tous les livreurs</option><option value="group:boutique">Toutes les boutiques</option><option value="group:restaurant">Tous les restaurants</option></optgroup>';
     status('Liste des comptes indisponible : '+error.message,false);
   }else{
     const sorted=(users||[]).slice().sort((a,b)=>String(a.display_name||a.email||'').localeCompare(String(b.display_name||b.email||''),'fr'));
-    recipient.innerHTML='<option value="all">Tous les utilisateurs ('+sorted.length+' comptes chargés)</option>'+sorted.map(u=>{
+    recipient.innerHTML='<option value="all">Tous les utilisateurs ('+sorted.length+' comptes chargés)</option><optgroup label="Espaces ColiGo"><option value="group:client">Tous les clients</option><option value="group:livreur">Tous les livreurs</option><option value="group:boutique">Toutes les boutiques</option><option value="group:restaurant">Tous les restaurants</option></optgroup><optgroup label="Compte individuel">'+sorted.map(u=>{
       const label=(u.display_name||u.email||u.user_id)+' · '+(u.email||u.user_id);
       return '<option value="'+esc(u.user_id)+'">'+esc(label)+'</option>';
-    }).join('');
+    }).join('')+'</optgroup>';
   }
   $('admin-notification-form').addEventListener('submit',async event=>{
     event.preventDefault();
     const title=$('notification-title').value.trim();
     const body=$('notification-body').value.trim();
-    const target=recipient.value==='all'?null:recipient.value;
+    const selected=recipient.value;
+    const group=selected.startsWith('group:')?selected.slice(6):null;
+    const target=selected==='all'||group?null:selected;
     const link=$('notification-link').value;
     if(!title||!body){status('Le titre et le message sont obligatoires.',false);return;}
-    const label=target?'cet utilisateur':'tous les utilisateurs';
+    const label=group?({client:'tous les clients',livreur:'tous les livreurs',boutique:'toutes les boutiques',restaurant:'tous les restaurants'}[group]):(target?'cet utilisateur':'tous les utilisateurs');
     if(!confirm('Confirmer l’envoi de cette notification à '+label+' ?'))return;
     const button=$('notification-send');button.disabled=true;status('Envoi en cours…');
     try{
-      const {data,error}=await supabase.rpc('admin_send_user_notification',{
-        p_title:title,p_body:body,p_target_user:target,p_deep_link:link
-      });
+      const {data,error}=group
+        ?await supabase.rpc('admin_send_user_notification_group',{p_title:title,p_body:body,p_target_group:group,p_deep_link:link})
+        :await supabase.rpc('admin_send_user_notification',{p_title:title,p_body:body,p_target_user:target,p_deep_link:link});
       if(error)throw error;
       status('Notification envoyée à '+Number(data||0)+' compte(s).');
       $('notification-title').value='';$('notification-body').value='';
