@@ -318,7 +318,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
         menuPanel.append(stickers);
         if(item.sender_user_id===currentUserId&&!item.deleted_at){
           addMenuAction('Modifier',async()=>{const next=prompt('Modifier votre message',item.body);if(next===null||!next.trim())return;const {error:e}=await supabase.from('coligo_messages').update({body:next.trim()}).eq('id',item.id);if(e)setStatus('Modification impossible : '+e.message,true);else loadMessages();});
-          addMenuAction('Supprimer',async()=>{if(!confirm('Supprimer ce message ?'))return;const {error:e}=await supabase.rpc('delete_coligo_message',{p_message_id:item.id});if(e)setStatus('Suppression impossible : '+e.message,true);else loadMessages();});
+          addMenuAction('Supprimer',async()=>{if(!confirm('Supprimer ce message ?'))return;const {data,error:e}=await supabase.rpc('delete_coligo_message',{p_message_id:item.id});if(e){setStatus('Suppression impossible : '+e.message,true);return;}if(data!==true){setStatus('Le message n’a pas été supprimé. Vérifie que tu es bien son auteur.',true);return;}setStatus('Message supprimé.');await loadMessages();});
         }
         addMenuAction('Copier',async()=>{try{await navigator.clipboard.writeText(item.body||'');setStatus('Message copié.');}catch(_){setStatus('Copie non disponible sur cet appareil.',true);}});
         menu.append(menuToggle,menuPanel);
