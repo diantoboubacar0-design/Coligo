@@ -79,7 +79,7 @@
   </div>
 </div>
 
-<script src="../assets/workspace-pages.js?v=workspace-pages-driver-gps-actions-side-20261226-2"></script>
+<script src="../assets/workspace-pages.js?v=workspace-pages-driver-gps-actions-side-20261231-1"></script>
 <script src="../assets/config.js"></script>
 <script type="module">
 import { supabase } from '../assets/supabase-client.js';
@@ -110,7 +110,7 @@ function packagePhotoAttachment(url,path,fallbackDate){
     </div>
   </div>`;
 }
-function setMsg(t,type='info'){ const el=q('driver-msg'); if(!el) return; el.style.color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); el.textContent=t; }
+function setMsg(t,type='info'){ const color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); [q('driver-msg'),q('driver-progress-msg')].filter(Boolean).forEach(el=>{el.style.color=color;el.textContent=t;}); }
 
 let currentUserId = g?.user?.id || null;
 let missions = [];
