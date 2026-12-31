@@ -17,7 +17,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
       #coligo-chat-workspace{display:grid;grid-template-columns:minmax(250px,.85fr) minmax(0,1.6fr);gap:14px;align-items:start;margin-top:12px}
       #coligo-chat-list-panel,#coligo-chat-thread-panel{border:1px solid #e2e8f0;border-radius:14px;padding:12px;min-width:0;background:var(--panel,#fff)}
       #coligo-chat-conversations{display:grid;gap:8px;max-height:620px;overflow:auto}
-      #coligo-chat-messages{height:420px;max-height:60vh;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0;background:var(--surface,#f8fafc)}
+      #coligo-chat-messages{height:420px;max-height:60vh;overflow:auto;display:flex;flex-direction:column;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0;background:var(--surface,#f8fafc)}
       #coligo-chat-conversations>button{min-height:64px}
       @media(max-width:760px){#coligo-chat-workspace{grid-template-columns:minmax(0,1fr)}#coligo-chat-conversations{max-height:240px}#coligo-chat-messages{height:360px;max-height:52vh}}
     </style>
@@ -233,7 +233,9 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
     } else {
       for (const item of [...data].reverse()) {
         const card = document.createElement('div');
-        card.style.cssText = 'padding:8px 10px;margin:6px 0;border-radius:10px;background:' + (item.sender_user_id === currentUserId ? '#eef2ff' : '#f1f5f9');
+        const isOwnMessage = item.sender_user_id === currentUserId;
+        card.style.cssText = 'box-sizing:border-box;width:fit-content;max-width:85%;padding:10px 12px;margin:6px 0;border-radius:14px;align-self:' + (isOwnMessage ? 'flex-end' : 'flex-start') + ';background:' + (isOwnMessage ? '#e7f0ff' : '#f1f5f9') + ';border:1px solid ' + (isOwnMessage ? '#c7dcff' : '#e2e8f0') + ';overflow-wrap:anywhere';
+
         const who = document.createElement('strong');
         who.textContent = item.sender_user_id === currentUserId ? 'Vous' : (isDriverChat ? 'Client' : 'Votre interlocuteur');
         const date = document.createElement('small');
