@@ -36,9 +36,9 @@ async function main(){
     }
     const { data: reqs, error } = await supabase.from('withdrawal_requests').select('id,amount_xof,status,requested_at,review_reason,payout_phone').eq('owner_user_id', g.user.id).eq('merchant_space', space).order('requested_at',{ascending:false}).limit(20);
     const box=q('wd-body');
-    if(error){ box.innerHTML = `<tr><td colspan="${space === 'restaurant' ? 5 : 4}">Erreur: ${esc(error.message)}</td></tr>`; return; }
+    if(error){ box.innerHTML = `<tr><td colspan="5">Erreur: ${esc(error.message)}</td></tr>`; return; }
     if(!reqs || !reqs.length){ box.innerHTML = `<tr class="empty-row"><td colspan="${space === 'restaurant' ? 5 : 4}">Aucune demande de retrait.</td></tr>`; return; }
-    box.innerHTML = reqs.map(r=>`<tr><td>${money(r.amount_xof)}</td>${space === 'restaurant' ? `<td>${esc(r.payout_phone || '-')}</td>` : ''}<td>${pill(r.status)}</td><td>${new Date(r.requested_at).toLocaleString('fr-FR')}</td><td>${esc(r.review_reason||'-')}</td></tr>`).join('');
+    box.innerHTML = reqs.map(r=>`<tr><td>${money(r.amount_xof)}</td><td>${esc(r.payout_phone || '-')}</td><td>${pill(r.status)}</td><td>${new Date(r.requested_at).toLocaleString('fr-FR')}</td><td>${esc(r.review_reason||'-')}</td></tr>`).join('');
   }
 
   const form=q('wd-form');
