@@ -694,7 +694,7 @@ function selectedProfessionalKind(){
   if(v==='livreur') return 'livreur';
   if(v==='commerce:boutique') return 'boutique';
   if(v==='commerce:restaurant') return 'restaurant';
-  if(v==='entreprise') return 'enterprise';
+  if(v==='entreprise') return 'entreprise';
   return 'entreprise';
 }
 function hasApprovedIdentityDocuments(){
@@ -713,7 +713,7 @@ function updateIdentityOptions(){
   const hasProfessionalRole=(currentLoadedRoles||[]).some(r=>['livreur','commerce','entreprise'].includes(r.role)&&['pending','approved'].includes(r.status));
   const roleApproved=(currentLoadedRoles||[]).some(r=>['livreur','commerce','entreprise'].includes(r.role)&&r.status==='approved');
   const allVerificationsApproved=hasApprovedIdentityDocuments()&&roleApproved;
-  const shouldShow=['livreur','commerce:boutique','commerce:restaurant'].includes(roleValue)||hasProfessionalRole;
+  const shouldShow=['livreur','commerce:boutique','commerce:restaurant'].includes(roleValue);
   section.style.display=allVerificationsApproved?'none':(shouldShow?'block':'none');
   if(!shouldShow) return;
   // Les trois champs sont toujours affichés : aucun sélecteur ne peut masquer les faces.

@@ -79,7 +79,7 @@
   </div>
 </div>
 
-<script src="../assets/workspace-pages.js?v=workspace-pages-driver-gps-actions-side-20261226-2"></script>
+<script src="../assets/workspace-pages.js?v=workspace-pages-driver-gps-actions-side-20261231-1"></script>
 <script src="../assets/config.js"></script>
 <script type="module">
 import { supabase } from '../assets/supabase-client.js';
@@ -110,7 +110,7 @@ function packagePhotoAttachment(url,path,fallbackDate){
     </div>
   </div>`;
 }
-function setMsg(t,type='info'){ const el=q('driver-msg'); if(!el) return; el.style.color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); el.textContent=t; }
+function setMsg(t,type='info'){ const color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); [q('driver-msg'),q('progress-msg'),q('driver-progress-msg')].filter(Boolean).forEach(el=>{el.style.color=color;el.textContent=t;}); }
 
 let currentUserId = g?.user?.id || null;
 let missions = [];
@@ -560,8 +560,10 @@ async function advanceMission(missionId,nextStatus){
     }
     const {error}=await supabase.rpc('delivery_advance_mission',{p_mission_id:missionId,p_next_status:nextStatus});
     if(error)throw error;
-    if(nextStatus==='picked_up' && destination?.dropoff_address){
-      const params=new URLSearchParams({page:'gps',route:destination.dropoff_address,routeLabel:'destinataire'});
+    const hasDropoffCoordinates = destination?.dropoff_latitude!=null && destination?.dropoff_longitude!=null
+      && Number.isFinite(Number(destination.dropoff_latitude)) && Number.isFinite(Number(destination.dropoff_longitude));
+    if(nextStatus==='picked_up' && (destination?.dropoff_address || hasDropoffCoordinates)){
+      const params=new URLSearchParams({page:'gps',route:destination.dropoff_address||'Destination GPS',routeLabel:'destinataire'});
       if(destination.dropoff_latitude!=null&&destination.dropoff_longitude!=null){
         params.set('routeLat',destination.dropoff_latitude);
         params.set('routeLng',destination.dropoff_longitude);
@@ -573,7 +575,17 @@ async function advanceMission(missionId,nextStatus){
     setMsg('Étape enregistrée.', 'ok');
     await loadMissionProgress();
     await loadMissions();
-  }catch(e){setMsg(e.message||String(e),'err');if(btn)btn.disabled=false;}
+  }catch(e){
+    const message=String(e?.message||e||'');
+    setMsg(message.includes('payment_required_before_delivery')
+      ? 'Le paiement du client n’est pas encore confirmé par SasPay. La livraison ne peut démarrer qu’après confirmation du paiement.'
+      : message.includes('fresh_gps_position_required')
+        ? 'Votre position GPS récente est nécessaire. Activez la localisation puis réessayez.'
+        : message.includes('driver_not_approved')
+          ? 'Votre profil livreur doit être approuvé avant de démarrer cette livraison.'
+          : message,'err');
+    if(btn)btn.disabled=false;
+  }
 }
 async function verifyMissionProof(missionId,photoRequired){
   const code=q('proof-code-'+missionId)?.value?.trim()||'';
@@ -718,4 +730,4 @@ window.addEventListener('coligo:live-fallback', () => refreshDriverLive('*'));
 </script>
 <script type="module" src="../assets/chat.js?v=messaging-shared-20261225-3"></script>
 
-<script type="module" src="../assets/space-live-map.js"></script></body></html>
+<script type="module" src="../assets/space-live-map.js?v=driver-destination-route-20261231-1"></script></body></html>

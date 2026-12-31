@@ -148,4 +148,58 @@
   const style = document.createElement('style');
   style.textContent = '[data-workspace-hidden="true"]{display:none!important} .admin-main>.panel-grid[data-workspace-hidden="true"]{display:none!important}' + (kind === 'driver' && page === 'gps' ? ' .admin-main:has(.space-live-map-panel[data-workspace-hidden="false"]) {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,.85fr);gap:16px;align-items:start} .admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>.admin-top,.admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>footer{grid-column:1/-1} .admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>.space-live-map-panel{grid-column:1;grid-row:2 / span 2;margin:0!important;min-width:0} .admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>#mission-progress-panel{grid-column:2;grid-row:2 / span 2;margin:0!important;min-width:0} @media(max-width:900px){.admin-main:has(.space-live-map-panel[data-workspace-hidden="false"]){display:flex;flex-direction:column}.admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>.space-live-map-panel,.admin-main:has(.space-live-map-panel[data-workspace-hidden="false"])>#mission-progress-panel{width:100%;box-sizing:border-box}}' : '');
   document.head.append(style);
+  if (kind === 'driver' && page === 'gps') {
+    const progressPanel = main.querySelector('#mission-progress-panel');
+    if (progressPanel) {
+      progressPanel.classList.add('driver-gps-actions-overlay');
+      const progressHeading = progressPanel.querySelector('.panel-h');
+      if (progressHeading && !progressPanel.querySelector('#driver-progress-msg')) {
+        const message = document.createElement('p');
+        message.id = 'driver-progress-msg';
+        message.className = 'muted';
+        message.setAttribute('role', 'status');
+        message.setAttribute('aria-live', 'polite');
+        progressHeading.insertAdjacentElement('afterend', message);
+      }
+    }
+    const driverGpsStyle = document.createElement('style');
+    driverGpsStyle.textContent = `
+      @media (max-width: 900px) {
+        html[data-workspace-page="gps"] body.admin-body .admin-main #mission-progress-panel.driver-gps-actions-overlay {
+          position: fixed !important;
+          z-index: 850 !important;
+          right: 10px !important;
+          bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+          width: min(320px, calc(100vw - 20px)) !important;
+          max-height: min(54vh, 470px) !important;
+          overflow: auto !important;
+          margin: 0 !important;
+          padding: 13px !important;
+          border: 1px solid #dbe3ed !important;
+          border-radius: 16px !important;
+          background: rgba(255,255,255,.98) !important;
+          box-shadow: 0 14px 38px rgba(11,18,32,.24) !important;
+          overscroll-behavior: contain;
+        }
+        html[data-workspace-page="gps"] #mission-progress-panel .panel-h {
+          position: sticky;
+          top: -13px;
+          z-index: 2;
+          padding: 4px 0 9px;
+          background: #fff;
+        }
+        html[data-workspace-page="gps"] #mission-progress-panel #active-missions-box {
+          font-size: 12px;
+        }
+        html[data-workspace-page="gps"] #mission-progress-panel [data-advance],
+        html[data-workspace-page="gps"] #mission-progress-panel [data-arrive-pickup],
+        html[data-workspace-page="gps"] #mission-progress-panel [data-verify-proof] {
+          min-height: 48px !important;
+          width: 100%;
+          touch-action: manipulation;
+        }
+      }
+    `;
+    document.head.append(driverGpsStyle);
+  }
 })();

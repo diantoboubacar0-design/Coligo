@@ -362,8 +362,11 @@ if (panel && (workspacePage === 'gps' || (document.body.dataset.merchantSpace ==
 
   async function routeToAddress(address, label = 'destination', coordinates = null) {
     const destination = String(address || '').trim();
-    if (!destination) {
-      setStatus('Adresse de destination manquante.', true);
+    const hasCoordinates = Array.isArray(coordinates) && coordinates.length === 2
+      && coordinates.every(value => Number.isFinite(Number(value)))
+      && Math.abs(Number(coordinates[0])) <= 90 && Math.abs(Number(coordinates[1])) <= 180;
+    if (!destination && !hasCoordinates) {
+      setStatus('Adresse ou coordonnées de destination manquantes.', true);
       return;
     }
     ensureMap();
