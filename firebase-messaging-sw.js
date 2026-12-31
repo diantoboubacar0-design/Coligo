@@ -39,7 +39,7 @@ self.addEventListener('notificationclick', (event) => {
   })());
 });
 /* PWA offline shell: cache only same-origin app pages and static assets. */
-const COLIGO_PWA_CACHE = 'coligo-pwa-shell-v4';
+const COLIGO_PWA_CACHE = 'coligo-pwa-shell-v5';
 const COLIGO_APP_ROOT = new URL('./', self.location.href);
 const COLIGO_APP_HOME = new URL('index.html', COLIGO_APP_ROOT).href;
 const COLIGO_PRECACHE = [
