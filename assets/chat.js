@@ -300,6 +300,12 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
     }
   }
 
+  window.addEventListener('coligo:open-chat', event => {
+    const detail = event.detail || {};
+    if ((detail.kind === 'courier' || detail.kind === 'shop') && detail.targetId) {
+      openConversation(detail.kind, detail.targetId, detail.label || 'Conversation client');
+    }
+  });
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-coligo-chat-kind][data-coligo-chat-target]');
     if (!button) return;
