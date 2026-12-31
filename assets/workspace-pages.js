@@ -151,7 +151,6 @@
   if (kind === 'driver' && page === 'gps') {
     const progressPanel = main.querySelector('#mission-progress-panel');
     if (progressPanel) {
-      progressPanel.classList.add('driver-gps-actions-overlay');
       const progressHeading = progressPanel.querySelector('.panel-h');
       if (progressHeading && !progressPanel.querySelector('#driver-progress-msg')) {
         const message = document.createElement('p');
@@ -162,44 +161,5 @@
         progressHeading.insertAdjacentElement('afterend', message);
       }
     }
-    const driverGpsStyle = document.createElement('style');
-    driverGpsStyle.textContent = `
-      @media (max-width: 900px) {
-        html[data-workspace-page="gps"] body.admin-body .admin-main #mission-progress-panel.driver-gps-actions-overlay {
-          position: fixed !important;
-          z-index: 850 !important;
-          right: 10px !important;
-          bottom: calc(10px + env(safe-area-inset-bottom)) !important;
-          width: min(320px, calc(100vw - 20px)) !important;
-          max-height: min(54vh, 470px) !important;
-          overflow: auto !important;
-          margin: 0 !important;
-          padding: 13px !important;
-          border: 1px solid #dbe3ed !important;
-          border-radius: 16px !important;
-          background: rgba(255,255,255,.98) !important;
-          box-shadow: 0 14px 38px rgba(11,18,32,.24) !important;
-          overscroll-behavior: contain;
-        }
-        html[data-workspace-page="gps"] #mission-progress-panel .panel-h {
-          position: sticky;
-          top: -13px;
-          z-index: 2;
-          padding: 4px 0 9px;
-          background: #fff;
-        }
-        html[data-workspace-page="gps"] #mission-progress-panel #active-missions-box {
-          font-size: 12px;
-        }
-        html[data-workspace-page="gps"] #mission-progress-panel [data-advance],
-        html[data-workspace-page="gps"] #mission-progress-panel [data-arrive-pickup],
-        html[data-workspace-page="gps"] #mission-progress-panel [data-verify-proof] {
-          min-height: 48px !important;
-          width: 100%;
-          touch-action: manipulation;
-        }
-      }
-    `;
-    document.head.append(driverGpsStyle);
   }
 })();
