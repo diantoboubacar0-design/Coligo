@@ -10,6 +10,18 @@ if(guard){
   bindLogout('#logout-btn');
   $('admin-who').textContent=guard.user.email||guard.user.id;
   $('admin-aal').textContent=(guard.aal||'').toUpperCase()||'AAL?';
+  const historyBody=$('notification-history-body');
+  const groupLabels={all:'Tous les utilisateurs',user:'Compte individuel',client:'Clients',livreur:'Livreurs',boutique:'Boutiques',restaurant:'Restaurants'};
+  const fmtDate=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'—':d.toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});};
+  async function loadHistory(){
+    if(!historyBody)return;
+    historyBody.innerHTML='<tr><td colspan="5">Chargement de l’historique…</td></tr>';
+    const {data,error}=await supabase.rpc('admin_list_notification_campaigns');
+    if(error){historyBody.innerHTML='<tr><td colspan="5">Historique indisponible : '+esc(error.message)+'</td></tr>';return;}
+    if(!data?.length){historyBody.innerHTML='<tr><td colspan="5">Aucun envoi administratif pour le moment.</td></tr>';return;}
+    historyBody.innerHTML=data.map(item=>{const sent=Number(item.recipient_count||0),read=Number(item.read_count||0),pct=sent?Math.round(read/sent*100):0;return '<tr><td><strong>'+esc(item.title)+'</strong><small>'+esc(item.body)+'</small></td><td>'+esc(groupLabels[item.target_type]||item.target_type)+'</td><td>'+sent+'</td><td>'+read+' / '+sent+' ('+pct+' %)</td><td>'+fmtDate(item.created_at)+'</td></tr>';}).join('');
+  }
+  loadHistory();
   const recipient=$('notification-recipient');
   const {data:users,error}=await supabase.rpc('admin_list_users');
   if(error){
@@ -41,6 +53,7 @@ if(guard){
       if(error)throw error;
       status('Notification envoyée à '+Number(data||0)+' compte(s).');
       $('notification-title').value='';$('notification-body').value='';
+      await loadHistory();
     }catch(error){status('Échec de l’envoi : '+(error?.message||String(error)),false);}
     finally{button.disabled=false;}
   });
