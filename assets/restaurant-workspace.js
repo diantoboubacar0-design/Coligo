@@ -15,6 +15,7 @@
     vitrine: { title: 'Vitrine du restaurant', description: 'Consultez les éléments de votre vitrine et de votre catalogue.', selectors: ['#vitrine'] },
     horaires: { title: 'Horaires et disponibilité', description: 'Définissez quand votre restaurant accepte les commandes.', selectors: ['#availability'] },
     messages: { title: 'Messages', description: 'Échangez avec vos clients via la messagerie ColiGo.', selectors: ['#coligo-chat'] },
+    notifications: { title: 'Notifications', description: 'Retrouvez les alertes de vos commandes, messages et livraisons.', selectors: ['#coligo-notifications'] },
     profil: { title: 'Établissement et profil', description: 'Consultez les informations et la validation de votre établissement.', selectors: ['#etablissement', '#merchant-profile'] }
   };
 

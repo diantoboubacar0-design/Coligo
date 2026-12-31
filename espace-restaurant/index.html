@@ -22,7 +22,7 @@
     <a class="side-link" href="?page=horaires">Horaires et disponibilité</a>
     <p class="side-label">Gestion</p>
     <a class="side-link" href="?page=finance">Finances et retraits</a>
-    <a class="side-link" href="?page=messages">Messages</a>
+    <a class="side-link" href="?page=messages">Messages</a><a class="side-link" href="?page=notifications">Notifications</a>
     <a class="side-link" href="?page=profil">Établissement et profil</a>
     <a class="side-link" href="../compte/#security-status">Sécurité</a>
   </div>
@@ -211,6 +211,10 @@
   updateRestaurantClock();window.setInterval(updateRestaurantClock,1000);
 })();
 </script>
+<section class="panel" id="coligo-notifications" style="margin-top:22px">
+  <div class="panel-h"><div><h2>Notifications</h2><p>Alertes concernant vos commandes, vos messages et vos livraisons.</p></div><button class="btn btn-outline btn-sm" id="coligo-notifications-refresh" type="button">Actualiser</button></div>
+  <div id="coligo-notifications-box" class="muted" aria-live="polite">Chargement des notifications...</div>
+</section>
 <footer class="admin-footer"><span>ColiGo · Espace Restaurant</span><span>Commission [config] livraison uniquement</span></footer>
 </div></div><script src="../assets/workspace-pages.js?v=separate-messaging-page-20261231"></script>
 <script src="../assets/restaurant-workspace.js?v=restaurant-hours-route-20261225-2"></script>
@@ -224,5 +228,6 @@ if(g) bindLogout('#logout-btn');
 <script type="module" src="../assets/merchant-withdrawals.js"></script>
 <script type="module" src="../assets/merchant-app.js?v=restaurant-create-verify-20261219-2"></script>
 <script type="module" src="../assets/restaurant-operations.js?v=20261219-team-1"></script>
+<script type="module" src="../assets/notifications.js?v=coligo-notifications-20261231"></script>
 <script type="module" src="../assets/chat.js?v=contact-client-redirect-all-spaces-20261231"></script>
 <script type="module" src="../assets/space-live-map.js?v=20261218-2"></script></body></html>

@@ -35,6 +35,7 @@
       vitrine: ['#vitrine'],
       disponibilite: ['#availability'],
       profil: ['#etablissement', '#merchant-profile'],
+      notifications: ['#coligo-notifications'],
       messagerie: ['#coligo-chat']
     },
     driver: {
