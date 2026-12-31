@@ -1,3 +1,4 @@
+import { enableColigoPush, registerColigoPushIfAllowed } from './push-notifications.js';
 import { supabase } from './supabase-client.js';
 const body=document.body, merchant=body?.dataset?.merchantSpace||'', path=location.pathname;
 const space=merchant||(path.indexOf('/livreur/')!==-1?'livreur':(path.indexOf('/client/')!==-1?'client':''));
@@ -8,6 +9,29 @@ if(space){
   const nav=document.querySelector('.sidebar .side-group, .sidebar nav');
   let navLink=nav?.querySelector('a[href*="page=notifications"]');
   if(!navLink&&nav){navLink=document.createElement('a');navLink.className='side-link';navLink.href='?page=notifications';navLink.textContent='Notifications';const sec=[...nav.querySelectorAll('a.side-link')].find(a=>/sécurité/i.test(a.textContent||''));nav.insertBefore(navLink,sec||null);}
+  let pushButton=header?.querySelector('[data-coligo-push-enable]');
+  if(header&&!pushButton){
+    pushButton=document.createElement('button');
+    pushButton.type='button';
+    pushButton.className='btn btn-outline btn-sm';
+    pushButton.dataset.coligoPushEnable='true';
+    pushButton.textContent='Activer les notifications sur cet appareil';
+    pushButton.style.marginLeft='8px';
+    header.append(pushButton);
+  }
+  if(pushButton){
+    if(!('Notification' in window)){pushButton.textContent='Notifications non prises en charge';pushButton.disabled=true;}
+    else if(Notification.permission==='denied'){pushButton.textContent='Notifications bloquées par le navigateur';pushButton.disabled=true;}
+    else if(Notification.permission==='granted'){pushButton.textContent='Notifications push autorisées';}
+    pushButton.addEventListener('click',async()=>{
+      pushButton.disabled=true;
+      pushButton.textContent='Activation en cours…';
+      try{await enableColigoPush();pushButton.textContent='Notifications activées sur cet appareil';}
+      catch(error){pushButton.textContent='Réessayer l’activation';box.textContent='Activation des notifications impossible : '+(error?.message||String(error));}
+      finally{pushButton.disabled=false;}
+    });
+    void registerColigoPushIfAllowed().then(ok=>{if(ok&&pushButton)pushButton.textContent='Notifications push autorisées';});
+  }
   let badge=navLink?.querySelector('[data-coligo-notification-badge]');
   if(navLink&&!badge){badge=document.createElement('span');badge.dataset.coligoNotificationBadge='true';badge.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-left:8px;padding:0 5px;border-radius:999px;background:#ff6b00;color:#fff;font-size:11px;font-weight:800;line-height:18px';navLink.append(badge);}
   const header=panel.querySelector('.panel-h');let markAll=header?.querySelector('[data-notifications-read-all]');
