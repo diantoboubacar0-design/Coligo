@@ -168,7 +168,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
         : orderById.get(missionById.get(row.delivery_mission_id)?.order_id);
       const label = row.kind === 'shop'
         ? (isRestaurantChat ? 'Client · ' : 'Boutique / Restaurant · ') + (order?.reference || 'Commande')
-        : (isRestaurantChat ? 'Livreur privé · ' : 'Livreur · ') + (order?.reference || 'Livraison personnelle');
+        : (isDriverChat ? 'Client · ' : isRestaurantChat ? 'Livreur privé · ' : 'Livreur · ') + (order?.reference || 'Livraison');
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'btn btn-outline btn-sm';
