@@ -1,7 +1,7 @@
 import { supabase } from './supabase-client.js';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCeFGaIbYsXxqJZsUNlc-oPf-ynbcyI",
+  apiKey: "AIzaSyCeFGaIbYsXxqjCAJZsUNlc-oPf-ynbcyI",
   authDomain: "coligo-6f541.firebaseapp.com",
   projectId: "coligo-6f541",
   storageBucket: "coligo-6f541.firebasestorage.app",
