@@ -388,10 +388,15 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
   });
   window.addEventListener('coligo:live-fallback', refreshChatFromRealtime);
   renderConversationList();
-  if (isRestaurantChat && isRestaurantMessagesPage) {
-    const params = new URLSearchParams(location.search);
-    const kind = params.get('chat_kind');
-    const target = params.get('chat_target');
+  const chatRouteParams = new URLSearchParams(location.search);
+  const routeChatKind = chatRouteParams.get('chat_kind');
+  const routeChatTarget = chatRouteParams.get('chat_target');
+  const isDriverMessagesPage = location.pathname.indexOf('/livreur/') !== -1 && workspacePage === 'messagerie';
+  if (isDriverMessagesPage && routeChatKind === 'courier' && routeChatTarget) {
+    openConversation('courier', routeChatTarget, 'Client · Livraison');
+  } else if (isRestaurantChat && isRestaurantMessagesPage) {
+    const kind = routeChatKind;
+    const target = routeChatTarget;
     if ((kind === 'shop' || kind === 'courier') && target) {
       openConversation(kind, target, kind === 'shop' ? 'Client · Commande' : 'Livreur privé · Livraison');
     }
