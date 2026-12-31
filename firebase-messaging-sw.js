@@ -38,3 +38,70 @@ self.addEventListener('notificationclick', (event) => {
     await self.clients.openWindow(target);
   })());
 });
+/* PWA offline shell: cache only same-origin app pages and static assets. */
+const COLIGO_PWA_CACHE = 'coligo-pwa-shell-v1';
+const COLIGO_APP_ROOT = new URL('./', self.location.href);
+const COLIGO_APP_HOME = new URL('index.html', COLIGO_APP_ROOT).href;
+const COLIGO_PRECACHE = [
+  COLIGO_APP_ROOT.href,
+  COLIGO_APP_HOME,
+  new URL('manifest.webmanifest', COLIGO_APP_ROOT).href,
+  new URL('icons/coligo-192.png', COLIGO_APP_ROOT).href,
+  new URL('icons/coligo-512.png', COLIGO_APP_ROOT).href
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(COLIGO_PWA_CACHE);
+    await cache.addAll(COLIGO_PRECACHE);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key.startsWith('coligo-pwa-') && key !== COLIGO_PWA_CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (['/rest/v1/', '/auth/v1/', '/functions/v1/'].some((part) => url.pathname.includes(part))) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === 'basic') {
+          const cache = await caches.open(COLIGO_PWA_CACHE);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        return await caches.match(request) || await caches.match(COLIGO_APP_HOME) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  if (/\.(?:css|js|mjs|svg|png|webp|jpg|jpeg|ico|woff2?|webmanifest)$/i.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(COLIGO_PWA_CACHE);
+      const cached = await cache.match(request);
+      const refresh = fetch(request).then(async (response) => {
+        if (response.ok && response.type === 'basic') await cache.put(request, response.clone());
+        return response;
+      });
+      if (cached) {
+        event.waitUntil(refresh.catch(() => {}));
+        return cached;
+      }
+      try { return await refresh; } catch { return Response.error(); }
+    })());
+  }
+});
