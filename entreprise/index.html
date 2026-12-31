@@ -188,4 +188,15 @@ window.addEventListener('coligo:db-change', event => {
 });
 window.addEventListener('coligo:live-fallback', refreshEnterpriseLive);
 </script>
-<script type="module" src="../assets/space-live-map.js"></script></body></html>
+<script type="module" src="../assets/space-live-map.js"></script><script type="module">
+import { enableColigoPush, registerColigoPushIfAllowed } from '../assets/push-notifications.js';
+const actions=document.querySelector('.admin-top-actions');
+if(actions){
+ const button=document.createElement('button');
+ button.type='button';button.className='btn btn-outline btn-sm';button.textContent='Activer les notifications';
+ button.addEventListener('click',async()=>{button.disabled=true;button.textContent='Activation…';try{await enableColigoPush();button.textContent='Notifications activées';}catch(e){button.textContent='Réessayer';alert(e?.message||String(e));}finally{button.disabled=false;}});
+ actions.append(button);
+ void registerColigoPushIfAllowed().then(ok=>{if(ok)button.textContent='Notifications activées';});
+}
+</script>
+</body></html>
