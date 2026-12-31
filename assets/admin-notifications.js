@@ -1,5 +1,6 @@
 import { supabase } from './supabase-client.js';
 import { guardPage, bindLogout } from './guard.js';
+import { enableColigoPush, registerColigoPushIfAllowed } from './push-notifications.js';
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8,6 +9,12 @@ const status = (message, ok=true) => { const el=$('notification-status'); if(el)
 const guard = await guardPage({loginPath:'../connexion/',rolesAllowed:['admin'],requireApprovedRole:true,requireAAL2:true});
 if(guard){
   bindLogout('#logout-btn');
+  const topActions=document.querySelector('.admin-top-actions');
+  if(topActions){
+    const pushButton=document.createElement('button');pushButton.type='button';pushButton.className='btn btn-outline btn-sm';pushButton.textContent='Activer les notifications';
+    pushButton.addEventListener('click',async()=>{pushButton.disabled=true;pushButton.textContent='Activation…';try{await enableColigoPush();pushButton.textContent='Notifications activées';}catch(e){pushButton.textContent='Réessayer';status(e?.message||String(e),false);}finally{pushButton.disabled=false;}});
+    topActions.append(pushButton);void registerColigoPushIfAllowed().then(ok=>{if(ok)pushButton.textContent='Notifications activées';});
+  }
   $('admin-who').textContent=guard.user.email||guard.user.id;
   $('admin-aal').textContent=(guard.aal||'').toUpperCase()||'AAL?';
   const historyBody=$('notification-history-body');
