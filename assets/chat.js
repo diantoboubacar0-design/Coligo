@@ -298,7 +298,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
         date.textContent = ' · ' + fmt(item.created_at);
         const content = document.createElement('p');
         content.className = 'coligo-chat-message-text';
-        content.style.cssText = 'display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:auto;max-height:none;overflow:visible;margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:1.6;text-align:left;text-overflow:clip';
+        content.style.cssText = 'display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:auto;max-height:none;overflow:visible;margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:1.6;text-align:left;text-overflow:clip;font-size:17px!important;font-family:Plus Jakarta Sans,Arial,sans-serif!important;font-weight:500';
         content.textContent = item.body;
         if (item.edited_at && !item.deleted_at) date.append(document.createTextNode(' · modifié'));
         if (item.deleted_at) content.style.fontStyle = 'italic';
