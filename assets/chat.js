@@ -227,13 +227,47 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
       button.dataset.searchText = (label + ' ' + (latest?.body || '')).toLocaleLowerCase('fr');
       button.dataset.conversationId = row.id;
       button.addEventListener('click', () => openConversation(row.kind, targetId, label));
-      const actions = document.createElement('div'); actions.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin:3px 0 8px';
-      const addAction = (caption, key, value) => { const b=document.createElement('button'); b.type='button'; b.className='btn btn-outline btn-sm'; b.textContent=caption; b.addEventListener('click',async ev=>{ev.stopPropagation();const {error:e}=await supabase.from('coligo_conversation_settings').upsert({conversation_id:row.id,user_id:user.id,[key]:value},{onConflict:'conversation_id,user_id'});if(e)setStatus('Action impossible : '+e.message,true);else renderConversationList();}); actions.append(b); };
+      const rowWrap = document.createElement('div');
+      rowWrap.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px;margin:3px 0 8px';
+      const actions = document.createElement('div');
+      actions.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:flex-end;min-width:34px';
+      const menuToggle = document.createElement('button');
+      menuToggle.type = 'button';
+      menuToggle.className = 'btn btn-outline btn-sm';
+      menuToggle.textContent = '⋮';
+      menuToggle.title = 'Actions de la conversation';
+      menuToggle.setAttribute('aria-label','Actions de la conversation');
+      menuToggle.setAttribute('aria-expanded','false');
+      menuToggle.style.cssText = 'min-width:34px;min-height:36px;padding:4px 8px;font-size:20px;line-height:1';
+      const menuPanel = document.createElement('div');
+      menuPanel.hidden = true;
+      menuPanel.style.cssText = 'display:none;position:absolute;right:0;top:38px;z-index:30;flex-direction:column;gap:6px;width:165px;padding:8px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 4px 14px rgba(15,23,42,.18)';
+      menuToggle.addEventListener('click', ev => {
+        ev.stopPropagation();
+        const opening = menuPanel.style.display === 'none';
+        menuPanel.style.display = opening ? 'flex' : 'none';
+        menuPanel.hidden = !opening;
+        menuToggle.setAttribute('aria-expanded',String(opening));
+      });
+      const addAction = (caption, key, value) => {
+        const b=document.createElement('button');
+        b.type='button'; b.className='btn btn-outline btn-sm'; b.textContent=caption;
+        b.style.cssText='width:100%;min-height:36px;text-align:left;white-space:nowrap';
+        b.addEventListener('click',async ev=>{
+          ev.stopPropagation();
+          menuPanel.hidden=true; menuPanel.style.display='none'; menuToggle.setAttribute('aria-expanded','false');
+          const {error:e}=await supabase.from('coligo_conversation_settings').upsert({conversation_id:row.id,user_id:user.id,[key]:value},{onConflict:'conversation_id,user_id'});
+          if(e)setStatus('Action impossible : '+e.message,true);else renderConversationList();
+        });
+        menuPanel.append(b);
+      };
       addAction(settings.is_pinned ? 'Désépingler' : 'Épingler','is_pinned',!settings.is_pinned);
       addAction(settings.is_muted ? 'Réactiver' : 'Sourdine','is_muted',!settings.is_muted);
       addAction(settings.is_archived ? 'Désarchiver' : 'Archiver','is_archived',!settings.is_archived);
       addAction('Marquer non lu','manual_unread_at',new Date().toISOString());
-      conversations.append(button,actions);
+      actions.append(menuToggle,menuPanel);
+      rowWrap.append(button,actions);
+      conversations.append(rowWrap);
     }
     if (unreadResult.error) {
       const note = document.createElement('small');
