@@ -191,7 +191,7 @@
 
 <section class="panel" id="earnings-history" style="margin-top:22px">
   <div class="panel-h"><div><h2>Historique des crédits</h2><p>Ventes créditées après confirmation de livraison.</p></div></div>
-  <table class="table"><thead><tr><th>Commande</th><th>Produits</th><th>Frais SasPay</th><th>Net crédité</th><th>Date</th></tr></thead>
+  <table class="table"><thead><tr><th>Référence</th><th>Opération</th><th>Produits</th><th>Frais SasPay</th><th>Montant</th><th>Date</th></tr></thead>
     <tbody id="wd-earnings-body"><tr class="empty-row"><td colspan="5">Chargement...</td></tr></tbody></table>
 </section>
     <style>
@@ -225,7 +225,7 @@ import { guardPage, bindLogout } from '../assets/guard.js';
 const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['commerce','admin'], requireApprovedRole: true });
 if(g) bindLogout('#logout-btn');
 </script>
-<script type="module" src="../assets/merchant-withdrawals.js"></script>
+<script type="module" src="../assets/merchant-withdrawals.js?v=merchant-wallet-ledger-lifecycle-20261231"></script>
 <script type="module" src="../assets/merchant-app.js?v=restaurant-create-verify-20261219-2"></script>
 <script type="module" src="../assets/restaurant-operations.js?v=20261219-team-1"></script>
 <script type="module" src="../assets/notifications.js?v=coligo-notifications-20261231"></script>
