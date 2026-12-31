@@ -110,7 +110,7 @@ function packagePhotoAttachment(url,path,fallbackDate){
     </div>
   </div>`;
 }
-function setMsg(t,type='info'){ const color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); [q('driver-msg'),q('driver-progress-msg')].filter(Boolean).forEach(el=>{el.style.color=color;el.textContent=t;}); }
+function setMsg(t,type='info'){ const color=type==='err'?'#b91c1c':(type==='ok'?'#166534':'#475569'); [q('driver-msg'),q('progress-msg'),q('driver-progress-msg')].filter(Boolean).forEach(el=>{el.style.color=color;el.textContent=t;}); }
 
 let currentUserId = g?.user?.id || null;
 let missions = [];
@@ -573,7 +573,17 @@ async function advanceMission(missionId,nextStatus){
     setMsg('Étape enregistrée.', 'ok');
     await loadMissionProgress();
     await loadMissions();
-  }catch(e){setMsg(e.message||String(e),'err');if(btn)btn.disabled=false;}
+  }catch(e){
+    const message=String(e?.message||e||'');
+    setMsg(message.includes('payment_required_before_delivery')
+      ? 'Le paiement du client n’est pas encore confirmé par SasPay. La livraison ne peut démarrer qu’après confirmation du paiement.'
+      : message.includes('fresh_gps_position_required')
+        ? 'Votre position GPS récente est nécessaire. Activez la localisation puis réessayez.'
+        : message.includes('driver_not_approved')
+          ? 'Votre profil livreur doit être approuvé avant de démarrer cette livraison.'
+          : message,'err');
+    if(btn)btn.disabled=false;
+  }
 }
 async function verifyMissionProof(missionId,photoRequired){
   const code=q('proof-code-'+missionId)?.value?.trim()||'';
