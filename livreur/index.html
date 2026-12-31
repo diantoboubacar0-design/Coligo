@@ -79,7 +79,7 @@
   </div>
 </div>
 
-<script src="../assets/workspace-pages.js?v=workspace-pages-driver-gps-panel-under-map-20261231-2"></script>
+<script src="../assets/workspace-pages.js?v=workspace-pages-driver-gps-panel-under-map-payment-independent-20261231-3"></script>
 <script src="../assets/config.js"></script>
 <script type="module">
 import { supabase } from '../assets/supabase-client.js';
@@ -577,9 +577,7 @@ async function advanceMission(missionId,nextStatus){
     await loadMissions();
   }catch(e){
     const message=String(e?.message||e||'');
-    setMsg(message.includes('payment_required_before_delivery')
-      ? 'Le paiement du client n’est pas encore confirmé par SasPay. La livraison ne peut démarrer qu’après confirmation du paiement.'
-      : message.includes('fresh_gps_position_required')
+    setMsg(message.includes('fresh_gps_position_required')
         ? 'Votre position GPS récente est nécessaire. Activez la localisation puis réessayez.'
         : message.includes('driver_not_approved')
           ? 'Votre profil livreur doit être approuvé avant de démarrer cette livraison.'
