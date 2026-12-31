@@ -1,0 +1,1 @@
+revoke all on function public.dispatch_coligo_push_notification() from public, anon, authenticated;
