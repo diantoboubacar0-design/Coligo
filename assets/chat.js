@@ -288,14 +288,20 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
         menuToggle.style.cssText = 'cursor:pointer;display:grid;place-items:center;width:28px;height:25px;border:1px solid #dbe2ea;border-radius:8px;color:#64748b;background:transparent;font-size:20px;font-weight:700;line-height:1';
         const menuPanel = document.createElement('div');
         menuPanel.hidden = true;
-        menuPanel.style.cssText = 'display:flex;flex-direction:column;align-items:stretch;gap:6px;width:165px;min-width:165px;box-sizing:border-box;margin-top:5px;padding:8px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 4px 14px rgba(15,23,42,.18);overflow:visible;z-index:20';
-        menuToggle.addEventListener('click', () => { menuPanel.hidden = !menuPanel.hidden; });
+        menuPanel.style.cssText = 'display:none;flex-direction:column;align-items:stretch;gap:6px;width:165px;min-width:165px;box-sizing:border-box;margin-top:5px;padding:8px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 4px 14px rgba(15,23,42,.18);overflow:visible;z-index:20';
+        menuToggle.setAttribute('aria-expanded', 'false');
+        menuToggle.addEventListener('click', () => {
+          const opening = menuPanel.style.display === 'none';
+          menuPanel.style.display = opening ? 'flex' : 'none';
+          menuPanel.hidden = !opening;
+          menuToggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        });
         const addMenuAction = (label, handler) => {
           const action = document.createElement('button');
           action.type = 'button';
           action.textContent = label;
           action.style.cssText = 'display:block;width:100%;min-height:36px;padding:7px 9px;text-align:left;white-space:nowrap;border:1px solid #e2e8f0;border-radius:7px;background:#f8fafc;color:#0f172a;font-size:14px;cursor:pointer';
-          action.addEventListener('click', async () => { menuPanel.hidden = true; await handler(); });
+          action.addEventListener('click', async () => { menuPanel.hidden = true; menuPanel.style.display = 'none'; menuToggle.setAttribute('aria-expanded', 'false'); await handler(); });
           menuPanel.append(action);
           return action;
         };
@@ -306,7 +312,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
           const react=document.createElement('button');
           react.type='button'; react.textContent=emoji; react.title='Réagir '+emoji; react.setAttribute('aria-label','Réagir '+emoji);
           react.style.cssText='display:inline-grid;place-items:center;min-width:30px;min-height:32px;border:1px solid #e2e8f0;background:#fff;color:#0f172a;border-radius:7px;padding:3px;font-size:19px;cursor:pointer';
-          react.addEventListener('click',async()=>{menuPanel.hidden=true;const {error:e}=await supabase.from('coligo_message_reactions').insert({message_id:item.id,conversation_id:conversationId,user_id:currentUserId,reaction:emoji});if(e && e.code!=='23505')setStatus('Réaction impossible : '+e.message,true);});
+          react.addEventListener('click',async()=>{menuPanel.hidden=true;menuPanel.style.display='none';menuToggle.setAttribute('aria-expanded','false');const {error:e}=await supabase.from('coligo_message_reactions').insert({message_id:item.id,conversation_id:conversationId,user_id:currentUserId,reaction:emoji});if(e && e.code!=='23505')setStatus('Réaction impossible : '+e.message,true);});
           stickers.append(react);
         }
         menuPanel.append(stickers);
