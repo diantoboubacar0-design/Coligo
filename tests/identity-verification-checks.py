@@ -21,7 +21,7 @@ front_back_gate = read('supabase/migrations/20261212111005_require_identity_docu
 # Account-only clients must not see the professional KYC upload section.
 require("function selectedProfessionalKind()" in account, "Account UI: professional-kind selector helper missing")
 require("return 'entreprise';" in account, "Account UI: no-role/client default must resolve to the hidden professional state")
-require("const shouldShow=['livreur','commerce:boutique','commerce:restaurant'].includes(roleValue);" in account and "section.style.display=shouldShow?'block':'none';" in account, "Account UI: professional documents must show only for professional role requests")
+require("const shouldShow=['livreur','commerce:boutique','commerce:restaurant'].includes(roleValue);" in account and "section.style.display=allVerificationsApproved?'none':(shouldShow?'block':'none');" in account, "Account UI: professional documents must show only for professional role requests and hide after approval")
 require("updateIdentityOptions();" in account, "Account UI: identity options are not refreshed after role changes")
 require("roleReq')?.addEventListener('change'" in account, "Account UI: role changes must refresh document requirements")
 
