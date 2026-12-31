@@ -13,7 +13,7 @@ async function main(){
   bindLogout('#logout-btn');
   const who=q('merchant-who'); if(who) who.textContent = g.profile?.display_name || g.user.email || g.user.id;
   const msg=q('wd-msg');
-  const payoutPhoneInput = space === 'restaurant' ? q('wd-payout-phone') : null;
+  const payoutPhoneInput = q('wd-payout-phone');
   if (payoutPhoneInput) {
     const { data: establishment, error: establishmentError } = await supabase.from('establishments').select('payout_phone').eq('owner_user_id', g.user.id).eq('kind', 'restaurant').maybeSingle();
     if (establishmentError) setMsg(msg, 'Impossible de charger le numéro de retrait: ' + establishmentError.message, 'err');
@@ -27,12 +27,12 @@ async function main(){
     const { data: wallet } = await supabase.from('merchant_wallets').select('id,available_xof,reserved_xof,currency').eq('owner_user_id', g.user.id).eq('merchant_space', space).maybeSingle();
     if(q('wd-available')) q('wd-available').textContent = wallet ? money(wallet.available_xof) : '-';
     if(q('wd-reserved')) q('wd-reserved').textContent = wallet ? money(wallet.reserved_xof) : '-';
-    const { data: ledger, error: ledgerError } = await supabase.from('merchant_wallet_transactions').select('id,product_gross_xof,saspay_fee_merchant_xof,amount_xof,created_at,order_id,metadata').eq('owner_user_id', g.user.id).eq('merchant_space', space).order('created_at',{ascending:false}).limit(30);
+    const { data: ledger, error: ledgerError } = await supabase.from('merchant_wallet_transactions').select('id,transaction_type,product_gross_xof,saspay_fee_merchant_xof,amount_xof,available_after_xof,reserved_after_xof,created_at,order_id,metadata').eq('owner_user_id', g.user.id).eq('merchant_space', space).order('created_at',{ascending:false}).limit(30);
     const ledgerBox=q('wd-earnings-body');
     if(ledgerBox){
       if(ledgerError){ ledgerBox.innerHTML = `<tr><td colspan="5">Erreur: ${esc(ledgerError.message)}</td></tr>`; }
       else if(!ledger || !ledger.length){ ledgerBox.innerHTML = '<tr class="empty-row"><td colspan="5">Aucun crédit de commande pour le moment.</td></tr>'; }
-      else { ledgerBox.innerHTML = ledger.map(r=>`<tr><td>${esc(r.metadata?.order_reference || String(r.order_id).slice(0,8))}</td><td>${money(r.product_gross_xof)}</td><td>${money(r.saspay_fee_merchant_xof)}</td><td><strong>${money(r.amount_xof)}</strong></td><td>${new Date(r.created_at).toLocaleString('fr-FR')}</td></tr>`).join(''); }
+      else { ledgerBox.innerHTML = ledger.map(r=>`<tr><td>${esc(r.metadata?.order_reference || (r.order_id ? String(r.order_id).slice(0,8) : '—'))}</td><td>${esc(({sale_credit:'Vente créditée',withdrawal_requested:'Retrait demandé',withdrawal_paid:'Retrait payé',withdrawal_rejected:'Retrait rejeté',withdrawal_payout_failed:'Retrait échoué',refund:'Remboursement',adjustment:'Ajustement'})[r.transaction_type] || r.transaction_type || 'Transaction')}</td><td>${money(r.product_gross_xof)}</td><td>${money(r.saspay_fee_merchant_xof)}</td><td><strong>${money(r.amount_xof)}</strong></td><td>${new Date(r.created_at).toLocaleString('fr-FR')}</td></tr>`).join(''); }
     }
     const { data: reqs, error } = await supabase.from('withdrawal_requests').select('id,amount_xof,status,requested_at,review_reason,payout_phone').eq('owner_user_id', g.user.id).eq('merchant_space', space).order('requested_at',{ascending:false}).limit(20);
     const box=q('wd-body');
