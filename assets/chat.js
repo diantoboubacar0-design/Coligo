@@ -428,7 +428,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
     const button = event.target.closest('[data-coligo-chat-kind][data-coligo-chat-target]');
     if (!button) return;
     event.preventDefault();
-    if ((isRestaurantChat && workspacePage !== 'messages') || (isBoutiqueChat && workspacePage !== 'messagerie')) {
+    if ((isRestaurantChat && workspacePage !== 'messages') || (isBoutiqueChat && workspacePage !== 'messagerie') || (isDriverChat && workspacePage !== 'messagerie')) {
       const next = new URLSearchParams({ page: isRestaurantChat ? 'messages' : 'messagerie', chat_kind: button.dataset.coligoChatKind, chat_target: button.dataset.coligoChatTarget });
       location.href = '?' + next.toString();
       return;
