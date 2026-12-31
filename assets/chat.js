@@ -428,8 +428,8 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
     const button = event.target.closest('[data-coligo-chat-kind][data-coligo-chat-target]');
     if (!button) return;
     event.preventDefault();
-    if (isRestaurantChat && workspacePage !== 'messages') {
-      const next = new URLSearchParams({ page: 'messages', chat_kind: button.dataset.coligoChatKind, chat_target: button.dataset.coligoChatTarget });
+    if ((isRestaurantChat && workspacePage !== 'messages') || (isBoutiqueChat && workspacePage !== 'messagerie')) {
+      const next = new URLSearchParams({ page: isRestaurantChat ? 'messages' : 'messagerie', chat_kind: button.dataset.coligoChatKind, chat_target: button.dataset.coligoChatTarget });
       location.href = '?' + next.toString();
       return;
     }
@@ -515,7 +515,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
   const isDriverMessagesPage = location.pathname.indexOf('/livreur/') !== -1 && workspacePage === 'messagerie';
   if (isDriverMessagesPage && routeChatKind === 'courier' && routeChatTarget) {
     openConversation('courier', routeChatTarget, 'Client · Livraison');
-  } else if (isRestaurantChat && isRestaurantMessagesPage) {
+  } else if ((isRestaurantChat && isRestaurantMessagesPage) || (isBoutiqueChat && workspacePage === 'messagerie')) {
     const kind = routeChatKind;
     const target = routeChatTarget;
     if ((kind === 'shop' || kind === 'courier') && target) {
