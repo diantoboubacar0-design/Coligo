@@ -279,14 +279,14 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
         tools.style.cssText = 'display:flex;justify-content:flex-start;max-width:100%;min-width:0;margin-top:5px;position:relative';
         const menu = document.createElement('details');
         menu.className = 'coligo-chat-message-menu';
-        menu.style.cssText = 'position:relative';
+        menu.style.cssText = 'position:relative;display:grid;justify-items:start;max-width:100%;overflow:visible';
         const menuToggle = document.createElement('summary');
         menuToggle.textContent = '⋮';
         menuToggle.setAttribute('aria-label', 'Actions du message');
         menuToggle.title = 'Actions du message';
         menuToggle.style.cssText = 'list-style:none;cursor:pointer;display:grid;place-items:center;width:28px;height:25px;border:1px solid #dbe2ea;border-radius:8px;color:#64748b;background:transparent;font-size:20px;font-weight:700;line-height:1';
         const menuPanel = document.createElement('div');
-        menuPanel.style.cssText = 'position:absolute;z-index:20;left:0;bottom:30px;display:grid;grid-template-columns:1fr;gap:5px;min-width:145px;padding:7px;background:var(--panel,#fff);border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.16)';
+        menuPanel.style.cssText = 'position:static;display:grid;grid-template-columns:1fr;gap:5px;width:100%;min-width:145px;box-sizing:border-box;margin-top:5px;padding:7px;background:var(--panel,#fff);border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 4px 14px rgba(15,23,42,.12);overflow:visible';
         const addMenuAction = (label, handler) => {
           const action = document.createElement('button');
           action.type = 'button';
