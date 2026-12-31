@@ -305,3 +305,14 @@ input,select,textarea{min-height:44px}
 .merchant-verification-status.is-ok{color:#16734A}
 .merchant-verification-status.is-pending{color:#A85C00}
 @media(max-width:700px){.merchant-verification-grid{grid-template-columns:1fr}.merchant-verification-row{align-items:flex-start}}
+
+
+/* ColiGo typography system: refined, professional and medium-sized */
+html{font-size:15px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+body{font-size:15px;line-height:1.58;font-weight:400;letter-spacing:-.008em}
+h1,h2,h3,h4,h5,h6{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:700;letter-spacing:-.025em;line-height:1.28}
+p,li,label{line-height:1.58}
+input,select,textarea,button{font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+.btn{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.field span{font-size:13px;font-weight:650}
+@media(max-width:640px){body{font-size:14px}.hero h1{font-size:32px}.page-hero h1{font-size:30px}.section-head h2,.section-dark h2{font-size:27px}}
