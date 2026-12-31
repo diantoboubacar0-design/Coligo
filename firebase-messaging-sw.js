@@ -71,7 +71,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (/\\/(?:rest|auth|functions)\\/v1\\//.test(url.pathname)) return;
+  if (['/rest/v1/', '/auth/v1/', '/functions/v1/'].some((part) => url.pathname.includes(part))) return;
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
@@ -89,7 +89,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (/\\.(?:css|js|mjs|svg|png|webp|jpg|jpeg|ico|woff2?|webmanifest)$/i.test(url.pathname)) {
+  if (/\.(?:css|js|mjs|svg|png|webp|jpg|jpeg|ico|woff2?|webmanifest)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(COLIGO_PWA_CACHE);
       const cached = await cache.match(request);
