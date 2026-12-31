@@ -27,7 +27,7 @@
     merchant: {
       accueil: ['.merchant-dashboard-grid'],
       gps: ['.space-live-map-panel'],
-      commandes: ['#commandes', '#coligo-chat'],
+      commandes: ['#commandes'],
       produits: ['#produits', '#stock'],
       livraisons: ['#livraisons'],
       finance: ['#finance'],
