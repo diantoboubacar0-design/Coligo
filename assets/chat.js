@@ -17,7 +17,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
       #coligo-chat-workspace{display:grid;grid-template-columns:minmax(250px,.85fr) minmax(0,1.6fr);gap:14px;align-items:start;margin-top:12px}
       #coligo-chat-list-panel,#coligo-chat-thread-panel{border:1px solid #e2e8f0;border-radius:14px;padding:12px;min-width:0;background:var(--panel,#fff)}
       #coligo-chat-conversations{display:grid;gap:8px;max-height:620px;overflow:auto}
-      #coligo-chat-messages{height:420px;max-height:60vh;overflow:auto;display:flex;flex-direction:column;align-items:stretch;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0;background:var(--surface,#f8fafc)}\n      #coligo-chat-messages>div{box-sizing:border-box;min-width:0;max-width:min(92%,560px);flex:0 1 auto;overflow:visible}\n      #coligo-chat-messages>div>p{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;line-height:1.5}\n      #coligo-chat-messages>div>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;max-width:100%}
+      #coligo-chat-messages{height:420px;max-height:60vh;overflow:auto;display:flex;flex-direction:column;align-items:stretch;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0;background:var(--surface,#f8fafc)}\n      #coligo-chat-messages>.coligo-chat-message-bubble{display:block;box-sizing:border-box;width:fit-content;min-width:0;max-width:min(92%,560px);flex:0 1 auto;overflow:visible}\n      #coligo-chat-messages .coligo-chat-message-text{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:auto;white-space:pre-wrap;overflow:visible;overflow-wrap:anywhere;word-break:normal;line-height:1.55;text-align:left}\n      #coligo-chat-messages .coligo-chat-message-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;max-width:100%;min-width:0}
       #coligo-chat-conversations>button{min-height:64px}
       #coligo-chat-thread-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
       #coligo-chat-back{display:none}
@@ -34,7 +34,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
         #coligo-chat-workspace.chat-thread-active #coligo-chat-thread-panel{display:block}
         #coligo-chat-back{display:inline-flex;min-height:38px}
         #coligo-chat-messages{height:calc(100dvh - 330px);min-height:220px;max-height:52vh;padding:9px;margin:8px 0}
-        #coligo-chat-messages>div{width:auto!important;max-width:94%!important;min-width:0!important;padding:10px!important;font-size:14px;overflow:visible}\n        #coligo-chat-messages>div>p{font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}\n        #coligo-chat-messages>div>div{flex-wrap:wrap!important;justify-content:flex-start!important}\n        #coligo-chat-messages>div button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+        #coligo-chat-messages>.coligo-chat-message-bubble{display:block;width:fit-content!important;max-width:94%!important;min-width:0!important;padding:10px!important;font-size:14px;overflow:visible}\n        #coligo-chat-messages .coligo-chat-message-text{display:block;width:100%;min-width:0;max-width:100%;height:auto;max-height:none;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow:visible;overflow-wrap:anywhere;word-break:normal;text-overflow:clip}\n        #coligo-chat-messages .coligo-chat-message-actions{display:flex;flex-wrap:wrap!important;justify-content:flex-start!important;min-width:0}\n        #coligo-chat-messages>div button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
         #coligo-chat-form{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px!important}
         #coligo-chat-body{box-sizing:border-box;width:100%;min-width:0!important;min-height:44px;max-height:112px;font-size:16px;padding:10px}
         #coligo-chat-send{min-height:44px;padding:0 14px}
@@ -259,21 +259,21 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
       for (const item of [...data].reverse()) {
         const card = document.createElement('div');
         const isOwnMessage = item.sender_user_id === currentUserId;
-        card.style.cssText = 'box-sizing:border-box;width:fit-content;min-width:0;max-width:92%;padding:10px 12px;margin:6px 0;border-radius:14px;align-self:' + (isOwnMessage ? 'flex-end' : 'flex-start') + ';background:' + (isOwnMessage ? '#e7f0ff' : '#f1f5f9') + ';border:1px solid ' + (isOwnMessage ? '#c7dcff' : '#e2e8f0') + ';overflow:visible;overflow-wrap:anywhere;word-break:break-word';
+        card.className = 'coligo-chat-message-bubble';\n        card.style.cssText = 'box-sizing:border-box;width:fit-content;min-width:0;max-width:92%;padding:10px 12px;margin:6px 0;border-radius:14px;align-self:' + (isOwnMessage ? 'flex-end' : 'flex-start') + ';background:' + (isOwnMessage ? '#e7f0ff' : '#f1f5f9') + ';border:1px solid ' + (isOwnMessage ? '#c7dcff' : '#e2e8f0') + ';overflow:visible;overflow-wrap:anywhere;word-break:break-word';
 
         const who = document.createElement('strong');
         who.textContent = item.sender_user_id === currentUserId ? 'Vous' : (isDriverChat ? 'Client' : 'Votre interlocuteur');
         const date = document.createElement('small');
         date.textContent = ' · ' + fmt(item.created_at);
         const content = document.createElement('p');
-        content.style.cssText = 'display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;line-height:1.5';
+        content.className = 'coligo-chat-message-text';\n        content.style.cssText = 'display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:auto;max-height:none;overflow:visible;margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:1.6;text-align:left;text-overflow:clip';
         content.textContent = item.body;
         if (item.edited_at && !item.deleted_at) date.append(document.createTextNode(' · modifié'));
         if (item.deleted_at) content.style.fontStyle = 'italic';
         card.append(who, date, content);
         if (item.attachment_path) { const {data:signed}=await supabase.storage.from('coligo-chat-attachments').createSignedUrl(item.attachment_path,300); if(signed?.signedUrl){const link=document.createElement('a');link.href=signed.signedUrl;link.target='_blank';link.rel='noopener';link.textContent=item.attachment_name||'Ouvrir la pièce jointe';link.className='btn btn-outline btn-sm';card.append(link);if((item.attachment_mime||'').startsWith('image/')){const img=document.createElement('img');img.src=signed.signedUrl;img.alt='Image jointe';img.style.cssText='display:block;max-width:180px;max-height:160px;border-radius:8px;margin-top:6px';card.append(img);}}}
         const tools = document.createElement('div');
-        tools.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;max-width:100%;margin-top:6px';
+        tools.className = 'coligo-chat-message-actions';\n        tools.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;max-width:100%;min-width:0;margin-top:6px';
         const copy = document.createElement('button');
         copy.type = 'button'; copy.className = 'btn btn-outline btn-sm'; copy.textContent = 'Copier';
         copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(item.body || ''); setStatus('Message copié.'); } catch (_) { setStatus('Copie non disponible sur cet appareil.', true); } });
