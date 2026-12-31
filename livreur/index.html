@@ -502,18 +502,6 @@ async function loadMissionProgress(){
       ${action}
     </div>`;
   }).join('');
-  box.querySelectorAll('[data-coligo-chat-kind][data-coligo-chat-target]').forEach(button=>{
-    button.addEventListener('click',event=>{
-      event.preventDefault();
-      event.stopPropagation();
-      const params=new URLSearchParams({
-        page:'messagerie',
-        chat_kind:'courier',
-        chat_target:button.dataset.coligoChatTarget
-      });
-      window.location.href='?'+params.toString();
-    });
-  });
   box.querySelectorAll('[data-arrive-pickup]').forEach(b=>b.onclick=()=>markDriverArrivedAtPickup(b.dataset.arrivePickup));
   box.querySelectorAll('[data-advance]').forEach(b=>b.onclick=()=>advanceMission(b.dataset.advance,b.dataset.next));
   box.querySelectorAll('[data-verify-proof]').forEach(b=>b.onclick=()=>verifyMissionProof(b.dataset.verifyProof,b.dataset.photo==='yes'));
