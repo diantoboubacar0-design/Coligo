@@ -310,7 +310,7 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
           stickers.append(react);
         }
         menuPanel.append(stickers);
-        if(item.sender_user_id===currentUserId&&!item.deleted_at&&Date.now()-new Date(item.created_at).getTime()<15*60*1000){
+        if(item.sender_user_id===currentUserId&&!item.deleted_at){
           addMenuAction('Modifier',async()=>{const next=prompt('Modifier votre message',item.body);if(next===null||!next.trim())return;const {error:e}=await supabase.from('coligo_messages').update({body:next.trim()}).eq('id',item.id);if(e)setStatus('Modification impossible : '+e.message,true);else loadMessages();});
           addMenuAction('Supprimer',async()=>{if(!confirm('Supprimer ce message ?'))return;const {error:e}=await supabase.rpc('delete_coligo_message',{p_message_id:item.id});if(e)setStatus('Suppression impossible : '+e.message,true);else loadMessages();});
         }
