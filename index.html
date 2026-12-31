@@ -3,6 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B1220">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ColiGo">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/coligo-192.png">
   <title>ColiGo — Livraison & marketplace internationale</title>
   <meta name="description" content="ColiGo connecte clients, livreurs, boutiques et restaurants. Livraison négociée, accord explicite, preuve horodatée.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,6 +16,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css?v=mobile-20261214-2">
   <style>
+    #coligo-install-app[hidden]{display:none!important}
+    .pwa-install-button{background:transparent;border:1px solid var(--line,#e5eaf0);font:inherit;cursor:pointer}
     .home-products-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
     .home-product-card{border:1px solid var(--line,#e5eaf0);border-radius:16px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:8px;min-width:0}
     .home-product-card h3{font-size:16px;margin:0;color:var(--ink,#0B1220);overflow-wrap:anywhere}
@@ -39,7 +47,7 @@
       </form>
       <nav class="nav-actions">
         <a class="nav-link" href="#comment">Comment ça marche</a>
-        <a class="nav-link" href="./connexion/" id="nav-account">Se connecter</a><a class="nav-link" href="./inscription/" id="nav-signup">Créer un compte</a>
+        <a class="nav-link" href="./connexion/" id="nav-account">Se connecter</a><a class="nav-link" href="./inscription/" id="nav-signup">Créer un compte</a><button class="nav-link pwa-install-button" type="button" id="coligo-install-app" hidden>Installer ColiGo</button>
         <a class="btn btn-primary" href="#commander">Commander / Envoyer</a>
       </nav>
     </div>
@@ -346,5 +354,6 @@
     </a>
   </nav>
 
+  <script type="module" src="assets/pwa.js"></script>
 </body>
 </html>
