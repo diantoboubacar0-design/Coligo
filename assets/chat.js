@@ -277,34 +277,36 @@ if (root && (!isWorkspaceRoute || workspacePage === 'messagerie' || location.pat
         const tools = document.createElement('div');
         tools.className = 'coligo-chat-message-actions';
         tools.style.cssText = 'display:flex;justify-content:flex-start;max-width:100%;min-width:0;margin-top:5px;position:relative';
-        const menu = document.createElement('details');
+        const menu = document.createElement('div');
         menu.className = 'coligo-chat-message-menu';
-        menu.style.cssText = 'position:relative;display:grid;justify-items:start;max-width:100%;overflow:visible';
-        const menuToggle = document.createElement('summary');
+        menu.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:flex-start;max-width:100%;overflow:visible';
+        const menuToggle = document.createElement('button');
+        menuToggle.type = 'button';
         menuToggle.textContent = '⋮';
         menuToggle.setAttribute('aria-label', 'Actions du message');
         menuToggle.title = 'Actions du message';
-        menuToggle.style.cssText = 'list-style:none;cursor:pointer;display:grid;place-items:center;width:28px;height:25px;border:1px solid #dbe2ea;border-radius:8px;color:#64748b;background:transparent;font-size:20px;font-weight:700;line-height:1';
+        menuToggle.style.cssText = 'cursor:pointer;display:grid;place-items:center;width:28px;height:25px;border:1px solid #dbe2ea;border-radius:8px;color:#64748b;background:transparent;font-size:20px;font-weight:700;line-height:1';
         const menuPanel = document.createElement('div');
-        menuPanel.style.cssText = 'position:static;display:grid;grid-template-columns:1fr;gap:5px;width:100%;min-width:145px;box-sizing:border-box;margin-top:5px;padding:7px;background:var(--panel,#fff);border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 4px 14px rgba(15,23,42,.12);overflow:visible';
+        menuPanel.hidden = true;
+        menuPanel.style.cssText = 'display:flex;flex-direction:column;align-items:stretch;gap:6px;width:165px;min-width:165px;box-sizing:border-box;margin-top:5px;padding:8px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 4px 14px rgba(15,23,42,.18);overflow:visible;z-index:20';
+        menuToggle.addEventListener('click', () => { menuPanel.hidden = !menuPanel.hidden; });
         const addMenuAction = (label, handler) => {
           const action = document.createElement('button');
           action.type = 'button';
-          action.className = 'btn btn-outline btn-sm';
           action.textContent = label;
-          action.style.cssText = 'width:100%;min-height:32px;text-align:left;justify-content:flex-start;white-space:nowrap';
-          action.addEventListener('click', async () => { menu.open = false; await handler(); });
+          action.style.cssText = 'display:block;width:100%;min-height:36px;padding:7px 9px;text-align:left;white-space:nowrap;border:1px solid #e2e8f0;border-radius:7px;background:#f8fafc;color:#0f172a;font-size:14px;cursor:pointer';
+          action.addEventListener('click', async () => { menuPanel.hidden = true; await handler(); });
           menuPanel.append(action);
           return action;
         };
         addMenuAction('Répondre', () => { body.dataset.replyTo=item.id; body.placeholder='Répondre à ce message…'; body.focus(); });
         const stickers = document.createElement('div');
-        stickers.style.cssText = 'display:flex;justify-content:space-around;gap:4px;padding:3px 0';
+        stickers.style.cssText = 'display:flex;align-items:center;justify-content:space-around;gap:4px;padding:4px 0;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0';
         for (const emoji of ['👍','❤️','😂','✅']) {
           const react=document.createElement('button');
-          react.type='button'; react.textContent=emoji; react.title='Réagir '+emoji;
-          react.style.cssText='border:0;background:transparent;border-radius:7px;padding:5px;font-size:18px;cursor:pointer';
-          react.addEventListener('click',async()=>{menu.open=false;const {error:e}=await supabase.from('coligo_message_reactions').insert({message_id:item.id,conversation_id:conversationId,user_id:currentUserId,reaction:emoji});if(e && e.code!=='23505')setStatus('Réaction impossible : '+e.message,true);});
+          react.type='button'; react.textContent=emoji; react.title='Réagir '+emoji; react.setAttribute('aria-label','Réagir '+emoji);
+          react.style.cssText='display:inline-grid;place-items:center;min-width:30px;min-height:32px;border:1px solid #e2e8f0;background:#fff;color:#0f172a;border-radius:7px;padding:3px;font-size:19px;cursor:pointer';
+          react.addEventListener('click',async()=>{menuPanel.hidden=true;const {error:e}=await supabase.from('coligo_message_reactions').insert({message_id:item.id,conversation_id:conversationId,user_id:currentUserId,reaction:emoji});if(e && e.code!=='23505')setStatus('Réaction impossible : '+e.message,true);});
           stickers.append(react);
         }
         menuPanel.append(stickers);
