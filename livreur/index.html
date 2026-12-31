@@ -560,8 +560,10 @@ async function advanceMission(missionId,nextStatus){
     }
     const {error}=await supabase.rpc('delivery_advance_mission',{p_mission_id:missionId,p_next_status:nextStatus});
     if(error)throw error;
-    if(nextStatus==='picked_up' && destination?.dropoff_address){
-      const params=new URLSearchParams({page:'gps',route:destination.dropoff_address,routeLabel:'destinataire'});
+    const hasDropoffCoordinates = destination?.dropoff_latitude!=null && destination?.dropoff_longitude!=null
+      && Number.isFinite(Number(destination.dropoff_latitude)) && Number.isFinite(Number(destination.dropoff_longitude));
+    if(nextStatus==='picked_up' && (destination?.dropoff_address || hasDropoffCoordinates)){
+      const params=new URLSearchParams({page:'gps',route:destination.dropoff_address||'Destination GPS',routeLabel:'destinataire'});
       if(destination.dropoff_latitude!=null&&destination.dropoff_longitude!=null){
         params.set('routeLat',destination.dropoff_latitude);
         params.set('routeLng',destination.dropoff_longitude);
@@ -728,4 +730,4 @@ window.addEventListener('coligo:live-fallback', () => refreshDriverLive('*'));
 </script>
 <script type="module" src="../assets/chat.js?v=messaging-shared-20261225-3"></script>
 
-<script type="module" src="../assets/space-live-map.js"></script></body></html>
+<script type="module" src="../assets/space-live-map.js?v=driver-destination-route-20261231-1"></script></body></html>
