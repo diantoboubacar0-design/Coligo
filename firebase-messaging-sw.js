@@ -39,7 +39,7 @@ self.addEventListener('notificationclick', (event) => {
   })());
 });
 /* PWA offline shell: cache only same-origin app pages and static assets. */
-const COLIGO_PWA_CACHE = 'coligo-pwa-shell-v1';
+const COLIGO_PWA_CACHE = 'coligo-pwa-shell-v2';
 const COLIGO_APP_ROOT = new URL('./', self.location.href);
 const COLIGO_APP_HOME = new URL('index.html', COLIGO_APP_ROOT).href;
 const COLIGO_PRECACHE = [
@@ -47,7 +47,8 @@ const COLIGO_PRECACHE = [
   COLIGO_APP_HOME,
   new URL('manifest.webmanifest', COLIGO_APP_ROOT).href,
   new URL('icons/coligo-192.png', COLIGO_APP_ROOT).href,
-  new URL('icons/coligo-512.png', COLIGO_APP_ROOT).href
+  new URL('icons/coligo-512.png', COLIGO_APP_ROOT).href,
+  new URL('icons/coligo-orange-white.svg', COLIGO_APP_ROOT).href
 ];
 
 self.addEventListener('install', (event) => {

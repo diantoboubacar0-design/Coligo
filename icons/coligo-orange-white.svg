@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC400"/>
+      <stop offset=".48" stop-color="#FF8A00"/>
+      <stop offset="1" stop-color="#F04400"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFB000"/>
+      <stop offset="1" stop-color="#F04A00"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
+  <rect x="9" y="9" width="494" height="494" rx="104" fill="none" stroke="url(#rim)" stroke-width="12"/>
+  <path d="M389 96C345 54 286 35 225 45 133 60 65 132 48 221l78-18c17-54 62-94 119-104 39-7 79 4 110 29l34-32Z" fill="url(#orange)"/>
+  <path d="M112 332c28 70 96 117 174 117 66 0 125-33 159-86l-57 14c-26 30-63 47-103 47-48 0-91-25-115-66l-58-26Z" fill="url(#orange)"/>
+  <path d="M56 239h104l-17 22H34l22-22Zm-12 42h101l-16 22H22l22-22Z" fill="url(#orange)"/>
+  <path d="M366 175c0-37 30-67 67-67s67 30 67 67c0 51-67 130-67 130s-67-79-67-130Zm67-27a27 27 0 1 0 0 54 27 27 0 0 0 0-54Z" fill="url(#orange)"/>
+  <path d="M168 250h49l17-33h44c14 0 25 11 25 25v9h-42l-19 42h-74v-43Z" fill="url(#orange)"/>
+  <path d="M264 199c0-18 14-32 32-32 15 0 27 10 31 24h-23c-5 0-8 6-5 10l15 15c-7 9-18 15-30 15-11-7-20-18-20-32Z" fill="url(#orange)"/>
+  <path d="M245 253c-13-8-23-6-31 5l-22 36 34 13-13 36c-4 11 4 23 16 23h21l14-18h-22l18-49-37-14 14-22 25 15h37c9 0 16-7 16-16h-43l-27-9Z" fill="url(#orange)"/>
+  <path d="M155 339h145l34-48 23 14-42 58H155c-6 0-11-5-11-12s5-12 11-12Z" fill="url(#orange)"/>
+  <path d="M122 341c0-36 29-65 65-65 31 0 57 22 63 51h-25c-6-16-21-27-38-27-23 0-41 18-41 41h-24Zm183 0c0-36 29-65 65-65 31 0 57 22 63 51h-25c-6-16-21-27-38-27-23 0-41 18-41 41h-24Z" fill="url(#orange)"/>
+  <path d="M124 374c18 0 33-15 33-33h-24c0 5-4 9-9 9s-9-4-9-9H91c0 18 15 33 33 33Zm183 0c18 0 33-15 33-33h-24c0 5-4 9-9 9s-9-4-9-9h-24c0 18 15 33 33 33Z" fill="url(#orange)"/>
+  <path d="M344 389c46-12 82-34 108-69" fill="none" stroke="url(#orange)" stroke-width="13" stroke-linecap="round"/>
+</svg>
