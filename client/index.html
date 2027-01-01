@@ -301,7 +301,7 @@ import L from 'https://esm.sh/leaflet@1.9.4';
 import { guardPage, bindLogout } from '../assets/guard.js';
 const requestedPage = new URLSearchParams(window.location.search).get('page');
 const sharedGpsAccess = requestedPage === 'gps';
-const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: sharedGpsAccess ? ['client','commerce','livreur','entreprise','admin'] : ['client','admin'], requireApprovedRole: true });
+const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: sharedGpsAccess ? null : ['client','admin'], requireApprovedRole: !sharedGpsAccess });
 if(g) bindLogout('#logout-btn');
 
 const q=(id)=>document.getElementById(id);
