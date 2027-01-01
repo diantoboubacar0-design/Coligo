@@ -7,24 +7,15 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#FFFFFF",
-  "theme_color": "#FFFFFF",
-  "categories": [
-    "shopping",
-    "business",
-    "travel"
-  ],
-  "icons": [
-    {
-      "src": "icons/coligo-official.svg?v=20270101-3",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
-  ]
+  "background_color": "#FF6B00",
+  "theme_color": "#FF6B00",
+  "categories": ["shopping", "business", "travel"],
+  "icons": [{
+    "src": "icons/coligo-official.svg?v=20270101-4",
+    "sizes": "any",
+    "type": "image/svg+xml",
+    "purpose": "any"
+  }]
 }
