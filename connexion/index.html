@@ -83,7 +83,8 @@ async function routeAuthenticatedUser(user, roles, profile) {
         {suffix:'/admin/',roles:['admin']}
       ];
       const rule=rules.find(r=>target.pathname.endsWith(r.suffix)||target.pathname.endsWith(r.suffix+'index.html'));
-      const allowed=rule&&(rule.roles.includes(approved.role)||(rule.kind&&approved.role==='commerce'&&kind===rule.kind));
+      const isSharedGpsMap=target.pathname.endsWith('/client/index.html')&&target.searchParams.get('page')==='gps';
+      const allowed=(rule&&(rule.roles.includes(approved.role)||(rule.kind&&approved.role==='commerce'&&kind===rule.kind)))||(isSharedGpsMap&&['client','commerce','livreur','entreprise','admin'].includes(approved.role));
       if(target.origin===location.origin&&rule&&allowed){location.replace(target.href);return true;}
     }catch(_){}
   }
