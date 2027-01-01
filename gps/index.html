@@ -16,7 +16,7 @@
 .gps-actions button{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;background:#FF6B00;color:#fff}
 .gps-actions button.secondary{background:#fff;color:#0B1220;border:1px solid #dbe3ed}
 #coligo-public-gps-map{height:calc(100dvh - 155px);min-height:360px;border-radius:16px;border:1px solid #dbe3ed;z-index:0}
-#gps-status{font-size:12px;color:#64748b;margin-top:10px}
+#gps-status{font-size:12px;color:#64748b;margin-top:10px}.coligo-courier-marker{background:transparent;border:0}.coligo-courier-marker span{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border:3px solid #fff;border-radius:50%;background:#FF6B00;box-shadow:0 3px 12px #0B122055;font-size:23px;line-height:1}.courier-popup{min-width:160px;color:#0B1220}.courier-popup p{margin:6px 0 3px;color:#16A34A;font-size:12px;font-weight:700}.courier-popup small{color:#64748b}
 @media(max-width:600px){.gps-wrap{padding:10px}.gps-head{padding:12px}.gps-info h1{font-size:19px}#coligo-public-gps-map{height:calc(100dvh - 180px);min-height:340px}}
 </style>
 </head>
@@ -45,8 +45,8 @@ async function refresh(){
    const lat=Number(row.latitude),lng=Number(row.longitude);
    if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180)return;
    const point=[lat,lng];points.push(point);
-   L.circleMarker(point,{radius:9,color:'#fff',weight:3,fillColor:'#16A34A',fillOpacity:1})
-    .bindPopup('<strong>Livreur disponible</strong><br><small>Prêt à recevoir une mission</small>').addTo(markers);
+   const courierIcon=L.divIcon({className:'coligo-courier-marker',html:'<span aria-hidden="true">🛵</span>',iconSize:[42,42],iconAnchor:[21,21],popupAnchor:[0,-19]});
+   L.marker(point,{icon:courierIcon,title:'Livreur disponible',alt:'Livreur disponible'}).bindPopup('<div class="courier-popup"><strong>🛵 Livreur disponible</strong><p>En ligne · Position GPS réelle</p><small>Prêt à recevoir une mission</small></div>').addTo(markers);
   });
   summary.textContent=points.length?points.length+' livreur(s) disponible(s)':'Aucun livreur disponible pour le moment';
   status.textContent='Positions actualisées automatiquement · livreurs en mission masqués.';
