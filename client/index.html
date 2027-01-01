@@ -60,6 +60,13 @@
 .personal-address-step:fullscreen{overflow:auto;background:#fff;padding:18px;border-radius:0}
 .personal-address-step:fullscreen #pickup-map,.personal-address-step:fullscreen #dropoff-map{height:65vh!important;min-height:360px!important}
 @media(max-width:680px){.coligo-address-map-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.coligo-address-map-tools button{min-height:42px}.personal-address-step:fullscreen{padding:10px}.personal-address-step:fullscreen #pickup-map,.personal-address-step:fullscreen #dropoff-map{height:68vh!important}}
+</style><style id="coligo-client-gps-dedicated-view">
+html[data-client-page="gps"] body.client-space .admin-main>*{display:none!important}
+html[data-client-page="gps"] body.client-space .admin-main>#available-couriers-map{display:block!important;width:100%;margin:0!important}
+html[data-client-page="gps"] body.client-space .admin-main{min-height:calc(100vh - 40px)}
+html[data-client-page="gps"] body.client-space #available-couriers-map{padding:16px;background:#fff;border:1px solid #e7ebf1;border-radius:20px;box-shadow:0 12px 34px rgba(11,18,32,.07)}
+html[data-client-page="gps"] body.client-space #public-courier-map{height:calc(100vh - 230px);min-height:360px;max-height:760px}
+@media(max-width:680px){html[data-client-page="gps"] body.client-space #available-couriers-map{padding:10px;border-radius:16px}html[data-client-page="gps"] body.client-space #public-courier-map{height:calc(100svh - 235px);min-height:320px;max-height:none}}
 </style></head>
 <body class="admin-body client-space">
 <div class="admin-app">
