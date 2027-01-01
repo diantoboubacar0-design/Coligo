@@ -1,4 +1,4 @@
-/* ColiGo Firebase Cloud Messaging service worker */
+/* ColiGo Firebase Cloud Messaging + PWA service worker */
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
 
@@ -38,17 +38,16 @@ self.addEventListener('notificationclick', (event) => {
     await self.clients.openWindow(target);
   })());
 });
-/* PWA offline shell: cache only same-origin app pages and static assets. */
-const COLIGO_PWA_CACHE = 'coligo-pwa-shell-v7';
+
+/* PWA offline shell: cache only verified current app assets. */
+const COLIGO_PWA_CACHE = 'coligo-pwa-shell-v8';
 const COLIGO_APP_ROOT = new URL('./', self.location.href);
 const COLIGO_APP_HOME = new URL('index.html', COLIGO_APP_ROOT).href;
 const COLIGO_PRECACHE = [
   COLIGO_APP_ROOT.href,
   COLIGO_APP_HOME,
-  new URL('manifest.webmanifest', COLIGO_APP_ROOT).href,
-  new URL('icons/coligo-192.png', COLIGO_APP_ROOT).href,
-  new URL('icons/coligo-512.png', COLIGO_APP_ROOT).href,
-  new URL('icons/coligo-icon-v3-192.png', COLIGO_APP_ROOT).href
+  new URL('manifest.webmanifest?v=20270101-5', COLIGO_APP_ROOT).href,
+  new URL('icons/coligo-official.svg?v=20270101-5', COLIGO_APP_ROOT).href
 ];
 
 self.addEventListener('install', (event) => {
@@ -90,7 +89,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (/\.(?:css|js|mjs|svg|png|webp|jpg|jpeg|ico|woff2?|webmanifest)$/i.test(url.pathname)) {
+  if (/\\.(?:css|js|mjs|svg|png|webp|jpg|jpeg|ico|woff2?|webmanifest)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(COLIGO_PWA_CACHE);
       const cached = await cache.match(request);
