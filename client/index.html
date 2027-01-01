@@ -7,6 +7,27 @@
   var page = new URLSearchParams(location.search).get('page') || 'accueil';
   if (['gps','acheter','panier','envoi','commandes','suivi','negociation','messagerie','notifications','paiement','securite'].indexOf(page) === -1) page = 'accueil';
   document.documentElement.setAttribute('data-client-page', page);
+  /* Keep GPS navigation on the explicit client route on mobile and desktop. */
+  document.addEventListener('DOMContentLoaded', function () {
+    if (page !== 'gps') return;
+    document.querySelectorAll('body.client-space a[href*="page=gps"]').forEach(function (link) {
+      link.setAttribute('href', './index.html?page=gps');
+    });
+    document.querySelectorAll('body.client-space .side-link').forEach(function (link) {
+      link.classList.toggle('active', new URL(link.href, location.href).searchParams.get('page') === 'gps');
+    });
+    var main = document.querySelector('body.client-space .admin-main');
+    var map = document.getElementById('available-couriers-map');
+    if (main && map) {
+      Array.prototype.forEach.call(main.children, function (el) {
+        el.style.setProperty('display', el === map ? 'block' : 'none', 'important');
+      });
+      map.style.setProperty('width', '100%', 'important');
+      if (window.publicCourierMap && window.publicCourierMap.invalidateSize) {
+        setTimeout(function () { window.publicCourierMap.invalidateSize(true); }, 150);
+      }
+    }
+  }, { once: true });
   if (page === 'envoi') {
     document.addEventListener('DOMContentLoaded', function () {
       var main = document.querySelector('body.client-space .admin-main');
@@ -74,7 +95,7 @@ html[data-client-page="gps"] body.client-space #public-courier-map{height:calc(1
     <a class="brand side-brand" href="../index.html"><span class="brand-mark">C</span><span class="brand-name">Coli<span class="accent">Go</span></span></a>
     <nav class="side-group" aria-label="Navigation client"><a class="side-link" href="../index.html"><span aria-hidden="true">⌂</span> Accueil principal</a><p class="side-label">Mon espace</p>
 <a class="side-link active" href="?page=accueil">Accueil</a>
-<a class="side-link" href="?page=gps"><span aria-hidden="true">⌖</span> Carte GPS · Livreurs disponibles</a>
+<a class="side-link" href="./index.html?page=gps"><span aria-hidden="true">⌖</span> Carte GPS · Livreurs disponibles</a>
 <a class="side-link" href="?page=acheter&amp;type=restaurant">Restaurant · Menus des restaurants</a>
 <a class="side-link" href="?page=panier">Mon panier</a>
 <a class="side-link" href="?page=envoi">Envoyer mon propre colis</a>
@@ -118,7 +139,7 @@ html[data-client-page="gps"] body.client-space #public-courier-map{height:calc(1
 </section>
 <nav class="client-shortcuts" aria-label="Actions rapides" style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 22px">
   <a class="btn btn-outline btn-sm" href="?page=acheter&amp;type=restaurant">Restaurant</a>
-  <a class="btn btn-outline btn-sm" href="?page=gps">⌖ Voir la carte GPS</a>
+  <a class="btn btn-outline btn-sm" href="./index.html?page=gps">⌖ Voir la carte GPS</a>
   <a class="btn btn-outline btn-sm" href="?page=envoi">Envoyer mon propre colis</a>
   <a class="btn btn-outline btn-sm" href="#historique">Voir mes commandes</a>
   <a class="btn btn-outline btn-sm" href="#suivi-livraison">Suivre une livraison</a>
