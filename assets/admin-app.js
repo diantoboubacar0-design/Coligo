@@ -53,17 +53,19 @@ async function loadRoleRequests(){
     (profs||[]).forEach(p=>profilesById[p.id]=p);
     (userRows||[]).forEach(u=>userMetaById[u.user_id]=u);
   }
-  const rows=(data||[]).filter(r=>r.status==='pending' && !(r.role==='commerce' && r.requested_establishment_kind==='boutique'));
-  if(!rows.length){ box.innerHTML = '<tr class="empty-row"><td colspan="5">Aucune demande manuelle en attente. Les Boutiques sont validées automatiquement après approbation des justificatifs et vérification du nom.</td></tr>'; return; }
+  const rows=(data||[]).filter(r=>r.status==='pending');
+  if(!rows.length){ box.innerHTML = '<tr class="empty-row"><td colspan="5">Aucune demande de rôle en attente.</td></tr>'; return; }
   box.innerHTML = rows.map(r=>{
     const name = profilesById[r.user_id]?.display_name || r.user_id;
+    const isAutoBoutique = r.role==='commerce' && r.requested_establishment_kind==='boutique';
+    const roleName = roleLabel(r.role, (userMetaById[r.user_id]?.roles||[]).find(x=>x.role===r.role)?.establishment_kind || r.requested_establishment_kind);
+    const action = isAutoBoutique
+      ? '<span class="muted">Validation automatique après approbation des justificatifs et vérification du nom.</span>'
+      : `<button class="btn-xs ok" data-role-approve="${esc(r.user_id)}" data-role="${esc(r.role)}">Approuver</button> <button class="btn-xs ghost" data-role-reject="${esc(r.user_id)}" data-role="${esc(r.role)}">Refuser</button>`;
     return `<tr>
       <td><div class="cell-main">${esc(name)}</div><div class="cell-sub">${esc(r.user_id)}</div></td>
-      <td>${esc(roleLabel(r.role, (userMetaById[r.user_id]?.roles||[]).find(x=>x.role===r.role)?.establishment_kind))}</td><td>${pill(r.status)}</td><td>${esc(fmtDate(r.requested_at))}</td>
-      <td class="actions">
-        <button class="btn-xs ok" data-role-approve="${esc(r.user_id)}" data-role="${esc(r.role)}">Approuver</button>
-        <button class="btn-xs ghost" data-role-reject="${esc(r.user_id)}" data-role="${esc(r.role)}">Refuser</button>
-      </td></tr>`;
+      <td>${esc(roleName)}</td><td>${pill(r.status)}</td><td>${esc(fmtDate(r.requested_at))}</td>
+      <td class="actions">${action}</td></tr>`;
   }).join('');
   box.querySelectorAll('[data-role-approve]').forEach(btn=>btn.addEventListener('click', ()=>decideRole(btn.dataset.roleApprove, btn.dataset.role, 'approved')));
   box.querySelectorAll('[data-role-reject]').forEach(btn=>btn.addEventListener('click', ()=>decideRole(btn.dataset.roleReject, btn.dataset.role, 'rejected')));
