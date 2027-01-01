@@ -83,7 +83,7 @@
       <section id="professional-profile-setup" style="display:none;margin-top:18px">
         <hr style="margin:16px 0;border:0;border-top:1px solid #e5e7eb">
         <h3>Compléter mon profil professionnel</h3>
-        <p class="muted" style="font-size:12px">Après approbation du rôle, complétez les informations réelles. Votre fiche sera créée en attente de vérification de l'établissement ou du profil livreur.</p>
+        <p class="muted" style="font-size:12px">Pour une Boutique ou un Restaurant, renseignez votre établissement dès maintenant. Son nom et vos justificatifs seront vérifiés automatiquement avant l’activation du rôle.</p>
         <div id="establishment-setup" style="display:none;margin-top:14px">
           <h4>Ma Boutique / Mon Restaurant</h4>
           <p id="establishment-current" class="muted" style="font-size:12px"></p>
@@ -559,7 +559,7 @@ async function refreshProfessionalProfiles(user, roles){
   const root=q('professional-profile-setup');
   const estBox=q('establishment-setup'), driverBox=q('driver-setup');
   const note=q('professional-profile-note');
-  const professional=(roles||[]).filter(r=>['commerce','livreur','entreprise'].includes(r.role)&&r.status==='approved');
+  const professional=(roles||[]).filter(r=>(r.role==='commerce'&&['pending','approved'].includes(r.status))||(['livreur','entreprise'].includes(r.role)&&r.status==='approved'));
   if(!professional.length){ root.style.display='none'; return; }
   root.style.display='block';
   if(professional.length>1){
@@ -587,8 +587,8 @@ async function refreshProfessionalProfiles(user, roles){
           if(!kind||!name||!address) throw new Error('Type, nom et adresse sont obligatoires.');
           const {error:saveErr}=await withTimeout(supabase.from('establishments').insert({owner_user_id:user.id,kind,name,phone_contact:phone||null,address,status:'pending'}),15000);
           if(saveErr) throw saveErr;
-          setMsg(q('est-msg'),'Fiche créée. Elle est maintenant en attente de vérification par l’administration.','ok');
-          await refreshProfessionalProfiles(user,roles);
+          setMsg(q('est-msg'),'Fiche enregistrée. ColiGo vérifie automatiquement vos justificatifs et l’unicité du nom.','ok');
+          await refresh();
         }catch(err){setMsg(q('est-msg'),err.message||'Création impossible.','err');}
         finally{btn.disabled=false;btn.textContent='Créer ma fiche';}
       };
