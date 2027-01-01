@@ -40,14 +40,16 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 /* PWA offline shell: cache only verified current app assets. */
-const COLIGO_PWA_CACHE = 'coligo-pwa-shell-v8';
+const COLIGO_PWA_CACHE = 'coligo-pwa-shell-v9';
 const COLIGO_APP_ROOT = new URL('./', self.location.href);
 const COLIGO_APP_HOME = new URL('index.html', COLIGO_APP_ROOT).href;
 const COLIGO_PRECACHE = [
   COLIGO_APP_ROOT.href,
   COLIGO_APP_HOME,
-  new URL('manifest.webmanifest?v=20270101-5', COLIGO_APP_ROOT).href,
-  new URL('icons/coligo-official.svg?v=20270101-5', COLIGO_APP_ROOT).href
+  new URL('manifest.webmanifest?v=20270101-6', COLIGO_APP_ROOT).href,
+  new URL('icons/coligo-official.svg?v=20270101-6', COLIGO_APP_ROOT).href,
+  new URL('icons/coligo-official-192.png?v=20270101-6', COLIGO_APP_ROOT).href,
+  new URL('icons/coligo-official-512.png?v=20270101-6', COLIGO_APP_ROOT).href
 ];
 
 self.addEventListener('install', (event) => {
@@ -89,7 +91,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (/\\.(?:css|js|mjs|svg|png|webp|jpg|jpeg|ico|woff2?|webmanifest)$/i.test(url.pathname)) {
+  if (/\.(?:css|js|mjs|svg|png|webp|jpg|jpeg|ico|woff2?|webmanifest)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(COLIGO_PWA_CACHE);
       const cached = await cache.match(request);
