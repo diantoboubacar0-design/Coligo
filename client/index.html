@@ -298,7 +298,7 @@ html[data-client-page="gps"] body.client-space #public-courier-map{height:calc(1
 <script type="module">
 import { supabase } from '../assets/supabase-client.js';
 import L from 'https://esm.sh/leaflet@1.9.4';
-import { guardPage, bindLogout } from '../assets/guard.js';
+import { guardPage, bindLogout } from '../assets/guard.js?v=20270101-gps-session-cachefix';
 const requestedPage = new URLSearchParams(window.location.search).get('page');
 const sharedGpsAccess = requestedPage === 'gps';
 const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: sharedGpsAccess ? null : ['client','admin'], requireApprovedRole: !sharedGpsAccess });
