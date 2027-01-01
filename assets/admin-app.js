@@ -3,9 +3,12 @@ import { guardPage, bindLogout } from './guard.js';
 
 function esc(s){ return String(s??'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
 function fmtDate(s){ if(!s) return '-'; try{return new Date(s).toLocaleString('fr-FR');}catch{return String(s);} }
+function statusLabel(status){
+  return ({pending:'En attente',approved:'Approuvé',rejected:'Refusé',suspended:'Suspendu',active:'Actif',paid:'Payé',payout_failed:'Échec du paiement',payout_processing:'Paiement en cours',pending_authorization:'En attente d’autorisation',verified:'Vérifié',unverified:'Non vérifié'})[status] || status || '-';
+}
 function pill(status){
   const map={pending:'wait',approved:'ok',rejected:'no',suspended:'no',active:'ok',paid:'ok',payout_failed:'no',payout_processing:'warn',pending_authorization:'wait',verified:'ok',unverified:'warn'};
-  const cls=map[status]||'neutral'; return `<span class="pill ${cls}">${esc(status||'-')}</span>`;
+  const cls=map[status]||'neutral'; return `<span class="pill ${cls}">${esc(statusLabel(status))}</span>`;
 }
 function setMsg(id, text, ok=true){ const el=q(id); if(!el) return; el.textContent=text||''; el.style.color = ok ? '#166534' : '#b91c1c'; }
 function num(v){ const n=Number(v); return Number.isFinite(n)?n:0; }
@@ -89,7 +92,7 @@ async function loadUsers(){
   if(!rows.length){ box.innerHTML = '<tr class="empty-row"><td colspan="6">Aucun utilisateur.</td></tr>'; return; }
   box.innerHTML = rows.map(u=>{
     const userRoles = u.roles||[];
-    const roles = userRoles.map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'wait':'neutral')}" style="margin-right:4px">${esc(roleLabel(r.role,r.establishment_kind))}:${esc(r.status)}</span>`).join(' ');
+    const roles = userRoles.map(r=>`<span class="pill ${r.status==='approved'?'ok':(r.status==='pending'?'wait':'neutral')}" style="margin-right:4px">${esc(roleLabel(r.role,r.establishment_kind))} : ${esc(statusLabel(r.status))}</span>`).join(' ');
     const roleActions = userRoles
       .filter(r=>['livreur','commerce','entreprise'].includes(r.role) && r.status==='approved')
       .map(r=>`<button class="btn-xs ghost" data-role-remove-user="${esc(u.user_id)}" data-role-remove-name="${esc(roleLabel(r.role,r.establishment_kind))}" data-role-remove="${esc(r.role)}">Retirer ${esc(roleLabel(r.role,r.establishment_kind))}</button>`)
