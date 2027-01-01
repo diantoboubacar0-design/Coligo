@@ -299,7 +299,9 @@ html[data-client-page="gps"] body.client-space #public-courier-map{height:calc(1
 import { supabase } from '../assets/supabase-client.js';
 import L from 'https://esm.sh/leaflet@1.9.4';
 import { guardPage, bindLogout } from '../assets/guard.js';
-const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: ['client','admin'], requireApprovedRole: true });
+const requestedPage = new URLSearchParams(window.location.search).get('page');
+const sharedGpsAccess = requestedPage === 'gps';
+const g = await guardPage({ loginPath: '../connexion/', rolesAllowed: sharedGpsAccess ? ['client','commerce','livreur','entreprise','admin'] : ['client','admin'], requireApprovedRole: true });
 if(g) bindLogout('#logout-btn');
 
 const q=(id)=>document.getElementById(id);
