@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#FFFFFF">
+<title>Carte GPS — ColiGo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../assets/styles.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#0B1220;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.gps-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:#fff;border-bottom:1px solid #e5eaf0}
+.gps-brand{font-weight:800;font-size:20px;color:#0B1220;text-decoration:none}.gps-brand span{color:#FF6B00}
+.gps-wrap{padding:14px;max-width:1100px;margin:auto}.gps-info{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.gps-info p{margin:3px 0;color:#64748b;font-size:13px}.gps-actions{display:flex;gap:8px;flex-wrap:wrap}
+.gps-actions button{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;background:#FF6B00;color:#fff}
+.gps-actions button.secondary{background:#fff;color:#0B1220;border:1px solid #dbe3ed}
+#coligo-public-gps-map{height:calc(100dvh - 155px);min-height:360px;border-radius:16px;border:1px solid #dbe3ed;z-index:0}
+#gps-status{font-size:12px;color:#64748b;margin-top:10px}
+@media(max-width:600px){.gps-wrap{padding:10px}.gps-head{padding:12px}.gps-info h1{font-size:19px}#coligo-public-gps-map{height:calc(100dvh - 180px);min-height:340px}}
+</style>
+</head>
+<body>
+<header class="gps-head"><a class="gps-brand" href="../index.html">Coli<span>Go</span></a><strong>Carte GPS</strong></header>
+<main class="gps-wrap">
+<div class="gps-info"><div><h1 style="margin:0;font-size:22px">Livreurs disponibles</h1><p id="gps-summary">Recherche des livreurs disponibles…</p></div>
+<div class="gps-actions"><button id="gps-locate" type="button">Ma position</button><button id="gps-refresh" class="secondary" type="button">Actualiser</button></div></div>
+<div id="coligo-public-gps-map" aria-label="Carte des livreurs disponibles"></div>
+<p id="gps-status" role="status">Chargement de la carte…</p>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+import { supabase } from '../assets/supabase-client.js?v=20270101-independent-gps';
+const map=L.map('coligo-public-gps-map',{scrollWheelZoom:true}).setView([12.3714,-1.5197],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+const markers=L.layerGroup().addTo(map);let first=true;let busy=false;
+const summary=document.getElementById('gps-summary'),status=document.getElementById('gps-status');
+async function refresh(){
+ if(busy)return;busy=true;
+ try{
+  const {data,error}=await supabase.rpc('driver_list_public_positions');if(error)throw error;
+  markers.clearLayers();const points=[];
+  (Array.isArray(data)?data:[]).forEach(row=>{
+   const lat=Number(row.latitude),lng=Number(row.longitude);
+   if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180)return;
+   const point=[lat,lng];points.push(point);
+   L.circleMarker(point,{radius:9,color:'#fff',weight:3,fillColor:'#16A34A',fillOpacity:1})
+    .bindPopup('<strong>Livreur disponible</strong><br><small>Prêt à recevoir une mission</small>').addTo(markers);
+  });
+  summary.textContent=points.length?points.length+' livreur(s) disponible(s)':'Aucun livreur disponible pour le moment';
+  status.textContent='Positions actualisées automatiquement · livreurs en mission masqués.';
+  if(first&&points.length){if(points.length===1)map.setView(points[0],14);else map.fitBounds(points,{padding:[35,35],maxZoom:14});first=false;}
+ }catch(e){status.textContent='Carte momentanément indisponible : '+(e?.message||'réessayez');}
+ finally{busy=false;}
+}
+document.getElementById('gps-refresh').addEventListener('click',refresh);
+document.getElementById('gps-locate').addEventListener('click',()=>{
+ if(!navigator.geolocation){status.textContent='Géolocalisation non disponible sur cet appareil.';return;}
+ status.textContent='Recherche de votre position…';
+ navigator.geolocation.getCurrentPosition(({coords})=>{const p=[coords.latitude,coords.longitude];L.circleMarker(p,{radius:8,color:'#fff',weight:3,fillColor:'#FF6B00',fillOpacity:1}).bindPopup('Votre position').addTo(map).openPopup();map.setView(p,15);status.textContent='Carte centrée sur votre position. Votre position personnelle n’est pas publiée.';},()=>{status.textContent='Autorisez la localisation pour centrer la carte.';},{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
+});
+refresh();setInterval(refresh,5000);window.addEventListener('resize',()=>map.invalidateSize());
+</script>
+</body></html>
