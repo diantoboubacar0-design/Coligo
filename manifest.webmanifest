@@ -1,5 +1,5 @@
 {
-  "id": "./",
+  "id": "/Coligo/",
   "name": "ColiGo — Livraison & marketplace",
   "short_name": "ColiGo",
   "description": "Vos colis, vos commerces, une seule plateforme.",
@@ -21,15 +21,9 @@
   ],
   "icons": [
     {
-      "src": "icons/coligo-official-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/coligo-official-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "icons/coligo-official.svg?v=20270101-3",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]
