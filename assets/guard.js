@@ -1,4 +1,4 @@
-import { supabase } from './supabase-client.js';
+import { supabase } from './supabase-client.js?v=20270101-gps-session-cachefix';
 
 function showRetry(message) {
   document.body.innerHTML = `
