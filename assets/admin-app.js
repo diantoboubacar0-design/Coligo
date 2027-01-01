@@ -76,7 +76,7 @@ async function decideRole(userId, role, decision){
     p_user: userId, p_role: role, p_decision: decision, p_reason: null
   });
   if(error){ alert('Erreur: '+error.message); return; }
-  await refreshAll();
+  await refreshCurrentPage();
 }
 
 async function loadUsers(){
