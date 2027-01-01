@@ -68,7 +68,8 @@
     <nav class="side-group" aria-label="Navigation client"><a class="side-link" href="../index.html"><span aria-hidden="true">⌂</span> Accueil principal</a><p class="side-label">Mon espace</p>
 <a class="side-link active" href="?page=accueil">Accueil</a>
 <a class="side-link" href="?page=gps"><span aria-hidden="true">⌖</span> Carte GPS des livreurs</a>
-<a class="side-link" href="?page=acheter">Acheter en boutique / restaurant</a>
+<a class="side-link" href="?page=acheter&amp;type=boutique">Boutique · Articles des boutiques</a>
+<a class="side-link" href="?page=acheter&amp;type=restaurant">Restaurant · Menus des restaurants</a>
 <a class="side-link" href="?page=panier">Mon panier</a>
 <a class="side-link" href="?page=envoi">Envoyer mon propre colis</a>
 <a class="side-link" href="?page=commandes">Mes commandes</a>
@@ -110,7 +111,8 @@
   </a>
 </section>
 <nav class="client-shortcuts" aria-label="Actions rapides" style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 22px">
-  <a class="btn btn-primary btn-sm" href="?page=acheter">Acheter en boutique / restaurant</a>
+  <a class="btn btn-primary btn-sm" href="?page=acheter&amp;type=boutique">Boutique</a>
+  <a class="btn btn-outline btn-sm" href="?page=acheter&amp;type=restaurant">Restaurant</a>
   <a class="btn btn-outline btn-sm" href="?page=gps">⌖ Voir la carte GPS</a>
   <a class="btn btn-outline btn-sm" href="?page=envoi">Envoyer mon propre colis</a>
   <a class="btn btn-outline btn-sm" href="#historique">Voir mes commandes</a>
@@ -741,6 +743,7 @@ await refreshSecurity();
 // -------- Marketplace Phase 2 (réel, sandbox) --------
 const money = fmtMoney;
 let currentShop = null;
+const marketKind = new URLSearchParams(window.location.search).get('type') === 'restaurant' ? 'restaurant' : 'boutique';
 let shopsById = new Map();
 let lastOrderId = null;
 let lastPaymentRef = null;
@@ -780,9 +783,9 @@ function shopAvailabilityLabel(shop){
 async function loadShops(){
   const sel = q('shop-select');
   const cartSel = q('cart-shop-select');
-  const { data, error } = await supabase.from('establishments').select('id,name,kind,is_available,hours_enabled,opening_hours').eq('status','approved').order('name');
+  const { data, error } = await supabase.from('establishments').select('id,name,kind,is_available,hours_enabled,opening_hours').eq('status','approved').eq('kind', marketKind).order('name');
   if(error){ sel.innerHTML = '<option value="">Erreur chargement</option>'; if(cartSel) cartSel.innerHTML = '<option value="">Erreur chargement</option>'; q('catalog-products').innerHTML = '<span class="pill warn">Erreur</span> '+esc(error.message); return; }
-  if(!data || !data.length){ shopsById = new Map(); sel.innerHTML = '<option value="">Aucune Boutique ou aucun Restaurant approuvé</option>'; if(cartSel) cartSel.innerHTML = '<option value="">Aucun établissement disponible</option>'; q('catalog-products').textContent = 'Aucun établissement actif pour le moment.'; return; }
+  if(!data || !data.length){ shopsById = new Map(); const emptyLabel = marketKind === 'restaurant' ? 'Aucun restaurant approuvé' : 'Aucune boutique approuvée'; sel.innerHTML = '<option value="">'+emptyLabel+'</option>'; if(cartSel) cartSel.innerHTML = '<option value="">'+emptyLabel+'</option>'; q('catalog-products').textContent = marketKind === 'restaurant' ? 'Aucun restaurant actif pour le moment.' : 'Aucune boutique active pour le moment.'; return; }
   shopsById = new Map(data.map(s=>[s.id,s]));
   const kindLabel = (k)=> k==='restaurant' ? 'Restaurant' : (k==='boutique' ? 'Boutique' : 'Établissement');
   const options = '<option value="">-- Choisir --</option>' + data.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(kindLabel(s.kind))}) · ${shopAvailabilityLabel(s)}</option>`).join('');
@@ -793,7 +796,7 @@ async function loadShops(){
 async function loadProducts(shopId){
   currentShop = shopId;
   const box = q('catalog-products');
-  if(!shopId){ box.textContent = 'Choisissez un établissement.'; return; }
+  if(!shopId){ box.textContent = marketKind === 'restaurant' ? 'Choisissez un restaurant.' : 'Choisissez une boutique.'; return; }
   box.textContent = 'Chargement...';
   const shopInfo = shopsById.get(shopId);
   const shopOpen = shopAcceptsOrders(shopInfo);
@@ -815,12 +818,12 @@ async function searchMarketplace(term){
   const needle = String(term||'').trim();
   if(!box) return;
   if(needle.length < 2){ box.textContent = 'Saisissez au moins 2 caractères pour rechercher.'; return; }
-  box.textContent = 'Recherche dans les Boutiques, Restaurants et produits...';
+  box.textContent = marketKind === 'boutique' ? 'Recherche dans les boutiques et leurs articles...' : 'Recherche dans les restaurants et leurs menus...';
   const { data: shops, error: shopErr } = await supabase.from('establishments')
-    .select('id,name,kind,is_available,hours_enabled,opening_hours').eq('status','approved').ilike('name', '%'+needle+'%').order('name').limit(12);
+    .select('id,name,kind,is_available,hours_enabled,opening_hours').eq('status','approved').eq('kind', marketKind).ilike('name', '%'+needle+'%').order('name').limit(12);
   if(shopErr){ box.textContent = 'Recherche indisponible : '+shopErr.message; return; }
   const { data: allShops, error: allErr } = await supabase.from('establishments')
-    .select('id,name,kind,is_available,hours_enabled,opening_hours').eq('status','approved');
+    .select('id,name,kind,is_available,hours_enabled,opening_hours').eq('status','approved').eq('kind', marketKind);
   if(allErr){ box.textContent = 'Recherche indisponible : '+allErr.message; return; }
   const shopById = new Map((allShops||[]).map(s=>[s.id,s]));
   let products = [];
@@ -832,10 +835,10 @@ async function searchMarketplace(term){
     if(error){ box.textContent = 'Recherche produits indisponible : '+error.message; return; }
     products = data||[];
   }
-  const kindLabel = k => k==='restaurant' ? 'Restaurant' : 'Boutique';
+  const kindLabel = () => marketKind === 'restaurant' ? 'Restaurant' : 'Boutique';
   let out = '';
   if(shops?.length){
-    out += '<div style="margin-bottom:8px"><strong>Boutiques et Restaurants</strong><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'+shops.map(s=>
+    out += '<div style="margin-bottom:8px"><strong>'+ (marketKind === 'restaurant' ? 'Restaurants' : 'Boutiques') +'</strong><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'+shops.map(s=>
       '<button class="btn btn-outline btn-sm" type="button" data-open-shop="'+s.id+'">'+esc(s.name)+' ('+kindLabel(s.kind)+')</button>'
     ).join('')+'</div></div>';
   }
@@ -851,7 +854,7 @@ async function searchMarketplace(term){
           '<td><div style="display:flex;gap:6px;align-items:center"><input type="number" min="1" max="'+(p.track_stock?Math.max(1,Number(p.stock_qty||0)):9999)+'" value="1" id="qty-'+p.id+'" style="width:68px" '+(soldOut||!shopOpen?'disabled':'')+'><button class="btn btn-outline btn-sm" type="button" data-search-add="'+p.id+'" data-shop="'+p.establishment_id+'" '+(soldOut||!shopOpen?'disabled':'')+'>Ajouter</button></div></td></tr>';
       }).join('')+'</tbody></table></div></div>';
   }
-  if(!out) out = 'Aucun résultat. Essayez un autre nom.';
+  if(!out) out = marketKind === 'restaurant' ? 'Aucun restaurant ou menu ne correspond à votre recherche.' : 'Aucune boutique ou article ne correspond à votre recherche.';
   box.innerHTML = out;
   box.querySelectorAll('[data-open-shop]').forEach(btn=>btn.onclick=async()=>{
     const shopId=btn.getAttribute('data-open-shop');
