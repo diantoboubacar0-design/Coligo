@@ -29,6 +29,7 @@
 <p id="gps-status" role="status">Chargement de la carte…</p>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../assets/config.js?v=20270101-gps-config"></script>
 <script type="module">
 import { supabase } from '../assets/supabase-client.js?v=20270101-independent-gps';
 const map=L.map('coligo-public-gps-map',{scrollWheelZoom:true}).setView([12.3714,-1.5197],12);
